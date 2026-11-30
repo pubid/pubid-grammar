@@ -4,3 +4,4 @@
 # consumer's full conformance stays byte-identical. The retirement order
 # is docs/CODEGEN-RETIREMENT.md.
 evs
+amca
