@@ -5,18 +5,20 @@ module Pubid
     module Codegen
       # Emits the Rust substrate for one flavor:
       #
-      #   substrate.rs         — the mechanical surface (M1 parse lane
-      #                          through parsanol over the artifact, M2
-      #                          binding/wire tables, M3 face order, M4
+      #   <flavor>_substrate.rs         — the mechanical surface (M1 parse
+      #                          lane through parsanol over the artifact,
+      #                          M2 binding/wire tables, M3 face order, M4
       #                          URN template, M5a embedded-test runner)
-      #   substrate_tests.rs   — the M5b corpus scaffold (accept/reject/
-      #                          bound parity against
+      #   <flavor>_substrate_tests.rs   — the M5b corpus scaffold
+      #                          (accept/reject/bound parity against
       #                          corpora/<flavor>/corpus.json)
       #
       # Wire-up (documented in the emitted header): drop both files into
-      # pubid-rs `crates/pubid-core/src/` and declare
-      # `pub mod substrate;` + `#[cfg(test)] mod substrate_tests;` in
-      # lib.rs. Emission is deterministic.
+      # pubid-rs `crates/pubid-core/src/` (the crate's flat-file module
+      # convention) and declare
+      # `pub mod <flavor>_substrate;` +
+      # `#[cfg(test)] mod <flavor>_substrate_tests;` in lib.rs. Emission
+      # is deterministic.
       class RsEmitter
         def initialize(artifact)
           @artifact = artifact
@@ -24,8 +26,8 @@ module Pubid
 
         def emit
           {
-            "substrate.rs" => substrate_rs,
-            "substrate_tests.rs" => substrate_tests_rs,
+            "#{artifact.flavor}_substrate.rs" => substrate_rs,
+            "#{artifact.flavor}_substrate_tests.rs" => substrate_tests_rs,
           }
         end
 
@@ -92,7 +94,7 @@ module Pubid
         def substrate_rs
           <<~RS
             #{header("The parse lane runs the baked artifact through the\n//! parsanol engine — no grammar is re-transcribed here.",
-                     "Wire-up: drop beside the flavor modules and declare\n//! `pub mod substrate;` in crates/pubid-core/src/lib.rs.")}
+                     "Wire-up: drop beside the flavor modules and declare\n//! `pub mod #{artifact.flavor}_substrate;` in crates/pubid-core/src/lib.rs.")}
             use parsanol::PargArtifact;
             use serde_json::Value;
 
@@ -149,13 +151,13 @@ module Pubid
         def substrate_tests_rs
           <<~RS
             #{header("The M5b conformance scaffold: the corpus gate (every frozen\n//! case re-parses to the native bound map), the embedded smoke.\n//! The artifact + corpus come from PARG_ARTIFACT_DIR /\n//! PARG_CORPORA_DIR (the pubid-grammar checkout) — the same\n//! convention as the grammar CI's Rust leg.",
-                     "Wire-up: declare `#[cfg(test)] mod substrate_tests;` beside\n//! `pub mod substrate;` in crates/pubid-core/src/lib.rs.")}
+                     "Wire-up: declare `#[cfg(test)] mod #{artifact.flavor}_substrate_tests;` beside\n//! `pub mod #{artifact.flavor}_substrate;` in crates/pubid-core/src/lib.rs.")}
             use std::path::{Path, PathBuf};
 
             use serde_json::Value;
 
             use crate::artifact::load_artifact;
-            use crate::substrate;
+            use crate::#{artifact.flavor}_substrate as substrate;
 
             /// Key-order-insensitive compare (the corpus-parity convention):
             /// Ruby's JSON.generate preserves insertion order, serde does

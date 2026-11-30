@@ -5,7 +5,7 @@
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
-//! `pub mod substrate;` in crates/pubid-core/src/lib.rs.
+//! `pub mod amca_substrate;` in crates/pubid-core/src/lib.rs.
 //! The parse lane runs the baked artifact through the
 //! parsanol engine — no grammar is re-transcribed here.
 //! The mechanical/semantic split is docs/CODEGEN-SPEC.md; the
