@@ -1,0 +1,6 @@
+# The flavors whose codegen substrate is committed and gated (issue #158).
+# A flavor joins this list only after its differential harness is green:
+# the substrate agrees with the hand mirror on every corpus row and the
+# consumer's full conformance stays byte-identical. The retirement order
+# is docs/CODEGEN-RETIREMENT.md.
+evs

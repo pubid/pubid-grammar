@@ -25,3 +25,16 @@ namespace :telemetry do
     ruby "scripts/telemetry-triage.rb #{Shellwords.escape(file)}"
   end
 end
+
+namespace :codegen do
+  desc "Emit the TS/Rust flavor substrates from artifacts/ (issue #158)"
+  task :emit do
+    ruby "scripts/codegen/emit.rb"
+  end
+
+  desc "Fail if codegen/ drifts from the artifacts"
+  task check: :emit do
+    clean = system("git", "diff", "--quiet", "--", "codegen")
+    abort "codegen/ is stale against artifacts/ — run `rake codegen:emit` and commit" unless clean
+  end
+end
