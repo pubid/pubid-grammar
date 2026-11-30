@@ -11,6 +11,15 @@ identifiers into the grammar-round workflow. The loop:
 miss → triage → round → corpus row → release → consumer re-verdict
 ```
 
+The second consumer is the **attestation flywheel**
+(pubid/pubid-testsuite#131, umbrella pubid#809): each nightly round
+harvests real-world docidentifier strings from the relaton-data-*
+datasets, emits them as miss records (`consumer`:
+`pubid-testsuite-flywheel`), and runs this triage over the pool. Its
+candidate rows (`input` + `kind` + the telemetry provenance) land in
+the testsuite's `candidates/` review queue; a miss the reference
+grammar already accepts is an attestation there, not a consumer bug.
+
 ## The miss-report format (`pubid-grammar-miss/v1`)
 
 One JSON object per line (JSONL, UTF-8). Consumers emit one line per
