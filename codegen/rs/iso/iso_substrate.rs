@@ -135,7 +135,7 @@ pub const RENDER_FACES: &[&str] = &["nsb_stage", "nsb_stage_slash", "type_with_s
 pub const RENDER_FACES_DECLARED: &[&str] = &["default"];
 /// M4 — the declared derive (URN) template, or None when the
 /// flavor declares none (composition stays hand-side).
-pub const URN_TEMPLATE: Option<&str> = "urn:iso:std:{number_with_part}:{date}";
+pub const URN_TEMPLATE: Option<&str> = Some("urn:iso:std:{number_with_part}:{date}");
 /// The declared derive spec names, executable through the engine.
 pub const DERIVE_DECLARED: &[&str] = &["urn"];
 

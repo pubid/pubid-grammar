@@ -189,7 +189,7 @@ module Pubid
             pub const RENDER_FACES_DECLARED: &[&str] = &[#{artifact.render_faces.map { |f| s(f) }.join(", ")}];
             /// M4 — the declared derive (URN) template, or None when the
             /// flavor declares none (composition stays hand-side).
-            pub const URN_TEMPLATE: Option<&str> = #{artifact.derive["urn"] ? s(artifact.derive["urn"]) : "None"};
+            pub const URN_TEMPLATE: Option<&str> = #{artifact.derive["urn"] ? "Some(#{s(artifact.derive["urn"])})" : "None"};
             /// The declared derive spec names, executable through the engine.
             pub const DERIVE_DECLARED: &[&str] = &[#{artifact.derive.keys.sort.map { |d| s(d) }.join(", ")}];
 
