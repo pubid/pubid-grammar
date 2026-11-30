@@ -317,7 +317,7 @@ module Pubid
 
             test(
               `${substrate.FLAVOR}: every frozen accept case re-parses to the native bound map (M5b)`,
-              { skip: corpus ? false : `no corpus at ${corpusPath}` },
+              { skip: corpus && corpus.cases.length > 0 ? false : `no corpus cases at ${corpusPath}` },
               () => {
                 assert.ok(corpus, "corpus must exist");
                 const accepts = corpus.cases.filter((c) => c.kind === "accept");
@@ -343,7 +343,7 @@ module Pubid
 
             test(
               `${substrate.FLAVOR}: every frozen reject case rejects (M5b)`,
-              { skip: corpus ? false : `no corpus at ${corpusPath}` },
+              { skip: corpus && corpus.cases.length > 0 ? false : `no corpus cases at ${corpusPath}` },
               () => {
                 assert.ok(corpus, "corpus must exist");
                 const rejects = corpus.cases.filter((c) => c.kind === "reject");
