@@ -94,17 +94,18 @@ module Pubid
           end
         end
 
-        # The canonical drop-ins are both three levels below the pubid-ts
-        # package root — `src/flavors/<flavor>/generated/` (vendored into
-        # the consumer) and `test/generated/<flavor>/` (the harness) — so
-        # one emission serves both verbatim.
+        # The import-free invariant: the engine registers into the
+        # substrate (`registerRuntime`) instead of the substrate importing
+        # it, so one emission serves both canonical drop-ins verbatim —
+        # `src/flavors/<flavor>/generated/` (vendored into the consumer)
+        # and `test/generated/<flavor>/` (the harness), both three levels
+        # below the pubid-ts package root. Neither drop-in edits the file.
         RUNTIME_IMPORT = "../../../src/parg/runtime.js"
         FLAVORS_IMPORT = "../../../src/flavors/index.js"
 
         def substrate_ts
           <<~TS
-            #{header("The parse lane loads the baked artifact through the\n//! parsanol runtime — no grammar is re-transcribed here.")}
-            import { PubidRuntime } from "#{RUNTIME_IMPORT}";
+            #{header("The parse lane runs the baked artifact through the\n//! registered parsanol runtime — no grammar is re-transcribed here\n//! and the substrate carries no consumer import.")}
 
             export const FLAVOR = #{s(artifact.flavor)};
             export const GRAMMAR = #{s(artifact.grammar)};
@@ -147,10 +148,33 @@ module Pubid
               "/** The artifact's ordered-choice advisories (lint), verbatim —\n * ordering is semantic in an ordered-choice grammar. */\nexport const ORDER_WARNINGS = #{JSON.generate(artifact.order_warnings)} as const;"
             end}
 
-            let once: PubidRuntime | undefined;
+            /** The engine surface the substrate drives (structurally the
+             * parsanol runtime; declared here so the substrate carries no
+             * consumer import and drops into any location unchanged).
+             * parseAndBind is the contract; the rest are the engine's
+             * declared-artifact services, optional so an alternate engine
+             * (the worker's pure-TS lane) can carry parse only. */
+            export interface SubstrateRuntime {
+              parseAndBind(input: string): Record<string, unknown> | null | undefined;
+              materialize?(input: string): { entry: string; attributes: Record<string, unknown> } | null | undefined;
+              render?(bound: Record<string, unknown>, variant?: string): string;
+              derive?(name: string, bound: Record<string, unknown>): string;
+              runTests?(): string[];
+            }
+
+            let loadRuntime: (() => SubstrateRuntime) | undefined;
+            let once: SubstrateRuntime | undefined;
+            /** The vendor registers its engine once at module init:
+             * `registerRuntime(() => PubidRuntime.load(FLAVOR, ENTRY))`. */
+            export function registerRuntime(load: () => SubstrateRuntime): void {
+              loadRuntime = load;
+            }
             /** The checksum-verified runtime over this flavor's artifact. */
-            export function runtime(): PubidRuntime {
-              return (once ??= PubidRuntime.load(FLAVOR, ENTRY));
+            export function runtime(): SubstrateRuntime {
+              if (loadRuntime === undefined) {
+                throw new Error(`${FLAVOR}: substrate runtime not registered — call registerRuntime() at module init`);
+              }
+              return (once ??= loadRuntime());
             }
 
             /** M1+M2 — parse and bind through the artifact. Rejects throw. */
@@ -162,29 +186,51 @@ module Pubid
               return bound;
             }
 
+            /** M2 — the mechanical bound→wire flatten: every capture node
+             * ({value, offset, …}) resolves to its value, raw wrappers
+             * recurse, arrays map. The declared scalar paths arrive
+             * already resolved by the bindings; this normalizes the raw
+             * wrappers the model layer reads. */
+            export function boundToWire(node: unknown): unknown {
+              if (Array.isArray(node)) return node.map(boundToWire);
+              if (node !== null && typeof node === "object") {
+                const record = node as Record<string, unknown>;
+                if ("offset" in record && typeof record["value"] === "string") {
+                  return record["value"];
+                }
+                const out: Record<string, unknown> = {};
+                for (const [key, value] of Object.entries(record)) {
+                  out[key] = boundToWire(value);
+                }
+                return out;
+              }
+              return node;
+            }
+
             /** The schema-driven static view (the artifact's schema, not
-             * hand-written model code). Null on reject. */
+             * hand-written model code). Null on reject or when the
+             * registered engine carries parse only. */
             export function materialize(input: string) {
-              return runtime().materialize(input);
+              return runtime().materialize?.(input) ?? null;
             }
 
             /** M3 — the declared renderer (F6). Undefined when the flavor
              * declares no render spec: the joins are semantic, hand-side. */
             export function renderBound(bound: Record<string, unknown>): string | undefined {
               if (RENDER_FACES_DECLARED.length === 0) return undefined;
-              return runtime().render(bound);
+              return runtime().render?.(bound);
             }
 
             /** M4 — the declared derive evaluator (the URN template among
              * them). Undefined when the flavor declares none. */
             export function deriveBound(name: string, bound: Record<string, unknown>): string | undefined {
               if (!(DERIVE_DECLARED as readonly string[]).includes(name)) return undefined;
-              return runtime().derive(name, bound);
+              return runtime().derive?.(name, bound);
             }
 
             /** M5a — the artifact's embedded tests. Empty list is green. */
             export function runEmbeddedTests(): string[] {
-              return runtime().runTests();
+              return runtime().runTests?.() ?? [];
             }
           TS
         end
@@ -200,6 +246,13 @@ module Pubid
             import * as substrate from "./substrate.js";
             import { PubidRuntime } from "#{RUNTIME_IMPORT}";
             import { grammarImplementation } from "#{FLAVORS_IMPORT}";
+
+            // The substrate is import-free (the vendor registers its
+            // engine); the harness registers the wasm artifact runtime
+            // here — the same wiring the vendored entry module does.
+            substrate.registerRuntime(() =>
+              PubidRuntime.load(substrate.FLAVOR, substrate.ENTRY),
+            );
 
             // Ruby's JSON.generate preserves insertion order; JS objects do
             // not. Compare canonicalized trees so key order is not a drift
