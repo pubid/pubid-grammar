@@ -8,5 +8,6 @@ module Pubid
   module Grammar
     autoload :Pfs, "#{__dir__}/grammar/pfs"
     autoload :Telemetry, "#{__dir__}/grammar/telemetry"
+    autoload :Codegen, "#{__dir__}/grammar/codegen"
   end
 end
