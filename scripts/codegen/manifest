@@ -46,3 +46,23 @@ eu
 jcgm
 oasis
 xsf
+# Wave 5, batch 3 (docs/CODEGEN-RETIREMENT.md): the artifact-runtime
+# flavors (ansi, ccsds, wmo) swap their direct PubidRuntime.load for the
+# substrate, the hand-combinator lanes (easc, ecma, gb, iana, ietf, ogc)
+# retire their TS re-transcriptions — no new grammar authoring, no
+# corpus round: the grammars are main's and the differential + corpus
+# gates attest the swap (pubid c65e6f25, testsuite 1b03b91). The batch's
+# documented skips: doi/isbn (the 7-row too-thin floor of the batch-1
+# inventory, unattested by any round since), un (the 4-case conformance
+# floor, the batch's thinnest), plateau (its .parg lags the reference
+# parser on the volume face — 本編/本編＋付録 — and the corpus attests
+# rows the artifact cannot parse until that grammar gap is authored).
+ansi
+ccsds
+wmo
+easc
+ecma
+gb
+iana
+ietf
+ogc
