@@ -91,6 +91,67 @@ module Pubid
           end
         end
 
+        # The declared-render/derive predicate: a flavor that declares
+        # the surface gets the M3/M4 gates in its scaffold — every frozen
+        # face and derive reproduces byte-exact through the engine's
+        # declared-spec evaluator.
+        def render_or_derive_declared?
+          artifact.render_faces.any? || artifact.derive.any?
+        end
+
+        # The M3/M4 scaffold gates (declared flavors only). Empty for
+        # flavors without the declarations — their scaffold keeps
+        # today's shape; the declared form joins the template mid-line
+        # after the reject test's closing brace.
+        def m3_m4_scaffold_tests
+          return "" unless render_or_derive_declared?
+
+          "\n\n" + (<<~RS).chomp
+            #[test]
+            fn declared_render_and_derive_reproduce_the_frozen_rows() {
+                let cases = match corpus_cases() {
+                    Some(cases) if !cases.is_empty() => cases,
+                    _ => return,
+                };
+                let some_artifact = artifact().expect("PARG_ARTIFACT_DIR (or the sibling checkout) must carry the artifact");
+                let mut seen = 0usize;
+                for (index, row) in cases.iter().enumerate() {
+                    if row["kind"] == "reject" {
+                        continue;
+                    }
+                    let input = row["input"].as_str().unwrap();
+                    if let Some(rendered) = row.get("rendered").and_then(|r| r.as_object()) {
+                        for (face, expected) in rendered {
+                            let want = expected.as_str().unwrap();
+                            let out = some_artifact
+                                .render_string(substrate::ENTRY, input, face)
+                                .unwrap_or_else(|e| panic!("render {index} ({face}) failed: {input}: {e}"));
+                            assert!(
+                                out == *want,
+                                "render drift at {index} ({face}): {input}\\nwant {want}\\ngot  {out}",
+                            );
+                            seen += 1;
+                        }
+                    }
+                    if let Some(derived) = row.get("derived").and_then(|r| r.as_object()) {
+                        for (name, expected) in derived {
+                            let want = expected.as_str().unwrap();
+                            let out = some_artifact
+                                .derive_string(substrate::ENTRY, input, name)
+                                .unwrap_or_else(|e| panic!("derive {index} ({name}) failed: {input}: {e}"));
+                            assert!(
+                                out == *want,
+                                "derive drift at {index} ({name}): {input}\\nwant {want}\\ngot  {out}",
+                            );
+                            seen += 1;
+                        }
+                    }
+                }
+                assert!(seen > 0, "the corpus carries rendered/derived rows");
+            }
+          RS
+        end
+
         def substrate_rs
           <<~RS
             #{header("The parse lane runs the baked artifact through the\n//! parsanol engine — no grammar is re-transcribed here.",
@@ -280,7 +341,7 @@ module Pubid
                         "reject {index} accepted: {input}"
                     );
                 }
-            }
+            }#{m3_m4_scaffold_tests}
           RS
         end
       end

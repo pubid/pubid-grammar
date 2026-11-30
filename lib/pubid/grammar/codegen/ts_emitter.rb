@@ -94,6 +94,22 @@ module Pubid
           end
         end
 
+        # The declared-render/derive predicates: a flavor that declares
+        # the surface carries the EXECUTABLE form in its substrate (the
+        # spec tree + the local evaluator), so the renderer/deriver works
+        # in every environment the substrate drops into — the wasm
+        # runtime, the worker's pure-TS engine, the model layer — with no
+        # render service on the runtime at all. Flavors without the
+        # declaration keep the service-delegating surface (the joins are
+        # semantic, hand-side).
+        def render_declared?
+          artifact.render_faces.any?
+        end
+
+        def derive_declared?
+          artifact.derive.any?
+        end
+
         # The import-free invariant: the engine registers into the
         # substrate (`registerRuntime`) instead of the substrate importing
         # it, so one emission serves both canonical drop-ins verbatim —
@@ -214,25 +230,164 @@ module Pubid
               return runtime().materialize?.(input) ?? null;
             }
 
-            /** M3 — the declared renderer (F6). Undefined when the flavor
-             * declares no render spec: the joins are semantic, hand-side. */
-            export function renderBound(bound: Record<string, unknown>): string | undefined {
-              if (RENDER_FACES_DECLARED.length === 0) return undefined;
-              return runtime().render?.(bound);
-            }
+            #{if render_declared?
+              (<<~TS).chomp
+                /** M3 — the declared F6 render spec, verbatim. The
+                 * declaration IS the renderer (docs/CODEGEN-SPEC.md M3):
+                 * renderBound() evaluates it locally, no render service
+                 * on the runtime needed. */
+                export interface RenderSegment {
+                  type: "field" | "literal" | "cond";
+                  field?: string;
+                  text?: string;
+                  then?: RenderSegment[];
+                }
+                export const RENDER_SPECS: Readonly<Record<string, readonly RenderSegment[]>> = #{JSON.generate(artifact.data["render"])};
 
-            /** M4 — the declared derive evaluator (the URN template among
-             * them). Undefined when the flavor declares none. */
-            export function deriveBound(name: string, bound: Record<string, unknown>): string | undefined {
-              if (!(DERIVE_DECLARED as readonly string[]).includes(name)) return undefined;
-              return runtime().derive?.(name, bound);
-            }
+                /** The F6 segment walk: field / literal / cond-presence. */
+                function renderSpecSegments(segments: readonly RenderSegment[], bound: Record<string, unknown>): string {
+                  let out = "";
+                  for (const segment of segments) {
+                    if (segment.type === "field") {
+                      const value = bound[segment.field as string];
+                      out += value === undefined || value === null ? "" : String(value);
+                    } else if (segment.type === "literal") {
+                      out += segment.text ?? "";
+                    } else if (segment.type === "cond") {
+                      const value = bound[segment.field as string];
+                      if (value !== undefined && value !== null) {
+                        out += renderSpecSegments(segment.then ?? [], bound);
+                      }
+                    }
+                  }
+                  return out;
+                }
+
+                /** M3 — the executable renderer over the declared spec.
+                 * Undefined for an undeclared variant. */
+                export function renderBound(bound: Record<string, unknown>, variant = "default"): string | undefined {
+                  const segments = RENDER_SPECS[variant];
+                  return segments === undefined ? undefined : renderSpecSegments(segments, bound);
+                }
+              TS
+            else
+              (<<~TS).chomp
+                /** M3 — the declared renderer (F6). Undefined when the flavor
+                 * declares no render spec: the joins are semantic, hand-side. */
+                export function renderBound(bound: Record<string, unknown>): string | undefined {
+                  if (RENDER_FACES_DECLARED.length === 0) return undefined;
+                  return runtime().render?.(bound);
+                }
+              TS
+            end}
+
+            #{if derive_declared?
+              (<<~TS).chomp
+                /** M4 — the declared derive templates (the URN template
+                 * among them), evaluated locally: {field} interpolates
+                 * from the bound map, absent fields render empty. */
+                export const DERIVE_TEMPLATES: Readonly<Record<string, string>> = #{JSON.generate(artifact.derive)};
+
+                /** M4 — the executable deriver over the declared
+                 * templates. Undefined for an undeclared name. */
+                export function deriveBound(name: string, bound: Record<string, unknown>): string | undefined {
+                  const template = DERIVE_TEMPLATES[name];
+                  if (template === undefined) return undefined;
+                  return template.replace(/\\{(\\w+)\\}/g, (_match: string, field: string) => {
+                    const value = bound[field];
+                    return value === undefined || value === null ? "" : String(value);
+                  });
+                }
+              TS
+            else
+              (<<~TS).chomp
+                /** M4 — the declared derive evaluator (the URN template among
+                 * them). Undefined when the flavor declares none. */
+                export function deriveBound(name: string, bound: Record<string, unknown>): string | undefined {
+                  if (!(DERIVE_DECLARED as readonly string[]).includes(name)) return undefined;
+                  return runtime().derive?.(name, bound);
+                }
+              TS
+            end}
 
             /** M5a — the artifact's embedded tests. Empty list is green. */
             export function runEmbeddedTests(): string[] {
               return runtime().runTests?.() ?? [];
             }
           TS
+        end
+
+        # The M3/M4 scaffold gates (declared flavors only): every frozen
+        # render face and derive reproduces byte-exact through the
+        # substrate's executable renderer/deriver. Empty for flavors
+        # without the declarations — their scaffold keeps today's shape.
+        # The text joins the template mid-line: empty keeps the emitted
+        # bytes identical, the declared form ends at the scaffold's own
+        # indent so `test(` continues the line.
+        def m3_m4_scaffold_tests
+          return "" unless render_declared? || derive_declared?
+
+          indented = (<<~TS).chomp
+            test(
+              `${substrate.FLAVOR}: M3 — the executable renderer reproduces every frozen face byte-exact`,
+              {
+                skip:
+                  corpus && corpus.cases.length > 0
+                    ? false
+                    : `no corpus cases at ${corpusPath}`,
+              },
+              () => {
+                assert.ok(corpus, "corpus must exist");
+                const rows = corpus.cases.filter(
+                  (c) => (c as unknown as { rendered?: Record<string, string> }).rendered !== undefined,
+                );
+                assert.ok(rows.length > 0, "the corpus carries rendered rows");
+                for (const [index, row] of rows.entries()) {
+                  const bound = substrate.parseBound(row.input);
+                  const rendered = (row as unknown as { rendered: Record<string, string> }).rendered;
+                  for (const [face, expected] of Object.entries(rendered)) {
+                    const actual = substrate.renderBound(bound, face);
+                    assert.equal(
+                      actual,
+                      expected,
+                      `render drift at #${index} (${face}): ${row.input}\\nwant ${JSON.stringify(expected)}\\ngot  ${JSON.stringify(actual)}`,
+                    );
+                  }
+                }
+              },
+            );
+
+            test(
+              `${substrate.FLAVOR}: M4 — the executable deriver reproduces every frozen derive byte-exact`,
+              {
+                skip:
+                  corpus && corpus.cases.length > 0
+                    ? false
+                    : `no corpus cases at ${corpusPath}`,
+              },
+              () => {
+                assert.ok(corpus, "corpus must exist");
+                const rows = corpus.cases.filter(
+                  (c) => (c as unknown as { derived?: Record<string, string> }).derived !== undefined,
+                );
+                assert.ok(rows.length > 0, "the corpus carries derived rows");
+                for (const [index, row] of rows.entries()) {
+                  const bound = substrate.parseBound(row.input);
+                  const derived = (row as unknown as { derived: Record<string, string> }).derived;
+                  for (const [name, expected] of Object.entries(derived)) {
+                    const actual = substrate.deriveBound(name, bound);
+                    assert.equal(
+                      actual,
+                      expected,
+                      `derive drift at #${index} (${name}): ${row.input}\\nwant ${JSON.stringify(expected)}\\ngot  ${JSON.stringify(actual)}`,
+                    );
+                  }
+                }
+              },
+            );
+          TS
+          indented.split("\n").map { |line| line.empty? ? line : "            #{line}" }
+                  .join("\n").concat("\n\n            ")
         end
 
         def parity_test_ts
@@ -359,7 +514,7 @@ module Pubid
               },
             );
 
-            test(
+            #{m3_m4_scaffold_tests}test(
               `${substrate.FLAVOR}: differential — the hand mirror agrees with the artifact on accept/reject`,
               {
                 skip: impl
