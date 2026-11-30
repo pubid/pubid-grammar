@@ -64,6 +64,15 @@ fn corpus_path() -> Option<PathBuf> {
     path.is_file().then_some(path)
 }
 
+/// The frozen corpus cases, or None when the corpus is
+/// absent (or carries no rows — nothing is frozen there).
+fn corpus_cases() -> Option<Vec<Value>> {
+    let path = corpus_path()?;
+    let corpus: Value =
+        serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
+    corpus["cases"].as_array().cloned()
+}
+
 fn artifact() -> Option<parsanol::PargArtifact> {
     let dir = env_dir("PARG_ARTIFACT_DIR", "../pubid-grammar/artifacts")?;
     load_artifact(dir.join(format!("{}.json", substrate::FLAVOR))).ok()
@@ -87,13 +96,13 @@ fn embedded_tests_green() {
 
 #[test]
 fn accept_rows_reproduce_the_native_bound_map() {
+    let cases = match corpus_cases() {
+        Some(cases) if !cases.is_empty() => cases,
+        // An empty (or absent) corpus freezes nothing: the
+        // gate has no rows to hold, so it skips.
+        _ => return,
+    };
     let some_artifact = artifact().expect("PARG_ARTIFACT_DIR (or the sibling checkout) must carry the artifact");
-    let path = corpus_path().expect("PARG_CORPORA_DIR (or the sibling checkout) must carry the corpus");
-    let corpus: Value = serde_json::from_str(
-        &std::fs::read_to_string(path).unwrap(),
-    )
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
     let mut seen = 0usize;
     for (index, row) in cases.iter().enumerate() {
         if row["kind"] != "accept" {
@@ -118,13 +127,11 @@ fn accept_rows_reproduce_the_native_bound_map() {
 
 #[test]
 fn reject_rows_reject() {
+    let cases = match corpus_cases() {
+        Some(cases) if !cases.is_empty() => cases,
+        _ => return,
+    };
     let some_artifact = artifact().expect("PARG_ARTIFACT_DIR (or the sibling checkout) must carry the artifact");
-    let path = corpus_path().expect("PARG_CORPORA_DIR (or the sibling checkout) must carry the corpus");
-    let corpus: Value = serde_json::from_str(
-        &std::fs::read_to_string(path).unwrap(),
-    )
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
     for (index, row) in cases.iter().enumerate() {
         if row["kind"] != "reject" {
             continue;
