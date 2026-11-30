@@ -18,6 +18,13 @@ import * as substrate from "./substrate.js";
 import { PubidRuntime } from "../../../src/parg/runtime.js";
 import { grammarImplementation } from "../../../src/flavors/index.js";
 
+// The substrate is import-free (the vendor registers its
+// engine); the harness registers the wasm artifact runtime
+// here — the same wiring the vendored entry module does.
+substrate.registerRuntime(() =>
+  PubidRuntime.load(substrate.FLAVOR, substrate.ENTRY),
+);
+
 // Ruby's JSON.generate preserves insertion order; JS objects do
 // not. Compare canonicalized trees so key order is not a drift
 // signal (the corpus-parity.mjs convention).

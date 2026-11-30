@@ -4,12 +4,12 @@
 //! sha256:f45409b0d6babb5c0d1f69a4a420af3ba4d1c9d0866d89c6ee2c65709a14da8c, source_hash cbedc547a6684aed1abfced213e77a07aed30058fabd037e289b67ac3fcb635f,
 //! compiler_version 1.5.1.0).
 //!
-//! The parse lane loads the baked artifact through the
-//! parsanol runtime — no grammar is re-transcribed here.
+//! The parse lane runs the baked artifact through the
+//! registered parsanol runtime — no grammar is re-transcribed here
+//! and the substrate carries no consumer import.
 //! The mechanical/semantic split is docs/CODEGEN-SPEC.md; the
 //! hand flavor module imports this substrate and carries only
 //! the semantic delta (docs/CODEGEN-SPEC.md section 3).
-import { PubidRuntime } from "../../../src/parg/runtime.js";
 
 export const FLAVOR = "evs";
 export const GRAMMAR = "PubidEvs";
@@ -52,10 +52,33 @@ export const DERIVE_DECLARED = [] as const;
  * ordering is semantic in an ordered-choice grammar. */
 export const ORDER_WARNINGS = ["rule cen_cenelec.publisher: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)","rule cen_cenelec.publisher: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)","rule cen_cenelec.publisher: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)","rule cen_cenelec.date: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)","rule cen_cenelec.fragment_identifier: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)","rule cen_cenelec.identifier: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)"] as const;
 
-let once: PubidRuntime | undefined;
+/** The engine surface the substrate drives (structurally the
+ * parsanol runtime; declared here so the substrate carries no
+ * consumer import and drops into any location unchanged).
+ * parseAndBind is the contract; the rest are the engine's
+ * declared-artifact services, optional so an alternate engine
+ * (the worker's pure-TS lane) can carry parse only. */
+export interface SubstrateRuntime {
+  parseAndBind(input: string): Record<string, unknown> | null | undefined;
+  materialize?(input: string): { entry: string; attributes: Record<string, unknown> } | null | undefined;
+  render?(bound: Record<string, unknown>, variant?: string): string;
+  derive?(name: string, bound: Record<string, unknown>): string;
+  runTests?(): string[];
+}
+
+let loadRuntime: (() => SubstrateRuntime) | undefined;
+let once: SubstrateRuntime | undefined;
+/** The vendor registers its engine once at module init:
+ * `registerRuntime(() => PubidRuntime.load(FLAVOR, ENTRY))`. */
+export function registerRuntime(load: () => SubstrateRuntime): void {
+  loadRuntime = load;
+}
 /** The checksum-verified runtime over this flavor's artifact. */
-export function runtime(): PubidRuntime {
-  return (once ??= PubidRuntime.load(FLAVOR, ENTRY));
+export function runtime(): SubstrateRuntime {
+  if (loadRuntime === undefined) {
+    throw new Error(`${FLAVOR}: substrate runtime not registered — call registerRuntime() at module init`);
+  }
+  return (once ??= loadRuntime());
 }
 
 /** M1+M2 — parse and bind through the artifact. Rejects throw. */
@@ -67,27 +90,49 @@ export function parseBound(input: string): Record<string, unknown> {
   return bound;
 }
 
+/** M2 — the mechanical bound→wire flatten: every capture node
+ * ({value, offset, …}) resolves to its value, raw wrappers
+ * recurse, arrays map. The declared scalar paths arrive
+ * already resolved by the bindings; this normalizes the raw
+ * wrappers the model layer reads. */
+export function boundToWire(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(boundToWire);
+  if (node !== null && typeof node === "object") {
+    const record = node as Record<string, unknown>;
+    if ("offset" in record && typeof record["value"] === "string") {
+      return record["value"];
+    }
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(record)) {
+      out[key] = boundToWire(value);
+    }
+    return out;
+  }
+  return node;
+}
+
 /** The schema-driven static view (the artifact's schema, not
- * hand-written model code). Null on reject. */
+ * hand-written model code). Null on reject or when the
+ * registered engine carries parse only. */
 export function materialize(input: string) {
-  return runtime().materialize(input);
+  return runtime().materialize?.(input) ?? null;
 }
 
 /** M3 — the declared renderer (F6). Undefined when the flavor
  * declares no render spec: the joins are semantic, hand-side. */
 export function renderBound(bound: Record<string, unknown>): string | undefined {
   if (RENDER_FACES_DECLARED.length === 0) return undefined;
-  return runtime().render(bound);
+  return runtime().render?.(bound);
 }
 
 /** M4 — the declared derive evaluator (the URN template among
  * them). Undefined when the flavor declares none. */
 export function deriveBound(name: string, bound: Record<string, unknown>): string | undefined {
   if (!(DERIVE_DECLARED as readonly string[]).includes(name)) return undefined;
-  return runtime().derive(name, bound);
+  return runtime().derive?.(name, bound);
 }
 
 /** M5a — the artifact's embedded tests. Empty list is green. */
 export function runEmbeddedTests(): string[] {
-  return runtime().runTests();
+  return runtime().runTests?.() ?? [];
 }
