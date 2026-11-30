@@ -160,10 +160,10 @@ Layout in this repo (generated, committed, deterministic — regeneration
 is `rake codegen:emit`, drift fails like `contracts:check`):
 
 ```
-codegen/ts/<flavor>/substrate.ts       M1+M2+M3+M4 tables, parse lane
-codegen/ts/<flavor>/substrate.test.ts  M5a/M5b scaffolds (node:test)
-codegen/rs/<flavor>/substrate.rs       the same surface for pubid-rs
-codegen/rs/<flavor>/tests.rs           the M5 scaffolds
+codegen/ts/<flavor>/substrate.ts        M1+M2+M3+M4 tables, parse lane
+codegen/ts/<flavor>/parity.test.ts      M5a/M5b scaffolds (node:test)
+codegen/rs/<flavor>/<flavor>_substrate.rs         the same surface for pubid-rs
+codegen/rs/<flavor>/<flavor>_substrate_tests.rs   the M5 scaffolds
 ```
 
 A consumer adopts it as the **override-free layer**: the hand flavor

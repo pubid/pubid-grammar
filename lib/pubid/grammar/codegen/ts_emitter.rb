@@ -94,10 +94,17 @@ module Pubid
           end
         end
 
+        # The canonical drop-ins are both three levels below the pubid-ts
+        # package root — `src/flavors/<flavor>/generated/` (vendored into
+        # the consumer) and `test/generated/<flavor>/` (the harness) — so
+        # one emission serves both verbatim.
+        RUNTIME_IMPORT = "../../../src/parg/runtime.js"
+        FLAVORS_IMPORT = "../../../src/flavors/index.js"
+
         def substrate_ts
           <<~TS
             #{header("The parse lane loads the baked artifact through the\n//! parsanol runtime — no grammar is re-transcribed here.")}
-            import { PubidRuntime } from "../../src/parg/runtime.js";
+            import { PubidRuntime } from "#{RUNTIME_IMPORT}";
 
             export const FLAVOR = #{s(artifact.flavor)};
             export const GRAMMAR = #{s(artifact.grammar)};
@@ -191,8 +198,8 @@ module Pubid
             import { test } from "node:test";
             import assert from "node:assert/strict";
             import * as substrate from "./substrate.js";
-            import { PubidRuntime } from "../../src/parg/runtime.js";
-            import { grammarImplementation } from "../../src/flavors/index.js";
+            import { PubidRuntime } from "#{RUNTIME_IMPORT}";
+            import { grammarImplementation } from "#{FLAVORS_IMPORT}";
 
             // Ruby's JSON.generate preserves insertion order; JS objects do
             // not. Compare canonicalized trees so key order is not a drift
