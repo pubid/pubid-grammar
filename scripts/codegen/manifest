@@ -35,3 +35,14 @@ iso
 omg
 w3c
 tgpp
+# Wave 5, batch 2 (docs/CODEGEN-RETIREMENT.md): sae retires the lookup
+# tier (the corpus-mode parse lane in pubid-ts) as its FIRST parse lane;
+# eu rides the artifact runtime lane, jcgm/oasis/xsf the hand-combinator
+# lanes. Each landed with its corpus round (pubid-testsuite#139, round
+# runs IDENTICAL at pubid c65e6f25) attesting the grammar before the
+# substrate consumed it.
+sae
+eu
+jcgm
+oasis
+xsf
