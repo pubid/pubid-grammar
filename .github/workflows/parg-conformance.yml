@@ -140,3 +140,66 @@ jobs:
           PARG_CORPORA_DIR="$GITHUB_WORKSPACE/corpora" \
           PARG_GRAMMAR_DIR="$GITHUB_WORKSPACE/grammars" \
             node scripts/corpus-parity.mjs
+  # The grammar→engine codegen gates (issue #158): the committed
+  # substrates re-emit byte-identically from the artifacts, and every
+  # manifest flavor's scaffold passes the corpus gate + the hand-mirror
+  # differential through the pinned pubid-ts (the TS substrate) and
+  # pubid-rs (the Rust substrate).
+  codegen:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4.8'
+      - name: Emission determinism (the committed substrates re-emit byte-identical)
+        run: |
+          ruby scripts/codegen/emit.rb
+          git diff --exit-code -- codegen || {
+            echo "::error::codegen/ is stale against artifacts/ — run rake codegen:emit and commit"
+            exit 1
+          }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: TS substrate gates (corpus parity + hand-mirror differential)
+        run: |
+          git clone --depth 1 --branch "$TS_REF" \
+            https://github.com/pubid/pubid-ts ../pubid-ts
+          cd ../pubid-ts
+          npm install
+          # The engine pin rides the TS gate above (see its comment).
+          npm install --no-save parsanol@0.10.46
+          while read -r flavor; do
+            case "$flavor" in '#'*) continue ;; esac
+            [ -n "$flavor" ] || continue
+            mkdir -p "test/generated/$flavor"
+            cp "$GITHUB_WORKSPACE/codegen/ts/$flavor/substrate.ts" \
+               "$GITHUB_WORKSPACE/codegen/ts/$flavor/parity.test.ts" \
+               "test/generated/$flavor/"
+          done < "$GITHUB_WORKSPACE/scripts/codegen/manifest"
+          npx tsc -p tsconfig.test.json
+          PARG_ARTIFACT_DIR="$GITHUB_WORKSPACE/artifacts" \
+          PARG_CORPORA_DIR="$GITHUB_WORKSPACE/corpora" \
+            node --test $(find dist-test/test/generated -name 'parity.test.js' | sort)
+      - name: Rust substrate gates (compile + corpus scaffold inside pubid-rs)
+        run: |
+          git clone --depth 1 --branch "$RS_REF" \
+            https://github.com/pubid/pubid-rs ../pubid-rs
+          cd ../pubid-rs/crates/pubid-core/src
+          modules=""
+          while read -r flavor; do
+            case "$flavor" in '#'*) continue ;; esac
+            [ -n "$flavor" ] || continue
+            cp "$GITHUB_WORKSPACE/codegen/rs/$flavor/${flavor}_substrate.rs" .
+            cp "$GITHUB_WORKSPACE/codegen/rs/$flavor/${flavor}_substrate_tests.rs" .
+            modules="$modules
+          pub mod ${flavor}_substrate;
+          #[cfg(test)]
+          mod ${flavor}_substrate_tests;"
+          done < "$GITHUB_WORKSPACE/scripts/codegen/manifest"
+          printf '%s\n' "$modules" >> lib.rs
+          cd ../..
+          PARG_ARTIFACT_DIR="$GITHUB_WORKSPACE/artifacts" \
+          PARG_CORPORA_DIR="$GITHUB_WORKSPACE/corpora" \
+            cargo test -p pubid-core substrate

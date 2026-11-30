@@ -9,7 +9,7 @@
 //! The mechanical/semantic split is docs/CODEGEN-SPEC.md; the
 //! hand flavor module imports this substrate and carries only
 //! the semantic delta (docs/CODEGEN-SPEC.md section 3).
-import { PubidRuntime } from "../../src/parg/runtime.js";
+import { PubidRuntime } from "../../../src/parg/runtime.js";
 
 export const FLAVOR = "amca";
 export const GRAMMAR = "PubidAmca";

@@ -15,8 +15,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as substrate from "./substrate.js";
-import { PubidRuntime } from "../../src/parg/runtime.js";
-import { grammarImplementation } from "../../src/flavors/index.js";
+import { PubidRuntime } from "../../../src/parg/runtime.js";
+import { grammarImplementation } from "../../../src/flavors/index.js";
 
 // Ruby's JSON.generate preserves insertion order; JS objects do
 // not. Compare canonicalized trees so key order is not a drift
