@@ -1,11 +1,11 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
-//! artifacts/evs.json (checksum
-//! sha256:f45409b0d6babb5c0d1f69a4a420af3ba4d1c9d0866d89c6ee2c65709a14da8c, source_hash cbedc547a6684aed1abfced213e77a07aed30058fabd037e289b67ac3fcb635f,
+//! artifacts/amca.json (checksum
+//! sha256:e86e3cf2540d544dd55f7e6fa896a7eb363901d3606d6a530449b796bcf89732, source_hash bceecc759a9fa419b558c9df856323bc3c9ca9d0e3ebccde9ed6a37695794a9c,
 //! compiler_version 1.5.1.0).
 //!
-//! Wire-up: declare `#[cfg(test)] mod substrate_tests;` beside
-//! `pub mod substrate;` in crates/pubid-core/src/lib.rs.
+//! Wire-up: declare `#[cfg(test)] mod amca_substrate_tests;` beside
+//! `pub mod amca_substrate;` in crates/pubid-core/src/lib.rs.
 //! The M5b conformance scaffold: the corpus gate (every frozen
 //! case re-parses to the native bound map), the embedded smoke.
 //! The artifact + corpus come from PARG_ARTIFACT_DIR /
@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use crate::artifact::load_artifact;
-use crate::substrate;
+use crate::amca_substrate as substrate;
 
 /// Key-order-insensitive compare (the corpus-parity convention):
 /// Ruby's JSON.generate preserves insertion order, serde does

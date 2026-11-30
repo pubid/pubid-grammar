@@ -12,9 +12,9 @@
 #                                             # its substrate is committed)
 #
 # Output: codegen/ts/<flavor>/substrate.ts + parity.test.ts and
-# codegen/rs/<flavor>/substrate.rs + substrate_tests.rs. Deterministic —
-# re-emitting the same artifact is byte-identical; `rake codegen:check`
-# fails on drift (the contracts discipline).
+# codegen/rs/<flavor>/<flavor>_substrate.rs + <flavor>_substrate_tests.rs.
+# Deterministic — re-emitting the same artifact is byte-identical;
+# `rake codegen:check` fails on drift (the contracts discipline).
 
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 require "pubid/grammar"
