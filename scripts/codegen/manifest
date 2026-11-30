@@ -28,3 +28,10 @@ oiml
 nist
 ieee
 iso
+# Wave 5, batch 1 — the corpus-mode flavors' first parse lane
+# (docs/CODEGEN-RETIREMENT.md): each landed with its corpus round
+# (pubid-testsuite round:freeze at pubid c65e6f25) attesting the
+# grammar before the substrate consumed it.
+omg
+w3c
+tgpp
