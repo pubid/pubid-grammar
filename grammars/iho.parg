@@ -514,7 +514,13 @@ grammar PubidIho version "0.4.0" edition 2 {
     accept "IHO P-6 1.0.0 Vol. 2"
     accept "IHO P-6 Vol. 2 1.0.1"
     accept "IHO S-98 1.0.0 Annex A"
-    accept "IHO S-100 5.0.0 Sup 1 2.0.0"
+    # The supplement-edition slot: the grammar parses a base edition
+    # beside a component edition, but the reference BUILDER rejects the
+    # ride (assert_edition_mode! — the two publication modes are
+    # mutually exclusive; the testsuite corpus attests the sibling form
+    # without the base edition), so the smoke row rides the attested
+    # shape and the full-lane differential stays meaningful.
+    accept "IHO S-100 Sup 1 2.0.0"
     # --- S-4 loose-leaf sections and specifications ---
     accept "IHO S-4 B-401"
     accept "IHO S-4 4.10.0 B-401"
