@@ -14,9 +14,14 @@ grammar PubidPlateau version "0.1.0" edition 2 {
   edition_part = "第" (1*%x30-39 "." 1*%x30-39) as edition "版"
   edition_latin = (1*%x30-39 "." 1*%x30-39) as edition
   edition = " " (edition_part / edition_latin)
+  # MLIT's volume label after the edition: 本編 (main volume) or 本編＋付録
+  # (main volume with appendix). ASCII or full-width (U+3000) space; ASCII
+  # "+" or full-width "＋" (U+FF0B), which the builder normalizes to "＋".
+  volume_sep = " " / %x3000
+  volume = volume_sep ("本編" [("＋" / "+") "付録"]) as volume
   annex_letter = (%x41-5A) as annex_letter
   annex_supplement = " " "Annex" " " annex_letter
-  handbook = "PLATEAU" " " doc_type " " number [annex] [edition]
+  handbook = "PLATEAU" " " doc_type " " number [annex] [edition [volume]]
   technical_report = "PLATEAU" " " doc_type " " number [annex]
   annex_identifier = (handbook / technical_report) as base annex_supplement
   identifier = annex_identifier / handbook / technical_report
@@ -26,6 +31,9 @@ grammar PubidPlateau version "0.1.0" edition 2 {
   test {
     accept "PLATEAU Handbook #3"
     accept "PLATEAU Technical Report #1"
+    accept "PLATEAU Handbook #00 第5.0版 本編"
+    accept "PLATEAU Handbook #00 第5.0版　本編＋付録"
+    accept "PLATEAU Handbook #00 第5.0版 本編+付録"
     reject "nonsense"
   }
 
@@ -38,6 +46,7 @@ grammar PubidPlateau version "0.1.0" edition 2 {
     number -> number (string)
     annex -> annex (string)
     edition -> edition (string)
+    volume -> volume (string)
     annex_letter -> annex_letter (string)
   }
 }

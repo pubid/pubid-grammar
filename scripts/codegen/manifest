@@ -66,3 +66,21 @@ gb
 iana
 ietf
 ogc
+
+# Wave 5 final (docs/CODEGEN-RETIREMENT.md): the last straggler batch
+# closes the program. calconnect, iho, plateau retire the hand-combinator
+# lanes — plateau only after its volume-face gap was authored (the
+# pubid gem's ahead-of-grammar bake, hand-off
+# pubid__pubid-grammar__plateau-handbook-volume, taken verbatim; the
+# artifact wins, the corpus attests the face). The artifact-runtime
+# _pfs trio (calconnect_pfs, doi_pfs, cen_pfs) emits + gates here like
+# the bsi_pfs/etsi_pfs precedent — vendor/parg is byte-identical and
+# the consumer's PFS lane keeps the artifact runtime. The documented
+# skips stand: doi, isbn, un, adobe (thin-corpus floors), aiee/ire/nesc
+# (grammar-only legacy dialects, no consumer lane).
+calconnect
+iho
+plateau
+calconnect_pfs
+doi_pfs
+cen_pfs

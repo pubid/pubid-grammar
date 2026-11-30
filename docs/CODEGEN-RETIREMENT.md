@@ -82,3 +82,44 @@ re-transcribes a grammar; a grammar change regenerates the mirrors
 (`rake codegen:emit`) and the differential + corpus gates prove parity
 before anything merges. The hand files that remain are the documented
 semantic deltas of `docs/CODEGEN-SPEC.md` section 3 — nothing else.
+
+---
+
+## COMPLETE — the program's closing receipt (wave 5 final, issue #158)
+
+Waves 1-5 are done. `scripts/codegen/manifest` carries **48 flavors**
+of the 56 baked artifacts; every consumer lane the plan named now
+parses through the generated substrate, and no repo re-transcribes a
+grammar the artifact already carries. The last batch (wave 5 final)
+closed the enumerated stragglers:
+
+| flavor | outcome |
+|---|---|
+| `calconnect` | substrate-backed — the hand-combinator lane retired in pubid-ts; the artifact's declared wire matched the mirror's captures, zero drift over the 189-row corpus + 8 negatives. |
+| `iho` | substrate-backed — the hand lane retired; the artifact's declared wire binds the colon member directly as `product` (the mirror's `colon_suffix` re-key retired with the grammar it duplicated). The full-lane builder laws (the S-158 device check, the edition mutual exclusion) stay in the semantic delta. One embedded smoke row rode a base-edition + component-edition combination the reference builder rejects (`assert_edition_mode!`); it moved to the attested sibling form so the corpus freeze and the full-lane differential stay meaningful. |
+| `plateau` | substrate-backed — the volume-face gap is authored: the pubid gem's ahead-of-grammar bake (`pubid__pubid-grammar__plateau-handbook-volume`, 本編 / 本編＋付録 after 第X.Y版, ASCII or U+3000 space, `＋` or `+`) is taken verbatim into `grammars/plateau.parg`, re-baked at the fleet pin (parsanol 1.5.1.0, ruby 3.4.8), and the frozen contracts carry the three attested volume rows. The hand lane that pre-parsed the face is retired. |
+| `calconnect_pfs` | substrate-backed (grammar-side) — emitted + gated like the `bsi_pfs`/`etsi_pfs` precedent: the substrate and scaffold live here, the consumer's PFS lane keeps the artifact runtime. `vendor/parg` was verified byte-identical before anything was written. |
+| `doi_pfs` | substrate-backed (grammar-side) — same treatment; artifact byte-identical, lane unchanged. |
+| `cen_pfs` | substrate-backed (grammar-side) — same treatment; artifact byte-identical, lane unchanged. |
+| `doi`, `isbn` | documented skip — the 7-row too-thin corpus floor (unattested by any round since the batch-1 inventory). |
+| `un` | documented skip — the 4-case conformance floor, the thinnest corpus in the suite. |
+| `adobe` | documented skip — thin corpus; the slug-accepts-anything grammar has no attestation to retire against. |
+| `aiee`, `ire`, `nesc` | grammar-only legacy dialects — no consumer lane exists to retire (the IEEE historical grammars carry no ts flavor and no corpus). |
+
+`parg.parg` is the meta-grammar (the .parg language parsing itself), not
+a flavor; it stays out of the manifest by design.
+
+### The maintenance rule going forward
+
+**A grammar change regenerates the mirrors.** The `.parg` sources are
+the only grammar anyone edits. A change lands as: edit the `.parg`,
+re-bake (`scripts/bake-one.rb` at the pinned compiler — the fleet pin,
+ruby 3.4.8), `rake contracts:regen` (the schemas + corpora move with
+the checksum), `rake codegen:emit` (the TS + Rust substrates re-emit),
+commit all of it in one change. The gates prove parity before anything
+merges: `rake codegen:check` (emission determinism), the cross-engine
+corpus gate (native trees replay through wasm), the per-flavor M5
+scaffolds (frozen corpus byte parity + embedded smoke), and the
+differential against the consumer's full corpus. A mirror that drifts
+from the artifact is a bug in the mirror, never a reason to patch the
+substrate — the artifact wins, the corpus decides.
