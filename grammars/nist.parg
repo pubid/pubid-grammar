@@ -14,6 +14,10 @@
 # the grammar carries no series token for them. Placed LAST so PEG
 # ordering leaves every previously accepted form on its original
 # alternative (they only catch inputs that previously failed outright).
+# The RPT letter-prefixed number ("NBS RPT SA150", "NBS.RPT.SA150",
+# relaton-data-nist#37) follows them as the last alternative, on the
+# same rule: the letter prefix lives on an RPT-only path, so no other
+# series can take it, and the captures keep the numeric RPT shapes.
 # Source
 # deviations, all lint-forced longest-first reorderings that preserve
 # the accept-set under PEG backtracking: esp before es in language_code,
@@ -109,6 +113,7 @@ grammar PubidNist version "0.1.0" edition 2 {
       "NBS BRPD-CRPL-D" / "NBS CRPL-F-A" / "NBS CRPL-F-B" / "NBS CS-E"
       / "CSRC Building Block" / "CSRC Use Case" / "CSRC Book"
       / "ITL Bulletin" / "NSRDS-NBS" / "NIST LCIRC" / "NBS LCIRC"
+      / "NIST NWIRP GCR" / "NIST.NWIRP.GCR"
       / "NIST.LCIRC" / "NBS.LCIRC" / "NBS RPT" / "NIST PS" / "NIST DCI"
       / "NIST Other" / "NISTPUB" / "NBS CSM" / "NBS CIRC" / "NBS.CRPL"
       / "NBS CRPL" / "NBS CS" / "NBS CIS" / "NBS HR" / "NBS IRPL"
@@ -674,6 +679,14 @@ grammar PubidNist version "0.1.0" edition 2 {
         (report_number) [fips_date]
         (*parts) [draft] [translation] [new_stage]
       )
+    / rpt_letter_number_identifier
+  }
+
+  rpt_letter_number_identifier = {
+    ( ( ( "NBS RPT" ) as series (space / dot) )
+      / ( (publisher) (dot) ( "RPT" ) as series (dot) ) )
+    ( ( 1*2%x41-5A 1*%x30-39 ) as first_number )
+    (*parts) [draft] [translation] [new_stage]
   }
 
   circ_supplement_identifier = {
@@ -916,6 +929,20 @@ grammar PubidNist version "0.1.0" edition 2 {
     accept "800-90B"
     accept "NIST 800-90B"
     accept "800-53"
+    # NWIRP Grant/Contractor Report sub-series (relaton-data-nist#37):
+    # the crawler's spaced, half-dotted and DOI-suffix spellings.
+    accept "NIST NWIRP GCR 1-2"
+    accept "NIST NWIRP GCR.1-2"
+    accept "NIST.NWIRP.GCR.1-2"
+    example "NIST NWIRP GCR 1-3" { series: "NIST NWIRP GCR" first_number: "1" second_number: "3" }
+    example "NIST.NWIRP.GCR.1-2" { series: "NIST.NWIRP.GCR" first_number: "1" second_number: "2" }
+    # Letter-prefixed NBS report numbers, RPT series only.
+    accept "NBS RPT SA150"
+    accept "NBS.RPT.SA150"
+    example "NBS RPT SA150" { series: "NBS RPT" first_number: "SA150" }
+    example "NBS.RPT.SA150" { publisher: "NBS" series: "RPT" first_number: "SA150" }
+    reject "NIST SP SA150"
+    reject "NBS RPT SAB150"
     reject "nonsense"
   }
 }
