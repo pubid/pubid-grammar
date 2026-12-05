@@ -240,10 +240,24 @@ grammar PubidCie version "0.1.0" edition 2 {
       ]
       colon
       (century 2*digit !digit) as base_year
-      slash "Cor"
-      ((1*digit)) as cor_number
-      colon
-      (century 2*digit !digit) as cor_year
+      # Two attested corrigendum faces: the older "/CorN:year" (the
+      # Corrigenda page's "Corrigendum 1 ... (year)") and the dash face
+      # CIE publishes for a consolidated correction, "CIE 249:2022-Cor1"
+      # (DOI 10.25039/TR.249.2022.Cor1), which carries no corrigendum
+      # year of its own.
+      (
+        (
+          slash "Cor"
+          ((1*digit)) as cor_number
+          colon
+          (century 2*digit !digit) as cor_year
+        )
+        /
+        (
+          dash "Cor"
+          ((1*digit)) as cor_number
+        )
+      )
     )
   }
   bundle_identifier = {
@@ -394,6 +408,13 @@ grammar PubidCie version "0.1.0" edition 2 {
     accept "CIE ISO 10916:2024"
     accept "CIE 121-SP1:2009"
     accept "CIE 198-SP1.1:2011,198-SP1.2:2011"
+    accept "CIE 232:2019/Cor1:2020"
+    accept "CIE 249:2022-Cor1"
+    example "CIE 249:2022-Cor1" {
+      base_number: "249"
+      base_year: "2022"
+      cor_number: "1"
+    }
     reject "nonsense"
   }
 }
