@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/evs.json (checksum
-//! sha256:f45409b0d6babb5c0d1f69a4a420af3ba4d1c9d0866d89c6ee2c65709a14da8c, source_hash cbedc547a6684aed1abfced213e77a07aed30058fabd037e289b67ac3fcb635f,
+//! sha256:305ee85b22fd235e83b76651b8c0e5c713a09654b31354a3411e2ef08ccfd794, source_hash dba20570e3f7f0a7e0d145c2bebcb3344131575c7311afac8e754587c161a46b,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod evs_substrate_tests;` beside

@@ -13,7 +13,7 @@
 
 use cen_cenelec
 
-grammar PubidEvs version "0.3.0" edition 2 {
+grammar PubidEvs version "0.4.0" edition 2 {
   identifier = {
     [draft_prefix] "EVS" evs_separator
     (
@@ -21,7 +21,7 @@ grammar PubidEvs version "0.3.0" edition 2 {
       / (evs_intl) as intl
       / (evs_plain) as plain
     )
-    [evs_amd]
+    [evs_amd / evs_a]
     [evs_cor / evs_ac]
     [evs_na]
   }
@@ -29,10 +29,13 @@ grammar PubidEvs version "0.3.0" edition 2 {
   draft_prefix = "pr" as draft_prefix
   evs_separator = ("-" / " ") as evs_separator
 
-  # "EVS-ISO 9001:2015", "EVS-IEC 62368-1:2020" (+ their amendments)
+  # "EVS-ISO 9001:2015", "EVS-IEC 62368-1:2020", "EVS-ISO/IEC 20000-1:2013"
+  # (+ their amendments and corrigenda). The joint org is listed first:
+  # ordered choice is decisive, so "ISO" would otherwise claim "ISO/IEC"
+  # and fail on the slash.
   evs_intl = {
     (
-      ((("ISO" / "IEC") as intl_org) " " (1*%x30-39) as number)
+      ((("ISO/IEC" / "ISO" / "IEC") as intl_org) " " (1*%x30-39) as number)
       [("-" (1*%x30-39) as part)]
       [(":" (4*4%x30-39) as year)]
     )
@@ -42,8 +45,9 @@ grammar PubidEvs version "0.3.0" edition 2 {
     ([(("TS" / "TR") as evs_type) " "]) (1*%x30-39) as number [(":" (4*4%x30-39) as year)]
   }
 
-  # " AMD1:2014" / "+AMD1" — the AMD amendment spelling; the separator is
-  # semantic (list: "+A full standard plus the amendment", "/A only amendment")
+  # " AMD1:2014" / "+AMD1" / "/AMD1" — the AMD amendment spelling; the
+  # separator is semantic (list: "+A full standard plus the amendment",
+  # "/A only amendment") and prints as captured.
   evs_amd = {
     (
       (("+" as supp_plus / "/" as supp_slash / " " as supp_space) ("AMD" as amd_kind))
@@ -51,10 +55,23 @@ grammar PubidEvs version "0.3.0" edition 2 {
       [(":" (4*4%x30-39) as amd_year)]
     ) as evs_amd
   }
-  # "+COR:2015" / "/COR" — the COR spelling (the CEN spine consumes +AC itself)
+  # "+A1:2024" / "/A1:2024" — the CEN-style amendment face of a direct
+  # ISO/IEC adoption ("EVS-ISO 28000:2022+A1:2024"). On an EN adoption the
+  # CEN spine consumes this face itself, so it only reaches the EVS list
+  # after evs_intl. No space spelling: that belongs to AMD alone.
+  evs_a = {
+    (
+      (("+" as supp_plus / "/" as supp_slash) ("A" as amd_kind))
+      (1*%x30-39) as amd_number
+      [(":" (4*4%x30-39) as amd_year)]
+    ) as evs_amd
+  }
+  # "+COR:2015" / "/COR" — the COR spelling; "+AC:2024" / "/AC:2024" is
+  # the CEN-style corrigendum face, which like evs_a reaches the EVS list
+  # only on a direct ISO/IEC adoption.
   evs_cor = {
     (
-      (("+" as supp_plus / "/" as supp_slash) ("COR" as cor_kind))
+      (("+" as supp_plus / "/" as supp_slash) (("COR" / "AC") as cor_kind))
       [(1*%x30-39) as cor_number]
       [(":" (4*4%x30-39) as cor_year)]
     ) as evs_cor
@@ -89,12 +106,18 @@ grammar PubidEvs version "0.3.0" edition 2 {
     accept "EVS-TR 1:2019"
     accept "EVS-ISO 9001:2015"
     accept "EVS-IEC 62368-1:2020"
+    accept "EVS-ISO/IEC 20000-1:2013"
+    accept "EVS-ISO 28000:2022+A1:2024"
+    accept "EVS-ISO 28000:2022/A1:2024"
+    accept "EVS-ISO 28000:2022+AC:2024"
+    accept "EVS-ISO 28000:2022/AC:2024"
     accept "EVS-EN 1993-1-1:2005+NA:2010"
     accept "EVS-EN 1993-1-1:2005/NA"
     accept "EVS-EN 50581:2012+COR:2015"
     accept "EVS-EN 50581:2012+AC:2015"
     accept "EVS-EN 71-1:2011 AMD1:2014"
     accept "prEVS-EN 100:2026"
+    reject "EVS-ISO 28000:2022 A1:2024"
     reject "nonsense"
   }
 
