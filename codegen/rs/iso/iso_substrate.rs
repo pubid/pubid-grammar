@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/iso.json (checksum
-//! sha256:c6278ad441dea1fb589af5712e4e3ecb0aad5f7754bd79403d2e472e470ae653, source_hash 2592be7ff04c062628afc2f087ab4782809de23f9d889fc463a0fa52eb633c3f,
+//! sha256:8cf8c1bb45643729f684e9ef19c7f55f74aba79c8bd8d677a52ec5d07a47f11a, source_hash 2592be7ff04c062628afc2f087ab4782809de23f9d889fc463a0fa52eb633c3f,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,7 +19,7 @@ pub const GRAMMAR: &str = "PubidIso";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:c6278ad441dea1fb589af5712e4e3ecb0aad5f7754bd79403d2e472e470ae653";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:8cf8c1bb45643729f684e9ef19c7f55f74aba79c8bd8d677a52ec5d07a47f11a";
 pub const SOURCE_HASH: &str = "2592be7ff04c062628afc2f087ab4782809de23f9d889fc463a0fa52eb633c3f";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 

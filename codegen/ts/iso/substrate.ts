@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/iso.json (checksum
-//! sha256:c6278ad441dea1fb589af5712e4e3ecb0aad5f7754bd79403d2e472e470ae653, source_hash 2592be7ff04c062628afc2f087ab4782809de23f9d889fc463a0fa52eb633c3f,
+//! sha256:8cf8c1bb45643729f684e9ef19c7f55f74aba79c8bd8d677a52ec5d07a47f11a, source_hash 2592be7ff04c062628afc2f087ab4782809de23f9d889fc463a0fa52eb633c3f,
 //! compiler_version 1.5.1.0).
 //!
 //! The parse lane runs the baked artifact through the
@@ -16,7 +16,7 @@ export const GRAMMAR = "PubidIso";
 export const ENTRY = "identifier";
 export const SHAPE = "parsanol-tree/v2";
 export const EDITION = 2;
-export const ARTIFACT_CHECKSUM = "sha256:c6278ad441dea1fb589af5712e4e3ecb0aad5f7754bd79403d2e472e470ae653";
+export const ARTIFACT_CHECKSUM = "sha256:8cf8c1bb45643729f684e9ef19c7f55f74aba79c8bd8d677a52ec5d07a47f11a";
 export const SOURCE_HASH = "2592be7ff04c062628afc2f087ab4782809de23f9d889fc463a0fa52eb633c3f";
 export const COMPILER_VERSION = "1.5.1.0";
 
