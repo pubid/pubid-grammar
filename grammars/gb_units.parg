@@ -1,0 +1,169 @@
+# Pubid SAC (GB) unit flavor — the organizational-unit notation of the
+# Standardization Administration of China, as a contract of its own
+# (relaton/relaton#670, first release: the eight bodies whose unit
+# notations are positional).
+#
+# Scope: the codes the Measures for the Administration of National
+# Standardization Technical Committees assign and the register cites —
+# `SAC/TC 46`, `SAC/TC 46/SC 4`, `SAC/SWG 3`, and the register-page
+# citations that drop the body: `TC1`, `TC49/SC 4`, `TC38/SC3`.
+#
+# Evidence: relaton/org-units-research gb.md sections 2 and 3 (the
+# kinds table, Article 33's codes and the register citations), and the
+# sac-reference scheme of lib/relaton/org/schemes/identifier_schemes.yaml
+# (forms `SAC/TC×××`, `SAC/TC×××/SC××`, `SAC/SWG×××`).
+#
+# Restated, not imported: grammars/gb.parg is the DOCUMENT identifier
+# grammar (GB, GB/T and the group-standard forms); it holds no
+# committee rules, and `use gb` would expose the document entry points
+# in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries (`SAC`)
+#   kind      the kind letter or word (TC, SC, SWG)
+#   number    the number that follows the kind
+#   path      the ordered rest, one object level per segment the body
+#             writes: subcommittee (`/SC 4`)
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# The body writes both the spaced (`SAC/TC 46/SC 4`) and the glued
+# (`TC28/SC25`) spelling, so the space after a kind is optional; a
+# working group is not a registered unit of this body (gb.md section
+# 2), so WG is not a kind; and a technical committee is cited without
+# the SAC body, while the SWG code is not, so only the TC form takes
+# an absent body.
+
+grammar PubidGbUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  space = " "
+  slash = "/"
+  any_char = %x01-10FFFF
+
+  ## The number that follows the kind.
+  designation = (1*digit) as number
+  ## The same shape inside a path segment, uncaptured.
+  path_designation = 1*digit
+
+  # ---- body token ----
+  body_sac = ("SAC") as body
+
+  # ---- kinds ----
+  kind_tc = ("TC") as kind
+  kind_swg = ("SWG") as kind
+
+  # ---- path levels (captured as written) ----
+  subcommittee = (("SC" [space] path_designation)) as subcommittee
+
+  sc_path = {
+    ( subcommittee ) as path
+  }
+
+  # ---- the unit notation ----
+  ## The hierarchy is the notation: a TC takes an SC; an SWG hangs
+  ## directly under SAC and takes nothing. The kind-to-number join is
+  ## spaced or glued as the body wrote it.
+  identifier = {
+    (
+      body_sac slash kind_tc [space] designation [slash sc_path]
+      / body_sac slash kind_swg [space] designation
+      / kind_tc [space] designation [slash sc_path]
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    body -> body (string)
+    kind -> kind (string)
+    number -> number (string)
+    path -> path (any)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every row is a notation the research file or the scheme copied,
+  # with its expected captures; the rejects are a kind the body does
+  # not use, an SWG under a TC (it hangs under SAC), and a committee
+  # with no number.
+  test identifier {
+    accept "SAC/TC 28"
+    accept "SAC/TC 46"
+    accept "SAC/TC 46/SC 4"
+    accept "SAC/TC 28/SC 25"
+    accept "SAC/SWG 3"
+    accept "TC1"
+    accept "TC4"
+    accept "TC21"
+    accept "TC62"
+    accept "TC260"
+    accept "TC609"
+    accept "TC49/SC 4"
+    accept "TC38/SC3"
+    accept "TC28/SC25"
+    reject "SAC/WG 3"
+    reject "SAC/TC"
+    reject "SAC/TC 46/SC"
+    reject "SAC/TC 46/SWG 3"
+    reject "nonsense"
+    example "SAC/TC 46" { body: "SAC" kind: "TC" number: "46" }
+    example "SAC/TC 46/SC 4" {
+      body: "SAC"
+      kind: "TC"
+      number: "46"
+      path: { subcommittee: "SC 4" }
+    }
+    example "SAC/TC 28/SC 25" {
+      body: "SAC"
+      kind: "TC"
+      number: "28"
+      path: { subcommittee: "SC 25" }
+    }
+    example "SAC/SWG 3" { body: "SAC" kind: "SWG" number: "3" }
+    example "TC1" { kind: "TC" number: "1" }
+    example "TC260" { kind: "TC" number: "260" }
+    example "TC49/SC 4" {
+      kind: "TC"
+      number: "49"
+      path: { subcommittee: "SC 4" }
+    }
+    example "TC38/SC3" {
+      kind: "TC"
+      number: "38"
+      path: { subcommittee: "SC3" }
+    }
+  }
+
+  test notation {
+    accept "SAC/TC 46"
+    accept "SAC/TC 46/SC 4"
+    accept "SAC/SWG 3"
+    accept "TC1"
+    accept "TC49/SC 4"
+    accept "TC38/SC3"
+    reject "SAC/WG 3"
+    reject "SAC/TC"
+    reject "SAC/TC 46 extra"
+    reject "nonsense"
+    example "SAC/TC 46" { notation: "SAC/TC 46" }
+    example "SAC/TC 46/SC 4" { notation: "SAC/TC 46/SC 4" }
+    example "SAC/SWG 3" { notation: "SAC/SWG 3" }
+    example "TC1" { notation: "TC1" }
+    example "TC49/SC 4" { notation: "TC49/SC 4" }
+    example "TC38/SC3" { notation: "TC38/SC3" }
+  }
+}

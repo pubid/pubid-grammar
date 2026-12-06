@@ -1,0 +1,256 @@
+# Pubid IEC unit flavor — the organizational-unit notation of IEC, as a
+# contract of its own (relaton/relaton#670, first release: the eight
+# bodies whose unit notations are positional).
+#
+# Scope: the display references of the IEC committee list and style
+# guide — `TC 1`, `TC 86/SC 86B`, `TC 100/TA 15/WG 2`, `PC 126`,
+# `SyC AAL`, `SEG 15`, `CIS/A`, `JWG 5`, `IEC TC 114`, and the joint
+# committees `ISO/IEC JTC 1/SC 29`, `IEC/ISO JTC 3/JSC 3A`.
+#
+# Evidence: relaton/org-units-research iec.md sections 2 and 3 (the
+# kinds table, the display references copied from the list page, the
+# style-guide forms and the directive rules), and the iec-reference
+# scheme of lib/relaton/org/schemes/identifier_schemes.yaml (forms
+# `TC n`, `SC nX`, `TC n/SC nX`, `TC n/TA n/WG n`, `PC n`,
+# `SyC <NAME>`, `SEG n`, `ISO/IEC JTC n/SC m`, `IEC/ISO JTC n/JSC nA`).
+#
+# Restated, not imported: grammars/iec.parg carries the committee part
+# of a document identifier (technical_committee / subcommittee as one
+# display string), with no hierarchy and no unit entry point; `use
+# iec` would expose the document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries (IEC, ISO/IEC, IEC/ISO)
+#   kind      the kind letter or word after it (TC, SC, PC, SEG, JTC,
+#             JSC, SyC, JWG)
+#   number    the designation that follows the kind (`1`, `86B`, `3A`)
+#   path      the ordered rest, one object level per segment the body
+#             writes: subcommittee (SC nX), joint_subcommittee
+#             (JSC nA), technical_area (TA n), working_group (WG n)
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `name` is the family word for a designation that is a name, not a
+# number (the systems committees `SyC AAL`, `SyC Smart Energy`, and
+# the CISPR acronym `CIS` / `CISPR/CIS`, whose subcommittees are
+# lettered: `CIS/A`).
+
+grammar PubidIecUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  lower = %x61-7A
+  space = " "
+  slash = "/"
+  any_char = %x01-10FFFF
+
+  ## The designation that follows the kind: a number, optionally
+  ## lettered (`86B`, `3C`, `65E`).
+  designation = (1*digit *upper) as number
+  ## The same shape inside a path segment, uncaptured.
+  path_designation = 1*digit *upper
+  name_word = 1*(upper / lower / digit)
+  ## A designation the body spells as a word or words.
+  name = (name_word *(" " name_word)) as name
+
+  # ---- body tokens (longest first: PEG ordered choice) ----
+  body_iec = ("IEC") as body
+  body_iso_iec = ("ISO/IEC") as body
+  body_iec_iso = ("IEC/ISO") as body
+
+  # ---- kinds ----
+  kind_tc = ("TC") as kind
+  kind_sc = ("SC") as kind
+  kind_pc = ("PC") as kind
+  kind_seg = ("SEG") as kind
+  kind_jtc = ("JTC") as kind
+  kind_syc = ("SyC") as kind
+  kind_jwg = ("JWG") as kind
+
+  # ---- path levels (each captured as written) ----
+  subcommittee = (("SC" space path_designation)) as subcommittee
+  joint_subcommittee = (("JSC" space path_designation)) as joint_subcommittee
+  ## A technical area: the TC 100 subdivision (iec.md section 2).
+  technical_area = (("TA" space path_designation)) as technical_area
+  working_group = (("WG" space path_designation)) as working_group
+  ## A CISPR subcommittee is lettered, not numbered: `CIS/A`.
+  lettered_subcommittee = (1*upper) as subcommittee
+
+  ## A technical committee's path: a subcommittee, a technical area
+  ## (each optionally followed by a working group), or a working group
+  ## directly under the committee (`TC 4/WG 30`).
+  tc_path = {
+    (
+      subcommittee [slash working_group]
+      / technical_area [slash working_group]
+      / working_group
+    ) as path
+  }
+  sc_path = {
+    ( subcommittee ) as path
+  }
+  jsc_path = {
+    ( joint_subcommittee ) as path
+  }
+  ## `CIS/A` and `CISPR/CIS/A`: the letter is the subcommittee.
+  cis_path = {
+    ( [1*upper slash] lettered_subcommittee ) as path
+  }
+
+  ## The CISPR acronym as the list and our data write it.
+  committee = ("CISPR/CIS" / "CIS") as name
+
+  # ---- the unit notation ----
+  ## The hierarchy is the notation: a TC takes SC, TA or WG; a PC, an
+  ## SEG and a JWG take nothing; the list also writes an SC on its own
+  ## (`SC 3C`); `IEC` prefixes a TC or an SC when the body is named
+  ## (`IEC TC 114`); an ISO/IEC JTC takes an SC and an IEC/ISO JTC a
+  ## JSC; the systems committees are named, not numbered.
+  identifier = {
+    (
+      body_iec space kind_tc space designation [slash tc_path]
+      / body_iec space kind_sc space designation
+      / kind_tc space designation [slash tc_path]
+      / kind_sc space designation
+      / kind_pc space designation
+      / kind_seg space designation
+      / kind_jwg space designation
+      / body_iso_iec space kind_jtc space designation [slash sc_path]
+      / body_iec_iso space kind_jtc space designation [slash jsc_path]
+      / kind_syc space name
+      / committee [slash cis_path]
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    body -> body (string)
+    kind -> kind (string)
+    number -> number (string)
+    name -> name (string)
+    path -> path (any)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every row is a notation the research file or the scheme copied,
+  # with its expected captures; the rejects are a malformed path, a
+  # kind the body does not use in a path, a committee that takes no
+  # path, and a committee with no number or name.
+  test identifier {
+    accept "TC 1"
+    accept "TC 86/SC 86B"
+    accept "TC 100"
+    accept "TC 100/TA 15/WG 2"
+    accept "TC 100/TA 20"
+    accept "TC 4/WG 30"
+    accept "SC 3C"
+    accept "IEC TC 114"
+    accept "IEC SC 65E"
+    accept "ISO/IEC JTC 1"
+    accept "ISO/IEC JTC 1/SC 29"
+    accept "ISO/IEC JTC 4"
+    accept "IEC/ISO JTC 3"
+    accept "IEC/ISO JTC 3/JSC 3A"
+    accept "PC 126"
+    accept "PC 130"
+    accept "SyC AAL"
+    accept "SyC Smart Energy"
+    accept "SEG 15"
+    accept "CIS/A"
+    accept "CISPR/CIS/A"
+    accept "JWG 5"
+    reject "TC"
+    reject "TC 1/SG 2"
+    reject "TC 1/TA 15/SC 2"
+    reject "PC 126/SC 1"
+    reject "SC 3C/SC 1"
+    reject "SyC"
+    reject "nonsense"
+    example "TC 1" { kind: "TC" number: "1" }
+    example "TC 86/SC 86B" {
+      kind: "TC"
+      number: "86"
+      path: { subcommittee: "SC 86B" }
+    }
+    example "TC 100/TA 15/WG 2" {
+      kind: "TC"
+      number: "100"
+      path: { technical_area: "TA 15" working_group: "WG 2" }
+    }
+    example "TC 100/TA 20" {
+      kind: "TC"
+      number: "100"
+      path: { technical_area: "TA 20" }
+    }
+    example "TC 4/WG 30" {
+      kind: "TC"
+      number: "4"
+      path: { working_group: "WG 30" }
+    }
+    example "SC 3C" { kind: "SC" number: "3C" }
+    example "IEC TC 114" { body: "IEC" kind: "TC" number: "114" }
+    example "IEC SC 65E" { body: "IEC" kind: "SC" number: "65E" }
+    example "ISO/IEC JTC 1" { body: "ISO/IEC" kind: "JTC" number: "1" }
+    example "ISO/IEC JTC 1/SC 29" {
+      body: "ISO/IEC"
+      kind: "JTC"
+      number: "1"
+      path: { subcommittee: "SC 29" }
+    }
+    example "IEC/ISO JTC 3" { body: "IEC/ISO" kind: "JTC" number: "3" }
+    example "IEC/ISO JTC 3/JSC 3A" {
+      body: "IEC/ISO"
+      kind: "JTC"
+      number: "3"
+      path: { joint_subcommittee: "JSC 3A" }
+    }
+    example "PC 126" { kind: "PC" number: "126" }
+    example "SyC AAL" { kind: "SyC" name: "AAL" }
+    example "SyC Smart Energy" { kind: "SyC" name: "Smart Energy" }
+    example "SEG 15" { kind: "SEG" number: "15" }
+    example "CIS/A" {
+      name: "CIS"
+      path: { subcommittee: "A" }
+    }
+    example "CISPR/CIS/A" {
+      name: "CISPR/CIS"
+      path: { subcommittee: "A" }
+    }
+    example "JWG 5" { kind: "JWG" number: "5" }
+  }
+
+  test notation {
+    accept "TC 1"
+    accept "TC 86/SC 86B"
+    accept "TC 100/TA 15/WG 2"
+    accept "IEC TC 114"
+    accept "ISO/IEC JTC 1/SC 29"
+    accept "IEC/ISO JTC 3/JSC 3A"
+    accept "SyC Smart Energy"
+    accept "CISPR/CIS/A"
+    reject "TC"
+    reject "TC 1 junk"
+    reject "nonsense"
+    example "TC 86/SC 86B" { notation: "TC 86/SC 86B" }
+    example "TC 100/TA 15/WG 2" { notation: "TC 100/TA 15/WG 2" }
+    example "IEC TC 114" { notation: "IEC TC 114" }
+    example "IEC/ISO JTC 3/JSC 3A" { notation: "IEC/ISO JTC 3/JSC 3A" }
+    example "SyC Smart Energy" { notation: "SyC Smart Energy" }
+    example "CISPR/CIS/A" { notation: "CISPR/CIS/A" }
+  }
+}
