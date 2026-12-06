@@ -119,4 +119,88 @@ grammar PubidIdf version "0.1.0" edition 2 {
     all_parts -> all_parts (string)
     languages -> languages (string)
   }
+
+  # The corpus rows (issue #163). Every row is a printed IDF designation
+  # the pubid reference implementation (lib/pubid/idf) parses or rejects
+  # the same way: scripts/regen-contracts.rb freezes each parsing row's
+  # tree + bound map into corpora/idf/corpus.json, which the emitted
+  # substrate's M5b gates and the cross-engine corpus gate replay.
+  #
+  # The ISO joint form (ISO 5537|IDF 26) is deliberately absent: it is
+  # iso's own accept row, and an idf row that parses on the iso spine is
+  # promoted into iso's corpus too (iso.parg carries `use idf`), where a
+  # reject row the substrate accepts would fail iso's reject gate.
+  test {
+    # Published international standards: dated, undated, part, lettered
+    # number, subpart.
+    accept "IDF 117:2016"
+    accept "IDF 172"
+    accept "IDF 124-2:2005"
+    accept "IDF 125A:1988"
+    example "IDF 20-4-1:2016" { number_with_part: "20-4-1" date: "2016" }
+    # Every draft stage of the type table; an undated draft parses too.
+    accept "IDF/PWI 150:2023"
+    accept "IDF/NP 260:2022"
+    accept "IDF/NWIP 180:2021"
+    accept "IDF/AWI 280:2023"
+    example "IDF/WD 244" { type_with_stage: "WD" number_with_part: "244" }
+    accept "IDF/CD 190:2023"
+    accept "IDF/FCD 130:2023"
+    accept "IDF/DIS 160:2022"
+    accept "IDF/FPD 145:2023"
+    accept "IDF/FDIS 110:2022"
+    accept "IDF/PRF 100:2023"
+    accept "IDF/Fpr 170:2024"
+    # The withdrawal stages.
+    accept "IDF/WDR 50:2020"
+    accept "IDF/WDA 60:2021"
+    accept "IDF/WDAR 40:2019"
+    # Reviewed methods: the stage words bind as one type_with_stage.
+    accept "IDF/RM 254:2022"
+    accept "IDF/RM 233-1:2017"
+    accept "IDF/RM 208"
+    accept "IDF/PWI RM 220:2023"
+    accept "IDF/NP RM 260:2022"
+    accept "IDF/AWI RM 270:2023"
+    example "IDF/WD RM 205:2023" { type_with_stage: "WD RM" date: "2023" }
+    accept "IDF/CD RM 215:2023"
+    accept "IDF/PDRM 195:2023"
+    accept "IDF/DRM 165:2022"
+    accept "IDF/FDRM 145:2022"
+    accept "IDF/PRF RM 125:2023"
+    # Supplements: the base layer captures under base_* names, so the
+    # base portion and the supplement's own number/date stay distinct.
+    example "IDF 146:2003/AMD 1:2023" {
+      base_number_with_part: "146"
+      base_date: "2003"
+      number_with_part: "1"
+      date: "2023"
+      type_with_stage: "AMD"
+    }
+    accept "IDF 140-1:2007/AMD 1:2012"
+    example "IDF 148-1:2008/COR 1:2009" {
+      base_number_with_part: "148-1"
+      base_date: "2008"
+      number_with_part: "1"
+      date: "2009"
+      type_with_stage: "COR"
+    }
+    # An undated supplement (the base keeps its own date).
+    example "IDF 125:1988/AMD 1" { base_number_with_part: "125" base_date: "1988" number_with_part: "1" type_with_stage: "AMD" }
+    accept "IDF 125:1988/COR 1:2023"
+    accept "IDF 172/AMD 1"
+    # The wrapper and the language tail.
+    example "IDF 1 (all parts)" { number_with_part: "1" all_parts: "(all parts)" }
+    example "IDF 117:2016(en,fr)" { number_with_part: "117" date: "2016" languages: "en,fr" }
+    # A single-letter code captures as spelled (the builder maps E -> en).
+    example "IDF 117:2016(E)" { date: "2016" languages: "E" }
+    accept "IDF/WD RM 205:2023(en)"
+    # Malformed forms.
+    reject "nonsense"
+    reject "IDF"
+    reject "IDF/WD"
+    reject "IDF/QQQ 100:2020"
+    reject "IDF 117:2016:2017"
+    reject "IDF 117 2016"
+  }
 }
