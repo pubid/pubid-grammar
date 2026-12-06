@@ -1,0 +1,165 @@
+# Pubid BSI unit flavor — the organizational-unit notation of BSI, as a
+# contract of its own (relaton/relaton#670, first release: the eight
+# bodies whose unit notations are positional).
+#
+# Scope: the committee references BSI publishes — `GEL/20`,
+# `GEL/20/17`, `B/540/8`, `IST/33`, `ZZ/1`, and the policy committee
+# `SPSC`.
+#
+# Evidence: relaton/org-units-research bsi.md sections 2 and 3 (the
+# kinds table, the committee reference scheme and the real references
+# copied from local BSI documents), and the bsi-committee-reference
+# scheme of lib/relaton/org/schemes/identifier_schemes.yaml (forms
+# `SPSC`, `SECTOR/number`, `SECTOR/number/number`).
+#
+# Restated, not imported: grammars/bsi.parg is the DOCUMENT identifier
+# grammar (BS, PD, PAS, DD, TS, AMD and their adoption chain); it holds
+# no committee rules, and `use bsi` would expose the document entry
+# points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — BSI writes none
+#   kind      the kind letter — BSI writes none: the position is the
+#             kind, so the sector letter comes first, then numbers
+#   number    the first number (the technical committee)
+#   path      the ordered rest, one object level per segment the body
+#             writes: subcommittee (the lower tier, `GEL/20/17`'s 17)
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `sector` is the body-specific name for the letter code the notation
+# opens with (`GEL`, `B`, `IST`, `ZZ`; bsi.md lists GEL, B, IST, DEF,
+# ART, SVS, VRG, FSH, TDW, HCS, IMS, NFE, GSE, STI, GME, FMW, CPIN,
+# EVS and DLT, and does not establish the list as closed, so the
+# grammar accepts the letter shape). `name` is the family word for the
+# policy committee `SPSC`, which is written as an acronym.
+
+grammar PubidBsiUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  slash = "/"
+  any_char = %x01-10FFFF
+
+  ## The number that follows the sector.
+  designation = (1*digit) as number
+  ## The same shape inside a path segment, uncaptured.
+  path_designation = 1*digit
+
+  # ---- the body-specific tokens ----
+  ## The sector letter code the reference opens with.
+  sector = (1*upper) as sector
+  ## The Standards Policy and Strategy Committee is written whole.
+  policy_committee = ("SPSC") as name
+
+  # ---- path levels (captured as written) ----
+  subcommittee = (path_designation) as subcommittee
+
+  tier_path = {
+    ( subcommittee ) as path
+  }
+
+  # ---- the unit notation ----
+  ## The shape is the notation: a sector letter, a technical committee
+  ## number, and at most one lower tier number; or the policy
+  ## committee's acronym.
+  identifier = {
+    (
+      policy_committee
+      / sector slash designation [slash tier_path]
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    sector -> sector (string)
+    name -> name (string)
+    number -> number (string)
+    path -> path (any)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every row is a notation the research file or the scheme copied,
+  # with its expected captures; the rejects are a sector with no
+  # number, a path deeper than the body writes, a lowercase code, and
+  # a number without its separator.
+  test identifier {
+    accept "GEL/20"
+    accept "GEL/9"
+    accept "GEL/9/2"
+    accept "GEL/20/17"
+    accept "B/540/8"
+    accept "B/555"
+    accept "IST/33"
+    accept "SVS/1/4"
+    accept "TDW/4/7"
+    accept "DEF/1"
+    accept "FSH/12/4"
+    accept "VRG/1"
+    accept "HCS/1/2"
+    accept "ZZ/1"
+    accept "SPSC"
+    reject "GEL"
+    reject "GEL/20/17/9"
+    reject "gel/20"
+    reject "GEL/"
+    reject "GEL/20/"
+    reject "nonsense"
+    example "GEL/20" { sector: "GEL" number: "20" }
+    example "GEL/9/2" {
+      sector: "GEL"
+      number: "9"
+      path: { subcommittee: "2" }
+    }
+    example "GEL/20/17" {
+      sector: "GEL"
+      number: "20"
+      path: { subcommittee: "17" }
+    }
+    example "B/540/8" {
+      sector: "B"
+      number: "540"
+      path: { subcommittee: "8" }
+    }
+    example "IST/33" { sector: "IST" number: "33" }
+    example "VRG/1" { sector: "VRG" number: "1" }
+    example "HCS/1/2" {
+      sector: "HCS"
+      number: "1"
+      path: { subcommittee: "2" }
+    }
+    example "ZZ/1" { sector: "ZZ" number: "1" }
+    example "SPSC" { name: "SPSC" }
+  }
+
+  test notation {
+    accept "GEL/20"
+    accept "GEL/20/17"
+    accept "B/540/8"
+    accept "IST/33"
+    accept "ZZ/1"
+    accept "SPSC"
+    reject "GEL"
+    reject "GEL/20/17/9"
+    reject "nonsense"
+    example "GEL/20" { notation: "GEL/20" }
+    example "GEL/20/17" { notation: "GEL/20/17" }
+    example "B/540/8" { notation: "B/540/8" }
+    example "SPSC" { notation: "SPSC" }
+  }
+}

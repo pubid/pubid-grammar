@@ -1,0 +1,216 @@
+# Pubid 3GPP unit flavor — the organizational-unit notation of 3GPP, as
+# a contract of its own (relaton/relaton#670, first release: the eight
+# bodies whose unit notations are positional).
+#
+# Scope: the group references 3GPP writes — `TSG RAN`, `RAN WG2`,
+# `RAN2`, `CT1`, `SA5`, `RAN AH1`, the short codes `R2`, `S5`, `C4`,
+# the plenary codes `RP`, `CP`, `SP`, `GP`, and the URL code
+# `TSG-WG--R2`.
+#
+# Evidence: relaton/org-units-research 3gpp.md sections 2 and 3 (the
+# kinds table, the references copied from the pages, the spec-status
+# short codes and the URL code grammar), and the 3gpp-wg-code,
+# 3gpp-wg-name, 3gpp-tsg and 3gpp-url-code schemes of
+# lib/relaton/org/schemes/identifier_schemes.yaml.
+#
+# Restated, not imported: grammars/tgpp.parg is the DOCUMENT identifier
+# grammar (TR/TS numbers, releases and versions); it holds no unit
+# rules, and `use tgpp` would expose the document entry points in this
+# artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — 3GPP writes none
+#   kind      the kind word (TSG, WG, AH)
+#   number    the working group number
+#   path      the ordered rest — 3GPP writes none; a group is named
+#             before its number, not after
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `tsg` is the body-specific name for the Technical Specification
+# Group the notation carries (its acronym, or the single code letter
+# of the short and URL forms: R, C, S, G, N, T). `plenary` is the
+# body-specific name for the plenary letter of `RP`, `CP`, `SP`, `GP`
+# (and the closed `np`), which replaces the working group number.
+
+grammar PubidTgppUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  space = " "
+  dash = "-"
+  any_char = %x01-10FFFF
+
+  ## The working group number that follows the kind.
+  designation = (1*digit) as number
+
+  # ---- the TSG a group belongs to ----
+  ## The TSG acronyms 3GPP publishes (the closed TSGs included).
+  tsg_acronym = ("GERAN" / "RAN" / "CT" / "SA" / "CN" / "T") as tsg
+  ## The single code letter of the short and URL codes. The closed
+  ## groups write some of them lowercase (`--np`, `--n1`), so the
+  ## letter is case-insensitive and captured as written.
+  tsg_letter = (%i"R" / %i"C" / %i"S" / %i"G" / %i"N" / %i"T") as tsg
+
+  # ---- kinds ----
+  kind_tsg = ("TSG") as kind
+  kind_wg = ("WG") as kind
+  kind_ah = ("AH") as kind
+  ## The URL code spells the kind out: `TSG-WG--<code>`.
+  kind_tsg_wg = ("TSG-WG") as kind
+  ## The plenary of a TSG is coded by a P where a working group number
+  ## would stand (`RP`, `CP`, `SP`, `GP`, `np`).
+  plenary_letter = (%i"P") as plenary
+
+  ## The short code: a TSG letter and a working group number, or a
+  ## plenary letter.
+  code = {
+    ( tsg_letter designation / tsg_letter plenary_letter )
+  }
+
+  # ---- the unit notation ----
+  ## The shapes are the notation: the URL code first (it opens with the
+  ## kind), then the spelled forms (TSG RAN, RAN WG2, RAN AH1, RAN2),
+  ## then the bare short code, then the bare TSG acronym. The order is
+  ## load-bearing: `T` is both a TSG acronym and a code letter, so the
+  ## code is tried before the bare acronym and the acronym before
+  ## nothing else.
+  identifier = {
+    (
+      kind_tsg_wg dash dash code
+      / kind_tsg space tsg_acronym
+      / tsg_acronym space kind_wg designation
+      / tsg_acronym space kind_ah designation
+      / tsg_acronym designation
+      / code
+      / tsg_acronym
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    kind -> kind (string)
+    tsg -> tsg (string)
+    number -> number (string)
+    plenary -> plenary (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every row is a notation the research file or the scheme copied,
+  # with its expected captures; the rejects are a working group with
+  # no number, a URL code with a single dash, a TSG the body does not
+  # have, and a group without its TSG.
+  test identifier {
+    accept "TSG RAN"
+    accept "RAN WG2"
+    accept "RAN WG5"
+    accept "CT WG1"
+    accept "SA WG6"
+    accept "RAN AH1"
+    accept "RAN2"
+    accept "CT1"
+    accept "SA5"
+    accept "RAN"
+    accept "CT"
+    accept "SA"
+    accept "CN"
+    accept "GERAN"
+    accept "T"
+    accept "R2"
+    accept "R1"
+    accept "R3"
+    accept "R4"
+    accept "R5"
+    accept "R6"
+    accept "C1"
+    accept "C3"
+    accept "C4"
+    accept "C6"
+    accept "S1"
+    accept "S2"
+    accept "S3"
+    accept "S4"
+    accept "S5"
+    accept "S6"
+    accept "N1"
+    accept "N5"
+    accept "RP"
+    accept "CP"
+    accept "SP"
+    accept "GP"
+    accept "TSG-WG--R2"
+    accept "TSG-WG--n1"
+    accept "TSG-WG--np"
+    accept "TSG-WG--c5"
+    accept "TSG-WG--r6"
+    accept "TSG-WG--T1"
+    reject "RAN WG"
+    reject "TSG-WG-R2"
+    reject "XYZ2"
+    reject "TSG XYZ"
+    reject "RAN2 WG3"
+    reject "nonsense"
+    example "TSG RAN" { kind: "TSG" tsg: "RAN" }
+    example "RAN WG2" { kind: "WG" tsg: "RAN" number: "2" }
+    example "CT WG1" { kind: "WG" tsg: "CT" number: "1" }
+    example "RAN AH1" { kind: "AH" tsg: "RAN" number: "1" }
+    example "RAN2" { tsg: "RAN" number: "2" }
+    example "CT1" { tsg: "CT" number: "1" }
+    example "SA5" { tsg: "SA" number: "5" }
+    example "GERAN" { tsg: "GERAN" }
+    example "R2" { tsg: "R" number: "2" }
+    example "S5" { tsg: "S" number: "5" }
+    example "C4" { tsg: "C" number: "4" }
+    example "N1" { tsg: "N" number: "1" }
+    example "RP" { tsg: "R" plenary: "P" }
+    example "CP" { tsg: "C" plenary: "P" }
+    example "GP" { tsg: "G" plenary: "P" }
+    example "TSG-WG--R2" { kind: "TSG-WG" tsg: "R" number: "2" }
+    example "TSG-WG--n1" { kind: "TSG-WG" tsg: "n" number: "1" }
+    example "TSG-WG--np" { kind: "TSG-WG" tsg: "n" plenary: "p" }
+    example "TSG-WG--c5" { kind: "TSG-WG" tsg: "c" number: "5" }
+  }
+
+  test notation {
+    accept "TSG RAN"
+    accept "RAN WG2"
+    accept "RAN2"
+    accept "CT1"
+    accept "RAN AH1"
+    accept "R2"
+    accept "RP"
+    accept "TSG-WG--R2"
+    accept "TSG-WG--n1"
+    accept "TSG-WG--np"
+    accept "TSG-WG--c5"
+    accept "TSG-WG--r6"
+    accept "TSG-WG--T1"
+    reject "RAN WG"
+    reject "TSG-WG-R2"
+    reject "RAN2 extra"
+    reject "nonsense"
+    example "TSG RAN" { notation: "TSG RAN" }
+    example "RAN WG2" { notation: "RAN WG2" }
+    example "RAN2" { notation: "RAN2" }
+    example "RAN AH1" { notation: "RAN AH1" }
+    example "R2" { notation: "R2" }
+    example "RP" { notation: "RP" }
+    example "TSG-WG--R2" { notation: "TSG-WG--R2" }
+    example "TSG-WG--n1" { notation: "TSG-WG--n1" }
+    example "TSG-WG--np" { notation: "TSG-WG--np" }
+  }
+}

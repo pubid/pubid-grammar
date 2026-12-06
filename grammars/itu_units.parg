@@ -1,0 +1,269 @@
+# Pubid ITU unit flavor — the organizational-unit notation of ITU-T and
+# ITU-R, as a contract of its own (relaton/relaton#670, first release:
+# the eight bodies whose unit notations are positional).
+#
+# Scope: the study-group, working-party, question, task-group and
+# focus-group references the ITU pages write — ITU-T `SG15`, `SG 15`,
+# `ITU-T SG15`, `WP1/15`, `WP2/TSAG`, `Q2/15`, `TSAG`, `FG-AIEnergy`;
+# ITU-R `SG 5`, `Study Group 5 (SG 5)`, `WP 5D`, `Working Party 5D`,
+# `TG 1/5`, `Task Group 1/5 (TG 1/5)`, `JTG 1-6-8-9`,
+# `Joint Task Group 1-6-8-9`; the acronym bodies `RAG`, `RRB`, `CCV`,
+# `CPM`, `CVC`.
+#
+# Evidence: relaton/org-units-research itu.md sections 2 and 3 (the
+# kinds table and the reference notations copied from the pages), and
+# the itu-t-sg, itu-t-wp, itu-t-q, itu-r-sg, itu-r-wp, itu-r-tg,
+# itu-r-jtg and itu-fg schemes of
+# lib/relaton/org/schemes/identifier_schemes.yaml.
+#
+# Restated, not imported: grammars/itu.parg carries a study group as
+# the tail of a Recommendation identifier (`question_tail`), with no
+# unit entry point; `use itu` would expose the document entry points
+# in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries (`ITU-T`)
+#   kind      the kind letter or word (SG, Study Group, WP,
+#             Working Party, Q, TG, Task Group, JTG, Joint Task Group,
+#             FG)
+#   number    the designation that follows the kind (`15`, `1`, `5D`,
+#             `1-6-8-9`)
+#   path      the ordered rest: parent — the group a working party, a
+#             question or a task group hangs under, written after a
+#             slash (`WP1/15`, `Q2/15`, `TG 1/5`, `WP2/TSAG`)
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# The parent is the study group, or TSAG where the notation says so;
+# the study period (2025-2028) is part of a unit's identity but no
+# notation the research copied carries it, so this grammar captures
+# none. `name` is the family word for a designation that is a name:
+# the acronym bodies and a focus group (`FG-AIEnergy`). `abbreviation`
+# is the parenthetical a spelled form carries (`SG 5` in
+# `Study Group 5 (SG 5)`, `TG 1/5` in `Task Group 1/5 (TG 1/5)`).
+
+grammar PubidItuUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  lower = %x61-7A
+  space = " "
+  slash = "/"
+  dash = "-"
+  any_char = %x01-10FFFF
+
+  ## The designation that follows the kind: a number, optionally
+  ## lettered (the ITU-R working parties: `5D`, `1A`, `3J`).
+  designation = (1*digit *upper) as number
+  ## A joint task group is designated by the study groups it joins.
+  joint_designation = (1*digit *("-" 1*digit)) as number
+  name_word = 1*(upper / lower / digit)
+  ## A designation the body spells as a word.
+  name = (name_word) as name
+
+  # ---- body token ----
+  body_itu_t = ("ITU-T") as body
+
+  # ---- kinds (the short letters and the spelled words the pages write) ----
+  kind_sg = ("SG") as kind
+  kind_study_group = ("Study Group") as kind
+  kind_wp = ("WP") as kind
+  kind_working_party = ("Working Party") as kind
+  kind_q = ("Q") as kind
+  kind_tg = ("TG") as kind
+  kind_task_group = ("Task Group") as kind
+  kind_jtg = ("JTG") as kind
+  kind_joint_task_group = ("Joint Task Group") as kind
+  kind_fg = ("FG") as kind
+
+  # ---- path levels (captured as written) ----
+  ## The parent group: a study group number, or TSAG.
+  parent_group = (("TSAG" / 1*digit)) as parent
+  parent_path = {
+    ( parent_group ) as path
+  }
+  parent_tail = { slash parent_path }
+  ## The parenthetical a spelled form carries: `SG 5` in
+  ## `Study Group 5 (SG 5)`, `TG 1/5` in `Task Group 1/5 (TG 1/5)`.
+  abbrev_designation = 1*digit *upper *(("-" / slash) 1*digit *upper)
+  abbreviation = (("SG" / "WP" / "TG" / "JTG") [space] abbrev_designation) as abbreviation
+  parenthetical = { space "(" abbreviation ")" }
+
+  ## The acronym bodies the ITU pages name without a kind or a number.
+  acronym = ("TSAG" / "RAG" / "RRB" / "CCV" / "CPM" / "CVC") as name
+
+  ## A study group: `SG15` (ITU-T) and `SG 15` (ITU-R) are both written.
+  study_group = { kind_sg [space] designation }
+  ## The spelled study group, with the parenthetical the page adds.
+  spelled_study_group = { kind_study_group space designation [parenthetical] }
+
+  # ---- the unit notation ----
+  ## The shapes are the notation: a study group stands alone (short or
+  ## spelled, with the body named or not); a working party, a question
+  ## and a task group carry their parent after a slash; an ITU-R working
+  ## party is designated by a letter (`WP 5D`, `Working Party 5D`); a
+  ## joint task group by the study groups it joins; a focus group joins
+  ## its name with a dash; the acronym bodies stand alone.
+  identifier = {
+    (
+      body_itu_t space (study_group / spelled_study_group)
+      / study_group
+      / spelled_study_group
+      / kind_wp designation parent_tail
+      / kind_wp space designation
+      / kind_working_party space designation
+      / kind_q designation parent_tail
+      / kind_tg space designation parent_tail
+      / kind_task_group space designation parent_tail [parenthetical]
+      / kind_jtg space joint_designation
+      / kind_joint_task_group space joint_designation
+      / kind_fg dash name
+      / acronym
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    body -> body (string)
+    kind -> kind (string)
+    number -> number (string)
+    name -> name (string)
+    abbreviation -> abbreviation (string)
+    path -> path (any)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every row is a notation the research file or the schemes copied,
+  # with its expected captures; the rejects are a kind with no number,
+  # a question or a working party without its parent, a focus group
+  # joined without its dash, and a path a study group does not take.
+  test identifier {
+    accept "SG15"
+    accept "SG 15"
+    accept "SG21"
+    accept "SG17"
+    accept "ITU-T SG15"
+    accept "ITU-T Study Group 15"
+    accept "Study Group 5 (SG 5)"
+    accept "Working Party 5D"
+    accept "WP1/15"
+    accept "WP2/15"
+    accept "WP3/15"
+    accept "WP2/TSAG"
+    accept "Q2/15"
+    accept "Q3/15"
+    accept "Q4/15"
+    accept "Q10/15"
+    accept "WP 5D"
+    accept "WP 1A"
+    accept "WP 3J"
+    accept "WP 7D"
+    accept "TG 1/5"
+    accept "Task Group 1/5"
+    accept "Task Group 1/5 (TG 1/5)"
+    accept "JTG 1-6-8-9"
+    accept "Joint Task Group 1-6-8-9"
+    accept "TSAG"
+    accept "FG-AIEnergy"
+    accept "FG-AINN"
+    accept "RAG"
+    accept "RRB"
+    accept "CCV"
+    accept "CPM"
+    accept "CVC"
+    reject "SG"
+    reject "Q2"
+    reject "WP1/"
+    reject "FG AIEnergy"
+    reject "SG15/Q2"
+    reject "nonsense"
+    example "SG15" { kind: "SG" number: "15" }
+    example "SG 15" { kind: "SG" number: "15" }
+    example "ITU-T SG15" { body: "ITU-T" kind: "SG" number: "15" }
+    example "ITU-T Study Group 15" {
+      body: "ITU-T"
+      kind: "Study Group"
+      number: "15"
+    }
+    example "Study Group 5 (SG 5)" {
+      kind: "Study Group"
+      number: "5"
+      abbreviation: "SG 5"
+    }
+    example "WP1/15" {
+      kind: "WP"
+      number: "1"
+      path: { parent: "15" }
+    }
+    example "WP2/TSAG" {
+      kind: "WP"
+      number: "2"
+      path: { parent: "TSAG" }
+    }
+    example "Q2/15" {
+      kind: "Q"
+      number: "2"
+      path: { parent: "15" }
+    }
+    example "WP 5D" { kind: "WP" number: "5D" }
+    example "Working Party 5D" { kind: "Working Party" number: "5D" }
+    example "TG 1/5" {
+      kind: "TG"
+      number: "1"
+      path: { parent: "5" }
+    }
+    example "Task Group 1/5 (TG 1/5)" {
+      kind: "Task Group"
+      number: "1"
+      path: { parent: "5" }
+      abbreviation: "TG 1/5"
+    }
+    example "JTG 1-6-8-9" { kind: "JTG" number: "1-6-8-9" }
+    example "Joint Task Group 1-6-8-9" {
+      kind: "Joint Task Group"
+      number: "1-6-8-9"
+    }
+    example "TSAG" { name: "TSAG" }
+    example "FG-AIEnergy" { kind: "FG" name: "AIEnergy" }
+    example "RAG" { name: "RAG" }
+  }
+
+  test notation {
+    accept "SG15"
+    accept "ITU-T SG15"
+    accept "WP1/15"
+    accept "WP2/TSAG"
+    accept "Q2/15"
+    accept "WP 5D"
+    accept "Study Group 5 (SG 5)"
+    accept "JTG 1-6-8-9"
+    accept "TSAG"
+    accept "FG-AIEnergy"
+    reject "SG"
+    reject "Q2"
+    reject "WP1/15 extra"
+    reject "nonsense"
+    example "SG15" { notation: "SG15" }
+    example "ITU-T SG15" { notation: "ITU-T SG15" }
+    example "WP1/15" { notation: "WP1/15" }
+    example "WP2/TSAG" { notation: "WP2/TSAG" }
+    example "Study Group 5 (SG 5)" { notation: "Study Group 5 (SG 5)" }
+    example "JTG 1-6-8-9" { notation: "JTG 1-6-8-9" }
+    example "FG-AIEnergy" { notation: "FG-AIEnergy" }
+  }
+}

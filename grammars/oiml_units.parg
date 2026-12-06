@@ -1,0 +1,167 @@
+# Pubid OIML unit flavor — the organizational-unit notation of the
+# International Organization of Legal Metrology, as a contract of its
+# own (relaton/relaton#670, first release: the eight bodies whose unit
+# notations are positional).
+#
+# Scope: the single path expression the register writes — `TC8`,
+# `TC8/SC1`, `TC8/SC1/p12`, `TC9/SC2/p10`, `TC1/p3`.
+#
+# Evidence: relaton/org-units-research oiml.md sections 2 and 3 (the
+# kinds table, the path expression and the register rows), and the
+# oiml-tc-path scheme of
+# lib/relaton/org/schemes/identifier_schemes.yaml (forms `TCn`,
+# `TCn/SCn`, `TCn/pn`, `TCn/SCn/pn`).
+#
+# Restated, not imported: grammars/oiml.parg is the DOCUMENT identifier
+# grammar (OIML R, OIML B and their parts); it holds no committee
+# rules, and `use oiml` would expose the document entry points in this
+# artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — OIML writes none
+#   kind      the kind letter (TC)
+#   number    the number that follows the kind
+#   path      the ordered rest, one object level per segment the body
+#             writes: subcommittee (SC n), project_group (the lowercase
+#             p segment, `p12`; the project group letter is OIML's
+#             own part and the lowercase spelling is the notation's)
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# OIML writes no spaces (`TC8/SC1`, not `TC 8/SC 1`), and a project
+# group hangs under a TC or an SC, so both paths are accepted.
+
+grammar PubidOimlUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  slash = "/"
+  any_char = %x01-10FFFF
+
+  ## The number that follows the kind.
+  designation = (1*digit) as number
+  ## The same shape inside a path segment, uncaptured.
+  path_designation = 1*digit
+
+  # ---- kinds ----
+  kind_tc = ("TC") as kind
+
+  # ---- path levels (captured as written) ----
+  subcommittee = (("SC" path_designation)) as subcommittee
+  ## The project group: a lowercase p and its number.
+  project_group = (("p" path_designation)) as project_group
+
+  ## A technical committee's path: a subcommittee, optionally with a
+  ## project group under it, or a project group directly under the
+  ## committee (`TC1/p3`).
+  tc_path = {
+    (
+      subcommittee [slash project_group]
+      / project_group
+    ) as path
+  }
+
+  # ---- the unit notation ----
+  ## The hierarchy is the notation: TC, then SC or p, then p under the
+  ## SC. No spaces anywhere.
+  identifier = {
+    (
+      kind_tc designation [slash tc_path]
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    kind -> kind (string)
+    number -> number (string)
+    path -> path (any)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every row is a notation the research file or the scheme copied,
+  # with its expected captures; the rejects are a space the body does
+  # not write, an uppercase project group letter, an SC under an SC,
+  # and a committee with no number.
+  test identifier {
+    accept "TC1"
+    accept "TC8"
+    accept "TC18"
+    accept "TC3/SC1"
+    accept "TC5/SC2"
+    accept "TC7/SC4"
+    accept "TC8/SC1"
+    accept "TC9/SC2"
+    accept "TC17/SC3"
+    accept "TC1/p3"
+    accept "TC2/p1"
+    accept "TC3/SC3/p7"
+    accept "TC5/SC2/p5"
+    accept "TC8/SC1/p9"
+    accept "TC8/SC1/p10"
+    accept "TC8/SC1/p12"
+    accept "TC9/SC2/p10"
+    accept "TC9/SC2/p11"
+    accept "TC16/SC1/p4"
+    reject "TC 8"
+    reject "TC8/SC1/P12"
+    reject "TC8/SC1/SC2"
+    reject "TC8/"
+    reject "TC"
+    reject "nonsense"
+    example "TC8" { kind: "TC" number: "8" }
+    example "TC8/SC1" {
+      kind: "TC"
+      number: "8"
+      path: { subcommittee: "SC1" }
+    }
+    example "TC8/SC1/p12" {
+      kind: "TC"
+      number: "8"
+      path: { subcommittee: "SC1" project_group: "p12" }
+    }
+    example "TC9/SC2/p11" {
+      kind: "TC"
+      number: "9"
+      path: { subcommittee: "SC2" project_group: "p11" }
+    }
+    example "TC1/p3" {
+      kind: "TC"
+      number: "1"
+      path: { project_group: "p3" }
+    }
+    example "TC3/SC3/p7" {
+      kind: "TC"
+      number: "3"
+      path: { subcommittee: "SC3" project_group: "p7" }
+    }
+  }
+
+  test notation {
+    accept "TC8"
+    accept "TC8/SC1"
+    accept "TC8/SC1/p12"
+    accept "TC1/p3"
+    reject "TC 8"
+    reject "TC8/SC1/P12"
+    reject "TC8 extra"
+    reject "nonsense"
+    example "TC8" { notation: "TC8" }
+    example "TC8/SC1" { notation: "TC8/SC1" }
+    example "TC8/SC1/p12" { notation: "TC8/SC1/p12" }
+    example "TC9/SC2/p11" { notation: "TC9/SC2/p11" }
+  }
+}

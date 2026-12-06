@@ -1,0 +1,232 @@
+# Pubid ISO unit flavor — the organizational-unit notation of ISO, as a
+# contract of its own (relaton/relaton#670, first release: the eight
+# bodies whose unit notations are positional).
+#
+# Scope: the committee reference notation the ISO open data feed
+# publishes as `reference` — `ISO/TC 1`, `ISO/TC 1/SC 2/WG 3`,
+# `ISO/IEC JTC 1/SC 25`, `ISO/PC 317`, `IEC/ISO JTC 3/JSC 3A`,
+# `IEC/ISO JSyC BDC`. A document identifier is out of scope: the
+# trailing document number of `ISO/TC 184/SC 4/WG 3 N 123` belongs to
+# the document grammar (grammars/iso.parg), not to a unit.
+#
+# Evidence: relaton/org-units-research iso.md sections 2 and 3 (the
+# kinds table and the `reference` notations), and the iso-reference
+# scheme of lib/relaton/org/schemes/identifier_schemes.yaml (forms
+# `ISO/TC n`, `ISO/TC n/SC m`, `ISO/TC n/SC m/WG p`, `ISO/IEC JTC n`,
+# `ISO/IEC JTC n/SC m`, `ISO/PC n`, `IEC/ISO JTC n/JSC nA`,
+# `IEC/ISO JSyC <NAME>`).
+#
+# Restated, not imported: grammars/iso.parg carries the committee part
+# of a DOCUMENT identifier (`tc_document`, `bare_tc_document`), with
+# level-named captures (tc_type, sc_number, wg_number) and a mandatory
+# trailing `N <number>`; it cannot parse `ISO/TC 1` alone,
+# `ISO/IEC JTC 1/SC 25` or `ISO/PC 317`, and `use iso` would expose
+# the document grammar's entry points in this artifact and couple the
+# unit contract to every document-grammar change. The ruling keeps the
+# unit grammar its own contract.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries (ISO, ISO/IEC, IEC/ISO)
+#   kind      the kind letter after it (TC, PC, JTC, JSyC)
+#   number    the designation that follows the kind
+#   path      the ordered rest, one object level per segment the body
+#             writes: subcommittee (SC m), joint_subcommittee (JSC nA),
+#             working_group (WG p)
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `name` is the family word for a designation that is a name, not a
+# number (the systems committees: `IEC/ISO JSyC BDC`).
+
+grammar PubidIsoUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  lower = %x61-7A
+  space = " "
+  slash = "/"
+  any_char = %x01-10FFFF
+
+  ## The designation that follows the kind: a number, optionally
+  ## lettered (`3A`).
+  designation = (1*digit *upper) as number
+  ## The same shape inside a path segment, uncaptured.
+  path_designation = 1*digit *upper
+  name_word = 1*(upper / lower / digit)
+  ## A designation the body spells as a word or words.
+  name = (name_word *(" " name_word)) as name
+
+  # ---- body tokens (longest first: PEG ordered choice) ----
+  body_iso = ("ISO") as body
+  body_iso_iec = ("ISO/IEC") as body
+  body_iec_iso = ("IEC/ISO") as body
+
+  # ---- kinds ----
+  kind_tc = ("TC") as kind
+  kind_pc = ("PC") as kind
+  kind_jtc = ("JTC") as kind
+  kind_jsyc = ("JSyC") as kind
+
+  # ---- path levels (each captured as written) ----
+  subcommittee = (("SC" space path_designation)) as subcommittee
+  joint_subcommittee = (("JSC" space path_designation)) as joint_subcommittee
+  working_group = (("WG" space path_designation)) as working_group
+
+  ## A technical committee's path: a subcommittee, optionally a working
+  ## group under it, or a working group directly under the committee
+  ## (iso.md section 2: a working group's parent kinds are SC, TC).
+  tc_path = {
+    (
+      subcommittee [slash working_group]
+      / working_group
+    ) as path
+  }
+  sc_path = {
+    ( subcommittee ) as path
+  }
+  jsc_path = {
+    ( joint_subcommittee ) as path
+  }
+
+  # ---- the unit notation ----
+  ## The hierarchy is the notation: a TC takes SC then WG, a PC takes
+  ## nothing, an ISO/IEC JTC takes an SC, an IEC/ISO JTC a JSC, and a
+  ## systems committee is named, not numbered. The joint committees
+  ## join their body with a space (`ISO/IEC JTC 1`), the TC and PC with
+  ## a slash (`ISO/TC 1`).
+  identifier = {
+    (
+      body_iso slash kind_tc space designation [slash tc_path]
+      / body_iso slash kind_pc space designation
+      / body_iso_iec space kind_jtc space designation [slash sc_path]
+      / body_iec_iso space kind_jtc space designation [slash jsc_path]
+      / body_iec_iso space kind_jsyc space name
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    body -> body (string)
+    kind -> kind (string)
+    number -> number (string)
+    name -> name (string)
+    path -> path (any)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every row is a notation the research file or the scheme copied,
+  # with its expected captures; the rejects are a malformed path, a
+  # kind the body does not use, and a committee with no number.
+  test identifier {
+    accept "ISO/TC 1"
+    accept "ISO/TC 1/SC 2"
+    accept "ISO/TC 1/SC 2/WG 3"
+    accept "ISO/TC 184/SC 4/WG 3"
+    accept "ISO/TC 210"
+    accept "ISO/IEC JTC 1"
+    accept "ISO/IEC JTC 1/SC 6"
+    accept "ISO/IEC JTC 1/SC 25"
+    accept "ISO/IEC JTC 4"
+    accept "ISO/PC 245"
+    accept "ISO/PC 317"
+    accept "ISO/PC 335"
+    accept "ISO/PC 343"
+    accept "IEC/ISO JTC 3/JSC 3A"
+    accept "IEC/ISO JSyC BDC"
+    accept "IEC/ISO JSyC Metaverse"
+    reject "ISO/TC"
+    reject "ISO/TC 1/SC 2/SC 3"
+    reject "ISO/TC 1/XX 2"
+    reject "ISO/PC 317/SC 1"
+    reject "ISO/JTC 1"
+    reject "ISO/IEC TC 1"
+    reject "nonsense"
+    example "ISO/TC 1" {
+      body: "ISO"
+      kind: "TC"
+      number: "1"
+    }
+    example "ISO/TC 1/SC 2/WG 3" {
+      body: "ISO"
+      kind: "TC"
+      number: "1"
+      path: { subcommittee: "SC 2" working_group: "WG 3" }
+    }
+    example "ISO/TC 184/SC 4/WG 3" {
+      body: "ISO"
+      kind: "TC"
+      number: "184"
+      path: { subcommittee: "SC 4" working_group: "WG 3" }
+    }
+    example "ISO/TC 1/SC 2" {
+      body: "ISO"
+      kind: "TC"
+      number: "1"
+      path: { subcommittee: "SC 2" }
+    }
+    example "ISO/IEC JTC 1" {
+      body: "ISO/IEC"
+      kind: "JTC"
+      number: "1"
+    }
+    example "ISO/IEC JTC 1/SC 25" {
+      body: "ISO/IEC"
+      kind: "JTC"
+      number: "1"
+      path: { subcommittee: "SC 25" }
+    }
+    example "ISO/PC 317" {
+      body: "ISO"
+      kind: "PC"
+      number: "317"
+    }
+    example "IEC/ISO JTC 3/JSC 3A" {
+      body: "IEC/ISO"
+      kind: "JTC"
+      number: "3"
+      path: { joint_subcommittee: "JSC 3A" }
+    }
+    example "IEC/ISO JSyC BDC" {
+      body: "IEC/ISO"
+      kind: "JSyC"
+      name: "BDC"
+    }
+    example "IEC/ISO JSyC Metaverse" {
+      body: "IEC/ISO"
+      kind: "JSyC"
+      name: "Metaverse"
+    }
+  }
+
+  test notation {
+    accept "ISO/TC 1"
+    accept "ISO/TC 1/SC 2/WG 3"
+    accept "ISO/IEC JTC 1/SC 25"
+    accept "ISO/PC 317"
+    accept "IEC/ISO JTC 3/JSC 3A"
+    accept "IEC/ISO JSyC BDC"
+    reject "ISO/TC"
+    reject "ISO/TC 1/SC 2/WG 3 junk"
+    reject "nonsense"
+    example "ISO/TC 1/SC 2/WG 3" { notation: "ISO/TC 1/SC 2/WG 3" }
+    example "ISO/IEC JTC 1/SC 25" { notation: "ISO/IEC JTC 1/SC 25" }
+    example "ISO/PC 317" { notation: "ISO/PC 317" }
+    example "IEC/ISO JTC 3/JSC 3A" { notation: "IEC/ISO JTC 3/JSC 3A" }
+    example "IEC/ISO JSyC BDC" { notation: "IEC/ISO JSyC BDC" }
+  }
+}

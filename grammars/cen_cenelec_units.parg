@@ -1,0 +1,187 @@
+# Pubid CEN and CENELEC unit flavor — the organizational-unit notation
+# of CEN and CENELEC, as a contract of its own (relaton/relaton#670,
+# first release: the eight bodies whose unit notations are positional).
+#
+# Scope: the register's committee references — `CEN/TC 250`,
+# `CEN/TC 250/WG 1`, `CEN/CLC/JTC 21`, `CEN/CLC/WS SEP2`, `CEN/WS SEP2`,
+# `CEN/SS S08`, and the joint work with ETSI the register carries,
+# `CEN/CLC/ETSI/JWG eAcc`.
+#
+# Evidence: relaton/org-units-research cen.md sections 2 and 3 (the
+# kinds table, the identifier scheme and the register rows), and the
+# cen-reference scheme of lib/relaton/org/schemes/identifier_schemes.yaml
+# (forms `CEN/TC n`, `CEN/TC n/SC m`, `CEN/TC n/WG p`, `CEN/CLC/JTC n`,
+# `CEN/CLC/WS NAME`, `CEN/SS nnn`). `CLC/TC 1` is not in the file, so
+# a bare CLC body is not a token of this grammar.
+#
+# Restated, not imported: grammars/cen_cenelec.parg is the DOCUMENT
+# identifier grammar (EN, HD, ENV and their adoption chain); it holds
+# no committee rules, and `use cen_cenelec` would expose the document
+# entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries (CEN, CEN/CLC,
+#             CEN/CLC/ETSI)
+#   kind      the kind letter or word (TC, JTC, JWG, WS, SS)
+#   number    the number that follows the kind
+#   path      the ordered rest, one object level per segment the body
+#             writes: subcommittee (SC m), working_group (WG p)
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `name` is the family word for a designation that is a name, not a
+# number: a workshop (`WS SEP2`, `WS DSO`), the ETSI joint working
+# group (`JWG eAcc`) and a CEN/SS body (`SS S08`; cen.md records that
+# the expansion of SS is not established, so the grammar keeps the
+# letters as the kind).
+
+grammar PubidCenCenelecUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  lower = %x61-7A
+  space = " "
+  slash = "/"
+  any_char = %x01-10FFFF
+
+  ## The number that follows the kind.
+  designation = (1*digit) as number
+  ## The same shape inside a path segment, uncaptured.
+  path_designation = 1*digit
+  name_word = 1*(upper / lower / digit)
+  ## A designation the body spells as a name (`SEP2`, `S08`, `eAcc`).
+  name = (name_word) as name
+
+  # ---- body tokens (longest first: PEG ordered choice) ----
+  body_cen = ("CEN") as body
+  body_cen_clc = ("CEN/CLC") as body
+  body_cen_clc_etsi = ("CEN/CLC/ETSI") as body
+
+  # ---- kinds ----
+  kind_tc = ("TC") as kind
+  kind_jtc = ("JTC") as kind
+  kind_jwg = ("JWG") as kind
+  kind_ws = ("WS") as kind
+  kind_ss = ("SS") as kind
+
+  # ---- path levels (captured as written) ----
+  subcommittee = (("SC" space path_designation)) as subcommittee
+  working_group = (("WG" space path_designation)) as working_group
+
+  ## A technical committee's path: a subcommittee, a working group under
+  ## a subcommittee, or a working group directly under the committee
+  ## (cen.md section 2: a working group's parent kinds are TC or SC).
+  tc_path = {
+    (
+      subcommittee [slash working_group]
+      / working_group
+    ) as path
+  }
+
+  # ---- the unit notation ----
+  ## The hierarchy is the notation: a TC takes an SC and a WG, a joint
+  ## technical committee takes nothing, and a workshop, the ETSI joint
+  ## working group and a CEN/SS body are named. The joint bodies and
+  ## the joint workshops carry both acronyms.
+  identifier = {
+    (
+      body_cen slash kind_tc space designation [slash tc_path]
+      / body_cen_clc_etsi slash kind_jwg space name
+      / body_cen_clc slash kind_jtc space designation
+      / body_cen_clc slash kind_ws space name
+      / body_cen slash kind_ws space name
+      / body_cen slash kind_ss space name
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    body -> body (string)
+    kind -> kind (string)
+    number -> number (string)
+    name -> name (string)
+    path -> path (any)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every row is a notation the research file or the scheme copied,
+  # with its expected captures; the rejects are a committee with no
+  # number or name, a path deeper than the body writes, a kind the body
+  # does not use in a path, and a body token the file does not have.
+  test identifier {
+    accept "CEN/TC 250"
+    accept "CEN/TC 250/WG 1"
+    accept "CEN/TC 389"
+    accept "CEN/CLC/JTC 5"
+    accept "CEN/CLC/JTC 21"
+    accept "CEN/CLC/JTC 26"
+    accept "CEN/CLC/WS SEP2"
+    accept "CEN/CLC/WS DSO"
+    accept "CEN/WS SEP2"
+    accept "CEN/SS S08"
+    accept "CEN/SS H10"
+    accept "CEN/SS C20"
+    accept "CEN/SS F05"
+    accept "CEN/CLC/ETSI/JWG eAcc"
+    reject "CEN/TC"
+    reject "CEN/TC 250/WG"
+    reject "CEN/TC 250/WG 1/WG 2"
+    reject "CEN/TC 250/SS S08"
+    reject "CEN/CLC/JTC 21/SC 1"
+    reject "CLC/TC 1"
+    reject "nonsense"
+    example "CEN/TC 250" { body: "CEN" kind: "TC" number: "250" }
+    example "CEN/TC 250/WG 1" {
+      body: "CEN"
+      kind: "TC"
+      number: "250"
+      path: { working_group: "WG 1" }
+    }
+    example "CEN/TC 389" { body: "CEN" kind: "TC" number: "389" }
+    example "CEN/CLC/JTC 21" { body: "CEN/CLC" kind: "JTC" number: "21" }
+    example "CEN/CLC/WS SEP2" { body: "CEN/CLC" kind: "WS" name: "SEP2" }
+    example "CEN/CLC/WS DSO" { body: "CEN/CLC" kind: "WS" name: "DSO" }
+    example "CEN/WS SEP2" { body: "CEN" kind: "WS" name: "SEP2" }
+    example "CEN/SS S08" { body: "CEN" kind: "SS" name: "S08" }
+    example "CEN/CLC/ETSI/JWG eAcc" {
+      body: "CEN/CLC/ETSI"
+      kind: "JWG"
+      name: "eAcc"
+    }
+  }
+
+  test notation {
+    accept "CEN/TC 250"
+    accept "CEN/TC 250/WG 1"
+    accept "CEN/CLC/JTC 21"
+    accept "CEN/CLC/WS SEP2"
+    accept "CEN/WS SEP2"
+    accept "CEN/SS S08"
+    accept "CEN/CLC/ETSI/JWG eAcc"
+    reject "CEN/TC"
+    reject "CEN/TC 250 extra"
+    reject "nonsense"
+    example "CEN/TC 250" { notation: "CEN/TC 250" }
+    example "CEN/TC 250/WG 1" { notation: "CEN/TC 250/WG 1" }
+    example "CEN/CLC/JTC 21" { notation: "CEN/CLC/JTC 21" }
+    example "CEN/CLC/WS SEP2" { notation: "CEN/CLC/WS SEP2" }
+    example "CEN/WS SEP2" { notation: "CEN/WS SEP2" }
+    example "CEN/SS S08" { notation: "CEN/SS S08" }
+    example "CEN/CLC/ETSI/JWG eAcc" { notation: "CEN/CLC/ETSI/JWG eAcc" }
+  }
+}
