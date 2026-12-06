@@ -480,6 +480,58 @@ grammar PubidIec version "0.1.0" edition 2 {
     supplement_third_part2
   }
 
+  ## The letter-coded fragment designation. A fragment's designation is
+  ## not always a number: IEC's Webstore prints a bare letter code for the
+  ## database-fragment runs of IEC 60417/60617 and the 61158 fieldbus
+  ## service elements ("IEC 61158-5-11/FRAGF ED1", "IEC 60079-10-1/FRAGf
+  ## ED2", "IEC 61196-1-110/FRAGX ED1", "IEC 61076-7/FRAGE ED1",
+  ## "IEC 62282-6-101/FRAGold ED1") and a letter plus an index on the
+  ## indexed faces ("IEC 60598-1/FRAGI10 ED5" — an interpretation-sheet
+  ## fragment, "IEC 61643-312/FRAGf1 ED1", "IEC 60417-C00-398/FRAGF2
+  ## ED1"). The code rides the layer's own number slot, exactly as the
+  ## numbered face does: the builder reads a fragment's designation from
+  ## supp_number_with_part / supp2_number_with_part and the renderer
+  ## prints it after "FRAG", so the letter code needs no new field. The
+  ## rules carry the same capture names as the generic supplement layers
+  ## and match ONLY the letter-coded spellings — the numbered
+  ## "…/FRAG1 ED2" face keeps the generic route it always parsed through,
+  ## and supplement_second_part stays closed for every other supplement
+  ## type ("IEC 61158-5-11/AMDf ED1" is still not an identifier). Both
+  ## depths take the code, as both take the FRAG token. "C" + digits is
+  ## NOT a letter code but the corrigendum-fragment face ("…/COR1/
+  ## FRAGC1 ED1", a tracked-debt spelling — the pubid#731 hand-off), so
+  ## the predicate keeps that face out of these rules: claiming it here
+  ## would split FRAGC1 into a FRAG fragment designated "C1".
+  fragment_designation = {
+    !( "C" 1*digit )
+    1*letter
+    [1*digit]
+  }
+  supplement_fragment_no_third = {
+    identifier_copublishers_no_third
+    [language]
+    slash
+    "FRAG" as supp_type_with_stage
+    ( fragment_designation ) as supp_number_with_part
+  }
+  supplement_fragment_identifier = {
+    supplement_fragment_no_third
+    supplement_third_part
+  }
+  supplement_supplement_fragment_identifier = {
+    supplement_fragment_no_third
+    slash supp2_type_with_stage
+    [space] supplement_second_part2
+    supplement_third_part2
+  }
+  supplement_supplement_fragment_code_identifier = {
+    supplement_identifier_no_third
+    slash
+    "FRAG" as supp2_type_with_stage
+    ( fragment_designation ) as supp2_number_with_part
+    supplement_third_part2
+  }
+
   identifier = {
       working_programme
     / technical_group
@@ -487,8 +539,11 @@ grammar PubidIec version "0.1.0" edition 2 {
     / legacy_supplement
     / sheet_supplement_identifier
     / sheet_identifier
+    / supplement_supplement_fragment_identifier
+    / supplement_supplement_fragment_code_identifier
     / supplement_supplement_identifier
     / standalone_supplement
+    / supplement_fragment_identifier
     / supplement_identifier
     / identifier_copublishers
   }
@@ -573,5 +628,19 @@ grammar PubidIec version "0.1.0" edition 2 {
     example "IEC 60038-2/DAM 2.3:2022" { publisher: "IEC", number_with_part: "60038-2", supp_type_with_stage: "DAM", supp_number_with_part: "2", supp_stage_iteration: "3", supp_date: "2022" }
     example "IEC/FDAM 60038-2.3" { publisher: "IEC", legacy_stage: "FDAM", legacy_base_number_with_part: "60038-2", stage_iteration: "3" }
     example "IEC 60038-2.3" { publisher: "IEC", number_with_part: "60038-2", stage_iteration: "3" }
+    accept "IEC 61158-5-11/FRAGF ED1"
+    accept "IEC 60079-10-1/FRAGf ED2"
+    accept "IEC 60598-1/FRAGI10 ED5"
+    accept "IEC 60417-C00-398/FRAGF2 ED1"
+    accept "IEC 62282-6-101/FRAGold ED1"
+    accept "IEC 60079-1/FRAGF/ISH1 ED7"
+    accept "CISPR PAS 39/FRAGF ED1"
+    accept "IEC/ASTM 62885-7/FRAGF ED1"
+    example "IEC 61158-5-11/FRAGF ED1" { publisher: "IEC", number_with_part: "61158-5-11", supp_type_with_stage: "FRAG", supp_number_with_part: "F", supp_edition: "1" }
+    example "IEC 60598-1/FRAGI10 ED5" { publisher: "IEC", number_with_part: "60598-1", supp_type_with_stage: "FRAG", supp_number_with_part: "I10", supp_edition: "5" }
+    example "IEC 62282-6-101/FRAGold ED1" { publisher: "IEC", number_with_part: "62282-6-101", supp_type_with_stage: "FRAG", supp_number_with_part: "old", supp_edition: "1" }
+    example "IEC 60079-1/FRAGF/ISH1 ED7" { publisher: "IEC", number_with_part: "60079-1", supp_type_with_stage: "FRAG", supp_number_with_part: "F", supp2_type_with_stage: "ISH", supp2_number_with_part: "1", supp2_edition: "7" }
+    reject "IEC 61158-5-11/AMDf ED1"
+    reject "IEC 61158-5-11/CORold ED1"
   }
 }
