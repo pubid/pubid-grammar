@@ -10,7 +10,7 @@
 # repetition wrappers (copublishers, parts, supplements) keep the v1
 # tree shape and the bindings name the scalar leaves.
 
-grammar PubidCenCenelec version "0.2.0" edition 2 {
+grammar PubidCenCenelec version "0.3.0" edition 2 {
   space = " "
   slash = "/"
   publisher = {
@@ -24,8 +24,22 @@ grammar PubidCenCenelec version "0.2.0" edition 2 {
   type = ("Guide" / "GUIDE" / "TR" / "TS") as type
   number = ((1*%x30-39) (*(" " (1*%x30-39)))) as number
   version = (" " "V" (1*%x30-39) "." (1*%x30-39) "." (1*%x30-39)) as version
-  part = "-" (1*(%x30-39 / "-")) as part
+  # The part carries its printed separator, a spelling facet: the EN face
+  # writes "EN 12464-1" and the CENELEC harmonization documents write both
+  # "HD 60364-4-42" and the sheet series' dotted part ("HD 21.11 S1:2001"
+  # is HD 21, Part 11). Both spellings are canonical printings, so neither
+  # normalizes onto the other.
+  part = {
+    ((("-" / ".") as part_separator) (1*(%x30-39 / "-")) as part)
+  }
   parts = (*part) as parts
+  # The sheet column of a harmonization document ("HD 120 S1:2003",
+  # "HD 21.11 S1:2001/A1:2003", "HD 603 S1:1994/A3:2007"): CENELEC publishes
+  # an HD in sheets and the ordinal is part of the designation, between the
+  # number and the date. The capture is the ordinal alone ("1"), the " S"
+  # prefix prints with it. The sheet is the HD publisher's own face — the
+  # binder rejects it on every other publisher, as it rejects "EN TR".
+  sheet = " " "S" (1*%x30-39) as sheet
   month_digits = {
     (
       "01" / "02" / "03" / "04" / "05" / "06"
@@ -71,7 +85,7 @@ grammar PubidCenCenelec version "0.2.0" edition 2 {
       (stage_prefix / publisher)
       [(space adopted_string)]
       [(space type / slash type)]
-      [(space number parts [version] [year])]
+      [(space number parts [sheet] [version] [year])]
       supplements
       [edition]
     )
@@ -89,6 +103,10 @@ grammar PubidCenCenelec version "0.2.0" edition 2 {
     accept "EN 302 326-2 V2.2.1"
     accept "EN 302 326 V2.2.1:2026"
     accept "EN 302:2026"
+    accept "HD 120 S1:2003"
+    accept "HD 21.11 S1:2001"
+    accept "HD 603 S1:1994/A3:2007"
+    accept "EN 71-1:2011/A1/A2/A3:2021"
     reject "nonsense"
   }
 
@@ -107,6 +125,8 @@ grammar PubidCenCenelec version "0.2.0" edition 2 {
     number -> number (string)
     version -> version (string)
     part -> parts[].part (string)
+    part_separator -> parts[].part_separator (string)
+    sheet -> sheet (string)
     year -> year (string)
     adopted_string -> adopted_string (string)
     edition -> edition (string)
