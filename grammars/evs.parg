@@ -8,12 +8,14 @@
 # Edition 2: every reference inside a captured body is inlined to raw
 # terms (a rule reference materializes as a named node in the edition-2
 # tree, so only a raw capture binds a scalar span). The branch wrappers
-# (adopted, intl, plain) and the supplement wrappers (evs_amd, evs_cor,
-# na) keep the v1 tree shape and the bindings name the scalar leaves.
+# (adopted, intl, plain) and the supplement item wrappers (evs_amd,
+# evs_cor, na) keep the v1 tree shape, the repetition wrapper
+# (evs_supplements) collects them into the run array, and the bindings
+# name the scalar leaves.
 
 use cen_cenelec
 
-grammar PubidEvs version "0.4.0" edition 2 {
+grammar PubidEvs version "0.5.0" edition 2 {
   identifier = {
     [draft_prefix] "EVS" evs_separator
     (
@@ -21,13 +23,26 @@ grammar PubidEvs version "0.4.0" edition 2 {
       / (evs_intl) as intl
       / (evs_plain) as plain
     )
-    [evs_amd / evs_a]
-    [evs_cor / evs_ac]
-    [evs_na]
+    evs_supplements
   }
 
   draft_prefix = "pr" as draft_prefix
-  evs_separator = ("-" / " ") as evs_separator
+  # "-" / " " are the two spellings of every family ("EVS-EN 18216:2026",
+  # "EVS EN 196-1:2016"); "/" is the printed separator of the typed plain
+  # standard ("EVS/TS 1:2025", the form the EVS shop prints today). The
+  # slash belongs to that face alone — the binder rejects it in front of an
+  # adoption, which the shop prints with its dash.
+  evs_separator = ("-" / " " / "/") as evs_separator
+
+  # The EVS-level supplement list is a RUN in printed order, not three
+  # optional slots (pubid#826): the EVS shop sells chains of two to seven
+  # amendments ("EVS-IEC 60050-131:2013+A1+A2+A3:2021", "EVS 807:2016+A1+
+  # A2:2022") and interleaves the national annex among them ("EVS-EN
+  # 1993-1-4:2006+A1+NA+A2:2021", "EVS-EN 1992-1-2:2005+NA+A1:2019"). An EN
+  # adoption's own "+" run is consumed by the CEN spine, so what reaches
+  # this list is the EVS-only faces plus anything the spine left behind.
+  evs_supplements = (*evs_supplement) as supplements
+  evs_supplement = (evs_amd / evs_a / evs_cor / evs_ac / evs_na) as supplement
 
   # "EVS-ISO 9001:2015", "EVS-IEC 62368-1:2020", "EVS-ISO/IEC 20000-1:2013"
   # (+ their amendments and corrigenda). The joint org is listed first:
@@ -117,24 +132,34 @@ grammar PubidEvs version "0.4.0" edition 2 {
     accept "EVS-EN 50581:2012+AC:2015"
     accept "EVS-EN 71-1:2011 AMD1:2014"
     accept "prEVS-EN 100:2026"
+    # the three residual forms of pubid#826, each attested on the EVS shop
+    accept "EVS-HD 120 S1:2003"
+    accept "EVS-HD 21.11 S1:2001/A1:2003"
+    accept "EVS/TS 1:2025"
+    accept "EVS 807:2016+A1+A2:2022"
+    accept "EVS-IEC 60050-131:2013+A1+A2+A3:2021"
+    accept "EVS-EN 1993-1-4:2006+A1+NA+A2:2021"
+    accept "EVS-EN 1992-1-2:2005+NA+A1:2019"
+    accept "EVS-EN 13480-2:2017+A1+A2+A3+A7:2020/A8:2021"
     reject "EVS-ISO 28000:2022 A1:2024"
+    reject "EVS-ISO 28000:2022+A1+"
     reject "nonsense"
   }
 
   bindings identifier {
-    # The builder dispatches on the branch and supplement wrappers and
-    # reads every leaf from inside them (evs/builder.rb: data[:adopted] is
-    # rebuilt by the CEN builder, data[:intl]/data[:plain]/data[:na] are
-    # read member-wise) — so all six wrappers bind uncast, the v1 nested
-    # shape. Only the two flat spine fields the builder reads directly stay
-    # scalar; the branch leaves are nested-only and bind no flat copies.
+    # The builder dispatches on the branch wrappers and reads every leaf
+    # from inside them (evs/builder.rb: data[:adopted] is rebuilt by the
+    # CEN builder, data[:intl]/data[:plain] are read member-wise) — so the
+    # branch wrappers bind uncast, the v1 nested shape. The supplement run
+    # binds as the array the builder walks (the cen_cenelec shape:
+    # [{supplement: {...}}]), and the item-internal captures (supp_plus,
+    # amd_kind, amd_number, na_year, …) are reached only through that array
+    # — no flat bindings for them.
     draft_prefix -> draft_prefix (string)
     evs_separator -> evs_separator (string)
     adopted -> adopted (raw)
     intl -> intl (raw)
     plain -> plain (raw)
-    evs_amd -> evs_amd (raw)
-    evs_cor -> evs_cor (raw)
-    na -> na (raw)
+    supplement -> supplements[].supplement (raw)
   }
 }

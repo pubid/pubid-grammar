@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/evs.json (checksum
-//! sha256:305ee85b22fd235e83b76651b8c0e5c713a09654b31354a3411e2ef08ccfd794, source_hash dba20570e3f7f0a7e0d145c2bebcb3344131575c7311afac8e754587c161a46b,
+//! sha256:cf15c6386f68cf95e1ed84b2b33ce01e4a1e0b5cb33e12f3357e436b298fa990, source_hash 20718bc3a0f33b8803d41c3f75540b2e572140142aabbb54ea9e5e856b433090,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidEvs";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:305ee85b22fd235e83b76651b8c0e5c713a09654b31354a3411e2ef08ccfd794";
-pub const SOURCE_HASH: &str = "dba20570e3f7f0a7e0d145c2bebcb3344131575c7311afac8e754587c161a46b";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:cf15c6386f68cf95e1ed84b2b33ce01e4a1e0b5cb33e12f3357e436b298fa990";
+pub const SOURCE_HASH: &str = "20718bc3a0f33b8803d41c3f75540b2e572140142aabbb54ea9e5e856b433090";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -37,16 +37,14 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("adopted", "adopted", "raw"),
     ("intl", "intl", "raw"),
     ("plain", "plain", "raw"),
-    ("evs_amd", "evs_amd", "raw"),
-    ("evs_cor", "evs_cor", "raw"),
-    ("na", "na", "raw"),
+    ("supplement", "supplements[].supplement", "raw"),
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["draft_prefix", "evs_separator", "adopted", "intl", "plain", "evs_amd", "evs_cor", "na"];
+pub const WIRE_KEYS: &[&str] = &["draft_prefix", "evs_separator", "adopted", "intl", "plain", "supplements[].supplement"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["draft_prefix", "evs_separator", "adopted", "intl", "plain", "evs_amd", "evs_cor", "na"];
+pub const RENDER_FACES: &[&str] = &["draft_prefix", "evs_separator", "adopted", "intl", "plain", "supplement"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the
