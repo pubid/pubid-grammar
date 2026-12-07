@@ -2,14 +2,21 @@
 # frozen_string_literal: true
 
 # Bake one PARG flavor artifact at an explicitly pinned compiler.
-# Usage: ruby scripts/bake-one.rb <flavor> <version>
+# Usage: ruby scripts/bake-one.rb <flavor> <version> [--pack]
 # The `parsanol` binstub always resolves the LATEST installed gem, so a
 # bake must force the compiler with `gem "<name>", "<version>"` before
 # require; the script prints Parsanol::VERSION and verifies the
 # compiler_version stamp recorded inside the baked envelope matches.
+#
+# `--pack` also writes `<flavor>.pack` beside the JSON: the same artifact
+# as bytes (format v2, engine >= 1.7.0), for the runtimes that load packed
+# files. Opt-in -- a packed file is a non-diffable binary, so whether the
+# artifacts directory carries one beside every JSON is a repository
+# decision, not a bake's.
 
 flavor = ARGV.fetch(0)
 version = ARGV.fetch(1)
+pack = ARGV.delete("--pack") ? true : false
 
 gem "parsanol", version
 require "parsanol"
@@ -33,3 +40,16 @@ abort "compiler stamp #{stamp.inspect} != requested #{version.inspect}" unless s
 File.binwrite(out, JSON.generate(envelope))
 puts "wrote #{out} (checksum #{envelope["checksum"][0, 12]}..., " \
      "compiler_version #{stamp})"
+
+if pack
+  unless defined?(Parsanol::PARG::Packed)
+    abort "parsanol #{Parsanol::VERSION} has no packed artifact support " \
+          "(the packed format needs engine >= 1.7.0)"
+  end
+
+  # The engine verifies the JSON text with its own load first; only a
+  # verified artifact is ever packed.
+  packed = out.sub(/\.json\z/, ".pack")
+  File.binwrite(packed, Parsanol::PARG::Artifact.pack(JSON.generate(envelope)))
+  puts "wrote #{packed} (packed artifact, format v2)"
+end
