@@ -1,2 +1,5 @@
 /pkg/
 /Gemfile.lock
+
+# Packed artifacts (format v2) are build outputs, never committed.
+artifacts/*.pargc
