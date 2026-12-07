@@ -8,11 +8,11 @@
 # require; the script prints Parsanol::VERSION and verifies the
 # compiler_version stamp recorded inside the baked envelope matches.
 #
-# `--pack` also writes `<flavor>.pack` beside the JSON: the same artifact
+# `--pack` also writes `<flavor>.pargc` beside the JSON: the same artifact
 # as bytes (format v2, engine >= 1.7.0), for the runtimes that load packed
-# files. Opt-in -- a packed file is a non-diffable binary, so whether the
-# artifacts directory carries one beside every JSON is a repository
-# decision, not a bake's.
+# files. Opt-in. A packed file is a BUILD OUTPUT and is never committed:
+# .gitignore keeps `artifacts/*.pargc` out of the repository. A package
+# payload (a gem, a runtime bundle) carries it when a runtime needs it.
 
 flavor = ARGV.fetch(0)
 version = ARGV.fetch(1)
@@ -49,7 +49,7 @@ if pack
 
   # The engine verifies the JSON text with its own load first; only a
   # verified artifact is ever packed.
-  packed = out.sub(/\.json\z/, ".pack")
+  packed = out.sub(/\.json\z/, ".pargc")
   File.binwrite(packed, Parsanol::PARG::Artifact.pack(JSON.generate(envelope)))
   puts "wrote #{packed} (packed artifact, format v2)"
 end
