@@ -1,0 +1,209 @@
+# Pubid BIPM unit flavor — the organizational-unit notation of the
+# International Bureau of Weights and Measures, as a contract of its
+# own (relaton/relaton#670, second release: the bodies whose unit
+# notation is an abbreviation or a name).
+#
+# Scope: the abbreviations BIPM publishes for the CGPM, the CIPM, the
+# consultative committees and their working groups — `CGPM`, `CIPM`,
+# `CCTF`, `CCTF-WGGNSS`, `CCTF-WG-SP`, `CCL-CCTF-WGFS`,
+# `CIPM-SC-FINANCE`, `CIPM-STG-CENV`, `WG-MS`.
+#
+# Evidence: the bipm-abbreviation scheme of relaton/org-units-data
+# bipm/ (30 records, 32 distinct notations, the whole set frozen in
+# the corpus), cross-checked against relaton/org-units-research
+# bipm.md section 3 (working-group codes are `<parent>-WG<initials>`;
+# the joint one names both parents in the code; the CIPM sub-committees
+# are `CIPM-SC-<NAME>`, `CIPM-STG-<NAME>` and `CIPM-WG-<NAME>`) and
+# the bipm-abbreviation scheme of
+# lib/relaton/org/schemes/identifier_schemes.yaml. The `bipm-url`
+# scheme is the committee's web address, not a unit notation, and is
+# not a shape of this grammar.
+#
+# Restated, not imported: grammars/bipm.parg is the DOCUMENT identifier
+# grammar; it holds no committee rules, and `use bipm` would expose the
+# document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — BIPM writes none
+#   kind      the kind letter or word after the parent: WG, SC, STG
+#   number    the designation that follows the kind — BIPM writes none:
+#             a working group is named by initials, not numbered
+#   path      the ordered rest — BIPM has none: the parent is written
+#             before the kind, not after it
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `parent` is the body-specific name for the committee a working group
+# hangs under (`CCTF` in `CCTF-WGGNSS`, `CIPM` in
+# `CIPM-SC-FINANCE`), and for both parents of the joint working group,
+# captured as the body writes them (`CCL-CCTF`). `name` is the family
+# word for the designation: the initials of a working group (`GNSS`,
+# `FS`), the sub-committee's name (`FINANCE`), and the bare acronym
+# the body uses for a committee or board (`CGPM`, `CIPM`, `JCGM`,
+# `EC`, `WG-MS`'s `MS`).
+
+grammar PubidBipmUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  dash = "-"
+  any_char = %x01-10FFFF
+
+  ## A committee code, written in capitals (`CCTF`, `CIPM`).
+  code = 1*upper
+
+  # ---- the body-specific tokens ----
+  ## The parent a working group hangs under.
+  parent = (code) as parent
+  ## The joint working group names both parents in one code
+  ## (`CCL-CCTF-WGFS`).
+  joint_parent = (code dash code) as parent
+  ## The bare designation the organisation writes as an acronym.
+  name = (1*upper) as name
+
+  # ---- kinds ----
+  kind_wg = ("WG") as kind
+  kind_sc = ("SC") as kind
+  kind_stg = ("STG") as kind
+
+  # ---- the unit notation ----
+  ## The shape is the notation: a parent then the working group kind,
+  ## with the initials written either flush (`CCTF-WGGNSS`), after a
+  ## dash (`CCTF-WG-SP`), or after the CIPM sub-committee kind
+  ## (`CIPM-SC-FINANCE`); the joint working group names both parents;
+  ## `WG-MS` opens with its kind; every other unit is a bare acronym.
+  identifier = {
+    (
+      joint_parent dash kind_wg name
+      / parent dash kind_sc dash name
+      / parent dash kind_stg dash name
+      / parent dash kind_wg dash name
+      / parent dash kind_wg name
+      / kind_wg dash name
+      / name
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    parent -> parent (string)
+    kind -> kind (string)
+    name -> name (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a notation of the bipm register, one per shape;
+  # the rejects are a kind with no initials, a joint code with one
+  # parent, and a lowercase code the body does not write.
+  test identifier {
+    accept "CCAUV"
+    accept "CCDS"
+    accept "CCEM"
+    accept "CCL"
+    accept "CCL-CCTF-WGFS"
+    accept "CCM"
+    accept "CCPR"
+    accept "CCQM"
+    accept "CCRI"
+    accept "CCT"
+    accept "CCTF"
+    accept "CCTF-WG-SP"
+    accept "CCTF-WGATFT"
+    accept "CCTF-WGGNSS"
+    accept "CCTF-WGMRA"
+    accept "CCTF-WGPSFS"
+    accept "CCTF-WGSP"
+    accept "CCTF-WGTAI"
+    accept "CCTF-WGTWSTFT"
+    accept "CCU"
+    accept "CGPM"
+    accept "CIPM"
+    accept "CIPM-SC-FINANCE"
+    accept "CIPM-SC-GOVERNANCE"
+    accept "CIPM-SC-STRATEGY"
+    accept "CIPM-STG-CENV"
+    accept "CIPM-WG-EMPLOYMENT"
+    accept "EC"
+    accept "JCGM"
+    accept "JCRB"
+    accept "JCTLM"
+    accept "WG-MS"
+    reject ""
+    reject "CIPM-SC-"
+    reject "CCTF-WG"
+    reject "CCL-CCTF"
+    reject "cctf"
+    reject "CIPM-SC-FINANCE extra"
+    example "CGPM" { name: "CGPM" }
+    example "CIPM" { name: "CIPM" }
+    example "CCTF" { name: "CCTF" }
+    example "CCTF-WGGNSS" {
+      parent: "CCTF"
+      kind: "WG"
+      name: "GNSS"
+    }
+    example "CCTF-WG-SP" {
+      parent: "CCTF"
+      kind: "WG"
+      name: "SP"
+    }
+    example "CCL-CCTF-WGFS" {
+      parent: "CCL-CCTF"
+      kind: "WG"
+      name: "FS"
+    }
+    example "CIPM-SC-FINANCE" {
+      parent: "CIPM"
+      kind: "SC"
+      name: "FINANCE"
+    }
+    example "CIPM-STG-CENV" {
+      parent: "CIPM"
+      kind: "STG"
+      name: "CENV"
+    }
+    example "CIPM-WG-EMPLOYMENT" {
+      parent: "CIPM"
+      kind: "WG"
+      name: "EMPLOYMENT"
+    }
+    example "WG-MS" { kind: "WG" name: "MS" }
+    example "EC" { name: "EC" }
+  }
+
+  test notation {
+    accept "CGPM"
+    accept "CCTF"
+    accept "CCTF-WGGNSS"
+    accept "CCTF-WG-SP"
+    accept "CCL-CCTF-WGFS"
+    accept "CIPM-SC-FINANCE"
+    accept "CIPM-STG-CENV"
+    accept "WG-MS"
+    reject ""
+    reject "CIPM-SC-"
+    reject "CCTF-WG"
+    reject "cctf"
+    example "CGPM" { notation: "CGPM" }
+    example "CCTF-WGGNSS" { notation: "CCTF-WGGNSS" }
+    example "CCTF-WG-SP" { notation: "CCTF-WG-SP" }
+    example "CCL-CCTF-WGFS" { notation: "CCL-CCTF-WGFS" }
+    example "CIPM-SC-FINANCE" { notation: "CIPM-SC-FINANCE" }
+    example "WG-MS" { notation: "WG-MS" }
+  }
+}

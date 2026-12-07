@@ -1,0 +1,155 @@
+# Pubid CalConnect unit flavor — the organizational-unit notation of
+# the CalConnect consortium, as a contract of its own
+# (relaton/relaton#670, second release: the bodies whose unit notation
+# is an abbreviation or a name).
+#
+# Scope: the technical and provisional committee acronyms CalConnect
+# publishes — `TC-API`, `TC-CALDAV`, `PC-SEC`, `PC-QR`, the
+# coordination committee `TCC`, and the closed `CALSCALE Ad Hoc`.
+#
+# Evidence: the calconnect scheme of relaton/org-units-data
+# calconnect/ (34 records, 32 distinct notations, the whole set frozen
+# in the corpus), cross-checked against
+# relaton/org-units-research calconnect.md section 3 (identifiers are
+# the TC acronym with a hyphenated prefix; `TCC` is the coordination
+# committee; closed TCs keep the form and `CALSCALE Ad Hoc` is the
+# exception) and the calconnect scheme of
+# lib/relaton/org/schemes/identifier_schemes.yaml (forms
+# `TC-<ACRONYM>`, `PC-<ACRONYM>`).
+#
+# Restated, not imported: grammars/calconnect.parg is the DOCUMENT
+# identifier grammar; it holds no committee rules, and `use calconnect`
+# would expose the document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — CalConnect writes
+#             none
+#   kind      the kind letter (TC, PC)
+#   number    the designation — CalConnect writes none
+#   path      the ordered rest — CalConnect has none
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `name` is the family word for the acronym that follows the kind
+# (`API` in `TC-API`) and for the two designations the body writes
+# whole (`TCC`, `CALSCALE Ad Hoc`).
+
+grammar PubidCalconnectUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  upper = %x41-5A
+  lower = %x61-7A
+  digit = %x30-39
+  dash = "-"
+  any_char = %x01-10FFFF
+
+  ## The acronym that follows the kind.
+  acronym = (1*(upper / lower / digit)) as name
+  ## The two designations written without a kind.
+  tcc = ("TCC") as name
+  ad_hoc = ("CALSCALE Ad Hoc") as name
+
+  # ---- kinds (longest first: PEG ordered choice) ----
+  kind_tc = ("TC") as kind
+  kind_pc = ("PC") as kind
+
+  # ---- the unit notation ----
+  ## The abbreviation is the notation: a kind, a dash and the acronym,
+  ## or one of the two designations the body writes whole.
+  identifier = {
+    (
+      kind_tc dash acronym
+      / kind_pc dash acronym
+      / tcc
+      / ad_hoc
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    kind -> kind (string)
+    name -> name (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a notation of the calconnect register, the
+  # whole set; the rejects are a kind with no acronym, a dangling dash,
+  # and a kind the body does not use.
+  test identifier {
+    accept "CALSCALE Ad Hoc"
+    accept "PC-QR"
+    accept "PC-SEC"
+    accept "TC-API"
+    accept "TC-AUTODISCOVERY"
+    accept "TC-CALDAV"
+    accept "TC-CALENDAR"
+    accept "TC-CALSPAM"
+    accept "TC-CLIENT"
+    accept "TC-DATETIME"
+    accept "TC-DEVGUIDE"
+    accept "TC-DSI"
+    accept "TC-EVENTPUB"
+    accept "TC-FREEBUSY"
+    accept "TC-FSC"
+    accept "TC-IMIP"
+    accept "TC-ISCHEDULE"
+    accept "TC-LOCALIZATION"
+    accept "TC-MOBILE"
+    accept "TC-PUBLISH"
+    accept "TC-PUSH"
+    accept "TC-RECURR"
+    accept "TC-RESOURCE"
+    accept "TC-SHARING"
+    accept "TC-TASKS"
+    accept "TC-TESTER"
+    accept "TC-TIMEZONE"
+    accept "TC-UNITS"
+    accept "TC-USECASE"
+    accept "TC-VCARD"
+    accept "TC-XML"
+    accept "TCC"
+    reject ""
+    reject "TC"
+    reject "TC-"
+    reject "PC-"
+    reject "TCC-"
+    reject "WG-API"
+    reject "TC-API extra"
+    example "TC-API" { kind: "TC" name: "API" }
+    example "TC-CALDAV" { kind: "TC" name: "CALDAV" }
+    example "PC-SEC" { kind: "PC" name: "SEC" }
+    example "PC-QR" { kind: "PC" name: "QR" }
+    example "TCC" { name: "TCC" }
+    example "CALSCALE Ad Hoc" { name: "CALSCALE Ad Hoc" }
+  }
+
+  test notation {
+    accept "TC-API"
+    accept "TC-CALDAV"
+    accept "PC-SEC"
+    accept "TCC"
+    accept "CALSCALE Ad Hoc"
+    reject ""
+    reject "TC"
+    reject "TC-"
+    reject "WG-API"
+    example "TC-API" { notation: "TC-API" }
+    example "PC-SEC" { notation: "PC-SEC" }
+    example "TCC" { notation: "TCC" }
+    example "CALSCALE Ad Hoc" { notation: "CALSCALE Ad Hoc" }
+  }
+}

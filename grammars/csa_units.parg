@@ -1,0 +1,124 @@
+# Pubid CSA unit flavor — the organizational-unit notation of CSA
+# Group, as a contract of its own (relaton/relaton#670, second release:
+# the bodies whose unit notation is an abbreviation or a name).
+#
+# Scope: the committee names the CSA register holds —
+# `Strategic Steering Committee on Transit and Passenger Rail`,
+# `Technical Committee on Consumer and Commercial Products`.
+#
+# Evidence: the csa-committee-name scheme of relaton/org-units-data
+# csa/ (5 records, the whole set frozen in the corpus), cross-checked
+# against relaton/org-units-research csa.md section 3 (no identifier
+# scheme is published; committees are named; the chain is Strategic
+# Steering Committee then Technical Committee). The register marks the
+# scheme `minted`: the name is the register's own key, because the body
+# publishes no unit notation. The grammar therefore validates the name
+# shape and captures the two words the body uses for the kind
+# separately from the subject.
+#
+# Restated, not imported: grammars/csa.parg is the DOCUMENT identifier
+# grammar; it holds no committee rules, and `use csa` would expose the
+# document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — CSA writes none
+#   kind      the kind word the name opens with: Strategic Steering
+#             Committee, Technical Committee
+#   number    the designation — CSA writes none
+#   path      the ordered rest — CSA has none
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `name` is the family word for the subject the committee is formed
+# on (`Transit and Passenger Rail`).
+
+grammar PubidCsaUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  upper = %x41-5A
+  lower = %x61-7A
+  space = " "
+  any_char = %x01-10FFFF
+
+  ## A word of a committee name.
+  name_word = 1*(upper / lower)
+  ## The subject of the committee: words separated by single spaces.
+  name = (name_word *(space name_word)) as name
+
+  # ---- kinds (longest first: PEG ordered choice) ----
+  kind_ssc = ("Strategic Steering Committee") as kind
+  kind_tc = ("Technical Committee") as kind
+
+  # ---- the unit notation ----
+  ## The name is the notation: a kind, the preposition the body
+  ## writes, and the subject.
+  identifier = {
+    (
+      ( kind_ssc / kind_tc ) space "on" space name
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    kind -> kind (string)
+    name -> name (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a notation of the csa register, the whole set;
+  # the rejects are a kind with no subject, a missing preposition, and
+  # a kind the body does not use.
+  test identifier {
+    accept "Strategic Steering Committee on Health Care Technology and Systems"
+    accept "Strategic Steering Committee on Requirements for Electrical Safety"
+    accept "Strategic Steering Committee on Transit and Passenger Rail"
+    accept "Technical Committee on Applications of Electricity in Health Care"
+    accept "Technical Committee on Consumer and Commercial Products"
+    reject ""
+    reject "Strategic Steering Committee"
+    reject "Technical Committee"
+    reject "Strategic Steering Committee on"
+    reject "Technical Committee Health Care"
+    reject "Steering Committee on Transit"
+    example "Strategic Steering Committee on Transit and Passenger Rail" {
+      kind: "Strategic Steering Committee"
+      name: "Transit and Passenger Rail"
+    }
+    example "Strategic Steering Committee on Requirements for Electrical Safety" {
+      kind: "Strategic Steering Committee"
+      name: "Requirements for Electrical Safety"
+    }
+    example "Technical Committee on Consumer and Commercial Products" {
+      kind: "Technical Committee"
+      name: "Consumer and Commercial Products"
+    }
+  }
+
+  test notation {
+    accept "Strategic Steering Committee on Transit and Passenger Rail"
+    accept "Technical Committee on Consumer and Commercial Products"
+    reject ""
+    reject "Strategic Steering Committee"
+    reject "Technical Committee Health Care"
+    example "Strategic Steering Committee on Transit and Passenger Rail" {
+      notation: "Strategic Steering Committee on Transit and Passenger Rail"
+    }
+    example "Technical Committee on Consumer and Commercial Products" {
+      notation: "Technical Committee on Consumer and Commercial Products"
+    }
+  }
+}

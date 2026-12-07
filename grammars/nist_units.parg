@@ -1,0 +1,236 @@
+# Pubid NIST unit flavor — the organizational-unit notation of the
+# National Institute of Standards and Technology, as a contract of its
+# own (relaton/relaton#670, second release: the bodies whose unit
+# notation is an abbreviation or a name).
+#
+# Scope: the two shapes NIST publishes for a unit — the web path of its
+# page (`itl`, `itl/csd`, `pml/owm`, `standardsgov`) and its English
+# name (`Information Technology Laboratory`, `Computer Security
+# Division`, `Communications & Outreach`).
+#
+# Evidence: the nist-path and nist-unit-name schemes of
+# relaton/org-units-data nist/ (47 records: 32 paths and 47 names, the
+# whole set frozen in the corpus), cross-checked against
+# relaton/org-units-research nist.md section 3 (no identifier scheme is
+# published; units are identified by name and by the web path of their
+# page) and the nist schemes of
+# lib/relaton/org/schemes/identifier_schemes.yaml (form
+# `<laboratory>/<division>`).
+#
+# Restated, not imported: grammars/nist.parg is the DOCUMENT identifier
+# grammar; it holds no committee rules, and `use nist` would expose the
+# document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — NIST writes none
+#   kind      the kind letter or word — NIST writes none
+#   number    the designation — NIST writes none
+#   path      the ordered rest — NIST writes its path as the whole
+#             notation, so it is captured under the body-specific name
+#             `slug` rather than under `path`, which the family
+#             reserves for the rest after a kind
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `slug` is the body-specific name for the web path a unit's page
+# lives at (`itl/csd`); `name` is the family word for the unit's
+# English name.
+
+grammar PubidNistUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  lower = %x61-7A
+  space = " "
+  slash = "/"
+  dash = "-"
+  any_char = %x01-10FFFF
+
+  ## A path segment: letters, digits and internal dashes.
+  path_segment = 1*(upper / lower / digit) *(dash 1*(upper / lower / digit))
+  ## The whole web path: one or more segments separated by slashes.
+  path_body = path_segment *(slash path_segment)
+  slug = (path_body) as slug
+
+  ## A name word.
+  name_word = 1*(upper / lower / digit)
+  ## The separators the body's names use: a plain space, a comma
+  ## (`Research, Measurement`), and an ampersand (`Communications &
+  ## Outreach`). The ampersand form is first: a bare space before an
+  ## ampersand would otherwise stop the repetition.
+  name_sep = (space "&" space) / ("," space) / space
+  name = (name_word *(name_sep name_word)) as name
+
+  # ---- the unit notation ----
+  ## A path is the whole notation and carries no space; a name carries
+  ## at least one. The lookahead chooses the alternative before either
+  ## consumes the input, because a path that stops at the first space
+  ## would otherwise leave the rest of a name unconsumed.
+  identifier = {
+    (
+      &(path_body !any_char) slug
+      / name
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    slug -> slug (string)
+    name -> name (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a notation of the nist register, one per shape;
+  # the rejects are a doubled or dangling path separator, and a name
+  # with a doubled or leading space.
+  test identifier {
+    accept "adlp/research-data-and-computing-office"
+    accept "adlp/research-security-office"
+    accept "associate-director-management-resources/equal-employment-opportunity-and-accessibility-office"
+    accept "baldrige"
+    accept "careers/working-nist"
+    accept "communications-technology-laboratory-ctl"
+    accept "director/chief-staff/program-coordination-office"
+    accept "director/congressional-and-legislative-affairs"
+    accept "director/pao"
+    accept "el"
+    accept "ESO"
+    accept "iaao"
+    accept "itl"
+    accept "itl/applied-cybersecurity"
+    accept "itl/csd"
+    accept "itl/math"
+    accept "itl/sed"
+    accept "itl/tted"
+    accept "mep"
+    accept "mml"
+    accept "ncnr"
+    accept "nist-research-library"
+    accept "oaam"
+    accept "oam"
+    accept "office-financial-resource-management-ofrm"
+    accept "ofpm"
+    accept "oism"
+    accept "oshe"
+    accept "pml"
+    accept "pml/owm"
+    accept "standardsgov"
+    accept "tpo"
+    accept "Applied Cybersecurity Division"
+    accept "Applied and Computational Mathematics Division"
+    accept "Baldrige Performance Excellence Program"
+    accept "Business Operations Office"
+    accept "CHIPS for America"
+    accept "CNST NanoFab"
+    accept "Communications & Outreach"
+    accept "Communications Technology Laboratory"
+    accept "Computer Security Division"
+    accept "Congressional & Legislative Affairs"
+    accept "Congressionally Identified Project Program"
+    accept "Emergency Services Office"
+    accept "Engineering Laboratory"
+    accept "Equal Employment Opportunity and Accessibility Office"
+    accept "Fabrication Technology Office"
+    accept "Hollings Manufacturing Extension Partnership"
+    accept "Information Technology Laboratory"
+    accept "Innovation & Industry Services"
+    accept "International & Academic Affairs"
+    accept "Laboratory Programs"
+    accept "Management Resources"
+    accept "Management and Organization"
+    accept "Manufacturing USA"
+    accept "Material Measurement Laboratory"
+    accept "NIST Center for Neutron Research"
+    accept "Office of Acquisition and Agreements Management"
+    accept "Office of Advanced Manufacturing"
+    accept "Office of Facilities and Property Management"
+    accept "Office of Financial Resource Management"
+    accept "Office of Human Resources Management"
+    accept "Office of IT Standardization"
+    accept "Office of Information Systems Management"
+    accept "Office of Safety, Health and Environment"
+    accept "Office of Weights and Measures"
+    accept "Office of the Director"
+    accept "Physical Measurement Laboratory"
+    accept "Program Coordination"
+    accept "Research Data and Computing Office"
+    accept "Research Library and Museum"
+    accept "Research Protections Office"
+    accept "Research Security and Safeguarding Science Office"
+    accept "SI Research, Measurement, and Standards Division"
+    accept "Special Programs"
+    accept "Standards Coordination"
+    accept "Statistical Engineering Division"
+    accept "Technology Partnerships"
+    accept "Technology Test and Evaluation Division"
+    reject ""
+    reject "itl//csd"
+    reject "itl/"
+    reject "/itl"
+    reject "Information  Technology Laboratory"
+    reject " Information Technology Laboratory"
+    reject "Communications &Outreach"
+    example "itl" { slug: "itl" }
+    example "itl/csd" { slug: "itl/csd" }
+    example "pml/owm" { slug: "pml/owm" }
+    example "standardsgov" { slug: "standardsgov" }
+    example "ESO" { slug: "ESO" }
+    example "director/chief-staff/program-coordination-office" {
+      slug: "director/chief-staff/program-coordination-office"
+    }
+    example "Information Technology Laboratory" {
+      name: "Information Technology Laboratory"
+    }
+    example "Computer Security Division" {
+      name: "Computer Security Division"
+    }
+    example "Communications & Outreach" {
+      name: "Communications & Outreach"
+    }
+    example "Office of Safety, Health and Environment" {
+      name: "Office of Safety, Health and Environment"
+    }
+    example "SI Research, Measurement, and Standards Division" {
+      name: "SI Research, Measurement, and Standards Division"
+    }
+  }
+
+  test notation {
+    accept "itl"
+    accept "itl/csd"
+    accept "pml/owm"
+    accept "standardsgov"
+    accept "ESO"
+    accept "Information Technology Laboratory"
+    accept "Computer Security Division"
+    accept "Communications & Outreach"
+    reject ""
+    reject "itl//csd"
+    reject "itl/"
+    reject " Information Technology Laboratory"
+    example "itl/csd" { notation: "itl/csd" }
+    example "standardsgov" { notation: "standardsgov" }
+    example "ESO" { notation: "ESO" }
+    example "Information Technology Laboratory" {
+      notation: "Information Technology Laboratory"
+    }
+    example "Communications & Outreach" {
+      notation: "Communications & Outreach"
+    }
+  }
+}

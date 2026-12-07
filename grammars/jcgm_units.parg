@@ -1,0 +1,145 @@
+# Pubid JCGM unit flavor — the organizational-unit notation of the
+# Joint Committee for Guides in Metrology, as a contract of its own
+# (relaton/relaton#670, second release: the bodies whose unit notation
+# is an abbreviation or a name).
+#
+# Scope: the committee and its working groups —
+# `JCGM`, `JCGM-WG1`, `JCGM-WG2`, and the subject-tagged spellings
+# `JCGM-WG1:GUM` and `JCGM-WG2:VIM`.
+#
+# Evidence: relaton/org-units-research jcgm.md section 3 (abbreviations
+# `JCGM`, `JCGM-WG1`, `JCGM-WG2`; the colon suffix is the subject tag,
+# not a separate identifier; both spellings appear on one page) and
+# the jcgm-abbreviation and jcgm-subject-tag schemes of
+# lib/relaton/org/schemes/identifier_schemes.yaml. The register of
+# relaton/org-units-data has no jcgm directory — JCGM is one of the
+# bodies the register does not yet snapshot — so the corpus is the
+# research file's copied notations, not a register export.
+#
+# Restated, not imported: grammars/jcgm.parg is the DOCUMENT identifier
+# grammar; it holds no committee rules, and `use jcgm` would expose the
+# document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — JCGM writes none
+#   kind      the kind letter after the parent — WG
+#   number    the working group number
+#   path      the ordered rest — JCGM has none: the parent is written
+#             before the kind, not after it
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `parent` is the body-specific name for the committee the working
+# group hangs under (`JCGM`). `subject` is the subject tag the body
+# appends after a colon (`GUM`, `VIM`); the research records it as
+# part of the same unit, not as a separate identifier. `name` is the
+# family word for the bare committee acronym.
+
+grammar PubidJcgmUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  dash = "-"
+  colon = ":"
+  any_char = %x01-10FFFF
+
+  # ---- the body-specific tokens ----
+  parent = ("JCGM") as parent
+  ## The bare committee acronym.
+  name = ("JCGM") as name
+  ## The subject tag the body writes after a colon.
+  subject = (1*upper) as subject
+
+  # ---- kinds ----
+  kind_wg = ("WG") as kind
+  designation = (1*digit) as number
+
+  # ---- the unit notation ----
+  ## The committee stands alone; a working group is numbered under it
+  ## and may carry the subject tag the body prints (`:GUM`, `:VIM`).
+  identifier = {
+    (
+      parent dash kind_wg designation [colon subject]
+      / name
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    parent -> parent (string)
+    kind -> kind (string)
+    name -> name (string)
+    number -> number (string)
+    subject -> subject (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a notation the research copied, one per shape;
+  # the rejects are a working group with no number and a dangling
+  # subject separator.
+  test identifier {
+    accept "JCGM"
+    accept "JCGM-WG1"
+    accept "JCGM-WG2"
+    accept "JCGM-WG1:GUM"
+    accept "JCGM-WG2:VIM"
+    reject ""
+    reject "JCGM-WG"
+    reject "JCGM-1"
+    reject "JCGM-WG1:"
+    reject "JCGM-WG1:GUM extra"
+    example "JCGM" { name: "JCGM" }
+    example "JCGM-WG1" {
+      parent: "JCGM"
+      kind: "WG"
+      number: "1"
+    }
+    example "JCGM-WG2" {
+      parent: "JCGM"
+      kind: "WG"
+      number: "2"
+    }
+    example "JCGM-WG1:GUM" {
+      parent: "JCGM"
+      kind: "WG"
+      number: "1"
+      subject: "GUM"
+    }
+    example "JCGM-WG2:VIM" {
+      parent: "JCGM"
+      kind: "WG"
+      number: "2"
+      subject: "VIM"
+    }
+  }
+
+  test notation {
+    accept "JCGM"
+    accept "JCGM-WG1"
+    accept "JCGM-WG2"
+    accept "JCGM-WG1:GUM"
+    accept "JCGM-WG2:VIM"
+    reject ""
+    reject "JCGM-WG"
+    reject "JCGM-WG1:"
+    example "JCGM" { notation: "JCGM" }
+    example "JCGM-WG1" { notation: "JCGM-WG1" }
+    example "JCGM-WG1:GUM" { notation: "JCGM-WG1:GUM" }
+    example "JCGM-WG2:VIM" { notation: "JCGM-WG2:VIM" }
+  }
+}

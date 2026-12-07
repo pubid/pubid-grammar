@@ -1,0 +1,198 @@
+# Pubid WMO unit flavor — the organizational-unit notation of the World
+# Meteorological Organization, as a contract of its own
+# (relaton/relaton#670, second release: the bodies whose unit notation
+# is an abbreviation or a name).
+#
+# Scope: the abbreviations the WMO publishes for its technical
+# commissions, regional associations, standing committees, advisory
+# groups, expert teams and task teams — `INFCOM`, `SERCOM`, `SC-ON`,
+# `SC-INT`, `AG-GCW`, `ET-ODQMS`, `TT-G3W-Data`, `RA I`.
+#
+# Evidence: the wmo-abbreviation scheme of relaton/org-units-data wmo/
+# (44 records, 36 distinct notations, the whole set frozen in the
+# corpus), cross-checked against relaton/org-units-research wmo.md
+# section 3 (subsidiary-body codes are systematic and are the real
+# identifiers; the commissions are `INFCOM` and `SERCOM`; the regional
+# associations are `RA I` to `RA VI`) and the wmo-abbreviation scheme
+# of lib/relaton/org/schemes/identifier_schemes.yaml (form
+# `<KIND>-<ACRONYM>`).
+#
+# Restated, not imported: grammars/wmo.parg is the DOCUMENT identifier
+# grammar; it holds no committee rules, and `use wmo` would expose the
+# document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — WMO writes none
+#   kind      the kind letter or word the notation starts with: SC, AG,
+#             ET, TT, and the regional association RA
+#   number    the designation that follows the kind — the Roman numeral
+#             of a regional association
+#   path      the ordered rest — WMO has none: its depth lives in the
+#             register's parent edges, not in the notation
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `name` is the family word for the acronym that follows the kind
+# (`ON` in `SC-ON`, `ODQMS` in `ET-ODQMS`) and for the designations
+# the body writes without a kind (`INFCOM`, `SERCOM`, `SSC-EPAC`).
+
+grammar PubidWmoUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  lower = %x61-7A
+  space = " "
+  dash = "-"
+  any_char = %x01-10FFFF
+
+  ## One segment of an acronym: the body mixes cases (`Metadata`,
+  ## `AvData`, `SWx`) and puts numbers inside (`G3W`).
+  name_segment = 1*(upper / lower / digit)
+  ## An acronym is one or more segments joined by a single dash.
+  name = (name_segment *(dash name_segment)) as name
+  ## A regional association is numbered with a Roman numeral I to VI.
+  roman = ("VI" / "V" / "IV" / "III" / "II" / "I") as number
+
+  # ---- kinds (longest first: PEG ordered choice) ----
+  kind_sc = ("SC") as kind
+  kind_ag = ("AG") as kind
+  kind_et = ("ET") as kind
+  kind_tt = ("TT") as kind
+  kind_ra = ("RA") as kind
+
+  ## Any of the kind tokens, used only to keep a bare kind from being
+  ## read as a name.
+  kind_token = ("SC" / "AG" / "ET" / "TT" / "RA")
+
+  ## A subsidiary body the body codes systematically: a kind, a dash,
+  ## an acronym (`SC-ON`, `ET-ODQMS`, `TT-G3W-Data`).
+  subsidiary = {
+    ( kind_sc / kind_ag / kind_et / kind_tt ) dash name
+  }
+  ## A regional association: `RA I` to `RA VI`.
+  association = {
+    kind_ra space roman
+  }
+  ## A designation the body writes without a kind. A bare kind is not
+  ## a unit: `SC` and `RA` need their acronym or numeral.
+  bare = {
+    ( !(kind_token (dash / space / !any_char)) name )
+  }
+
+  # ---- the unit notation ----
+  ## The abbreviation is the notation: a kind-coded subsidiary body,
+  ## a numbered regional association, or the commission or other body
+  ## the organisation writes as a single acronym. The grammar never
+  ## splits an acronym the body writes whole (`SSC-EPAC` is one name,
+  ## not an SC).
+  identifier = {
+    (
+      subsidiary
+      / association
+      / bare
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    kind -> kind (string)
+    name -> name (string)
+    number -> number (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a notation of the wmo register, one per shape;
+  # the rejects are a kind with no acronym, a dangling separator, and
+  # regional associations the body does not have.
+  test identifier {
+    accept "AG-G3W"
+    accept "AG-GCW"
+    accept "ET-ABO"
+    accept "ET-MU"
+    accept "ET-Metadata"
+    accept "ET-ODQMS"
+    accept "ET-RFC"
+    accept "ET-SSU"
+    accept "ET-SWx"
+    accept "GAW"
+    accept "INFCOM"
+    accept "RA I"
+    accept "RA II"
+    accept "RA III"
+    accept "RA IV"
+    accept "RA V"
+    accept "RA VI"
+    accept "RB"
+    accept "SC-IMT"
+    accept "SC-INT"
+    accept "SC-MINT"
+    accept "SC-MMO"
+    accept "SC-ON"
+    accept "SC-WIPPS"
+    accept "SERCOM"
+    accept "SSC"
+    accept "SSC-EPAC"
+    accept "TT-AvData"
+    accept "TT-Class"
+    accept "TT-G3W-Data"
+    accept "TT-G3W-Modelling"
+    accept "TT-G3W-Networks"
+    accept "TT-GSRN"
+    accept "TT-WIGOSMD"
+    accept "TT-WISMD"
+    accept "WCRP"
+    accept "WWRP"
+    reject ""
+    reject "SC"
+    reject "SC-"
+    reject "ET--ODQMS"
+    reject "RA VII"
+    reject "RA 1"
+    reject "SC-ON extra"
+    example "INFCOM" { name: "INFCOM" }
+    example "SERCOM" { name: "SERCOM" }
+    example "SC-ON" { kind: "SC" name: "ON" }
+    example "SC-INT" { kind: "SC" name: "INT" }
+    example "AG-GCW" { kind: "AG" name: "GCW" }
+    example "ET-ODQMS" { kind: "ET" name: "ODQMS" }
+    example "TT-G3W-Data" { kind: "TT" name: "G3W-Data" }
+    example "RA I" { kind: "RA" number: "I" }
+    example "RA VI" { kind: "RA" number: "VI" }
+    example "SSC-EPAC" { name: "SSC-EPAC" }
+  }
+
+  test notation {
+    accept "INFCOM"
+    accept "SERCOM"
+    accept "SC-ON"
+    accept "ET-ODQMS"
+    accept "TT-G3W-Data"
+    accept "RA I"
+    accept "SSC-EPAC"
+    reject ""
+    reject "SC"
+    reject "SC-"
+    reject "RA VII"
+    example "INFCOM" { notation: "INFCOM" }
+    example "SC-ON" { notation: "SC-ON" }
+    example "ET-ODQMS" { notation: "ET-ODQMS" }
+    example "TT-G3W-Data" { notation: "TT-G3W-Data" }
+    example "RA I" { notation: "RA I" }
+    example "SSC-EPAC" { notation: "SSC-EPAC" }
+  }
+}

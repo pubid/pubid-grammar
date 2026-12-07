@@ -1,18 +1,32 @@
 # Pubid CEN and CENELEC unit flavor — the organizational-unit notation
 # of CEN and CENELEC, as a contract of its own (relaton/relaton#670,
-# first release: the eight bodies whose unit notations are positional).
+# first release: the eight bodies whose unit notations are positional;
+# second release: the CENELEC references and the ASD-STAN bodies the
+# first release held back).
 #
 # Scope: the register's committee references — `CEN/TC 250`,
 # `CEN/TC 250/WG 1`, `CEN/CLC/JTC 21`, `CEN/CLC/WS SEP2`, `CEN/WS SEP2`,
-# `CEN/SS S08`, and the joint work with ETSI the register carries,
-# `CEN/CLC/ETSI/JWG eAcc`.
+# `CEN/SS S08`, the joint work with ETSI the register carries
+# (`CEN/CLC/ETSI/JWG eAcc`), the CENELEC references (`CLC/TC 1`,
+# `CLC/TC 9X/WG 31`, `CLC/SC 9XB`, `CENELEC/TC 9X/WG 26`), and the
+# aerospace bodies the CEN register hosts (`ASD-STAN`, `ASD-STAN TC`,
+# `ASD/CENTR`, `ASD/ELEC`, `ASD/MAT`, `ASD/MECH`, `ASD/N MAT`,
+# `ASD/PROC`, `ASD/QUAL`).
 #
 # Evidence: relaton/org-units-research cen.md sections 2 and 3 (the
-# kinds table, the identifier scheme and the register rows), and the
+# kinds table, the identifier scheme and the register rows), the
 # cen-reference scheme of lib/relaton/org/schemes/identifier_schemes.yaml
 # (forms `CEN/TC n`, `CEN/TC n/SC m`, `CEN/TC n/WG p`, `CEN/CLC/JTC n`,
-# `CEN/CLC/WS NAME`, `CEN/SS nnn`). `CLC/TC 1` is not in the file, so
-# a bare CLC body is not a token of this grammar.
+# `CEN/CLC/WS NAME`, `CEN/SS nnn`), and the cen and bsi records of
+# relaton/org-units-data. The register establishes the CENELEC
+# notation: the BSI mirror-committee liaisons carry `CLC/SC 9XB`,
+# `CLC/TC 9X/WG 31`, `CENELEC/TC 9X` and `CENELEC/TC 9X/WG 26` under
+# the cen-reference scheme, so the shape is `CLC/TC n`, `CLC/SC nX` and
+# `CLC/TC n/WG p`; `CLC/TC 1` follows that shape but is not itself a
+# register row. The register also establishes that ASD-STAN is a CEN
+# reference (`cen-reference`), not an IEC committee as the issue's
+# bullet places it: the register states what the body publishes, so it
+# is a shape of this grammar.
 #
 # Restated, not imported: grammars/cen_cenelec.parg is the DOCUMENT
 # identifier grammar (EN, HD, ENV and their adoption chain); it holds
@@ -22,9 +36,10 @@
 # The family's shared capture names (identical in every *_units
 # grammar, so a consumer binds them once):
 #   body      the body token the notation carries (CEN, CEN/CLC,
-#             CEN/CLC/ETSI)
-#   kind      the kind letter or word (TC, JTC, JWG, WS, SS)
-#   number    the number that follows the kind
+#             CEN/CLC/ETSI, CLC, CENELEC)
+#   kind      the kind letter or word (TC, SC, JTC, JWG, WS, SS)
+#   number    the number that follows the kind, optionally lettered for
+#             a CENELEC committee (`9X`, `9XB`)
 #   path      the ordered rest, one object level per segment the body
 #             writes: subcommittee (SC m), working_group (WG p)
 #   notation  the whole notation as captured text — the `notation`
@@ -32,9 +47,10 @@
 #             consumer never rebuilds the notation from the parts
 # `name` is the family word for a designation that is a name, not a
 # number: a workshop (`WS SEP2`, `WS DSO`), the ETSI joint working
-# group (`JWG eAcc`) and a CEN/SS body (`SS S08`; cen.md records that
-# the expansion of SS is not established, so the grammar keeps the
-# letters as the kind).
+# group (`JWG eAcc`), a CEN/SS body (`SS S08`; cen.md records that the
+# expansion of SS is not established, so the grammar keeps the letters
+# as the kind), and the aerospace bodies the register names
+# (`ASD-STAN`, `ASD/PROC`).
 
 grammar PubidCenCenelecUnits version "0.1.0" edition 2 {
 
@@ -48,19 +64,27 @@ grammar PubidCenCenelecUnits version "0.1.0" edition 2 {
 
   ## The number that follows the kind.
   designation = (1*digit) as number
+  ## A CENELEC designation may end in letters (`9X`, `9XB`).
+  clc_designation = (1*digit *upper) as number
   ## The same shape inside a path segment, uncaptured.
   path_designation = 1*digit
   name_word = 1*(upper / lower / digit)
   ## A designation the body spells as a name (`SEP2`, `S08`, `eAcc`).
   name = (name_word) as name
+  ## The aerospace bodies the CEN register hosts. The register lists
+  ## them as cen-reference notations; they are not CEN/TCs.
+  asd = ("ASD-STAN TC" / "ASD-STAN" / "ASD/N MAT" / "ASD/CENTR" / "ASD/ELEC" / "ASD/MAT" / "ASD/MECH" / "ASD/PROC" / "ASD/QUAL") as name
 
   # ---- body tokens (longest first: PEG ordered choice) ----
   body_cen = ("CEN") as body
   body_cen_clc = ("CEN/CLC") as body
   body_cen_clc_etsi = ("CEN/CLC/ETSI") as body
+  body_clc = ("CLC") as body
+  body_cenelec = ("CENELEC") as body
 
   # ---- kinds ----
   kind_tc = ("TC") as kind
+  kind_sc = ("SC") as kind
   kind_jtc = ("JTC") as kind
   kind_jwg = ("JWG") as kind
   kind_ws = ("WS") as kind
@@ -82,9 +106,11 @@ grammar PubidCenCenelecUnits version "0.1.0" edition 2 {
 
   # ---- the unit notation ----
   ## The hierarchy is the notation: a TC takes an SC and a WG, a joint
-  ## technical committee takes nothing, and a workshop, the ETSI joint
-  ## working group and a CEN/SS body are named. The joint bodies and
-  ## the joint workshops carry both acronyms.
+  ## technical committee takes nothing, a workshop, the ETSI joint
+  ## working group and a CEN/SS body are named, a CENELEC committee
+  ## carries a CLC or CENELEC body and may end in letters, and the
+  ## aerospace bodies stand as the register's names. The joint bodies
+  ## and the joint workshops carry both acronyms.
   identifier = {
     (
       body_cen slash kind_tc space designation [slash tc_path]
@@ -93,6 +119,11 @@ grammar PubidCenCenelecUnits version "0.1.0" edition 2 {
       / body_cen_clc slash kind_ws space name
       / body_cen slash kind_ws space name
       / body_cen slash kind_ss space name
+      / body_cenelec slash kind_tc space clc_designation [slash tc_path]
+      / body_cenelec slash kind_sc space clc_designation
+      / body_clc slash kind_tc space clc_designation [slash tc_path]
+      / body_clc slash kind_sc space clc_designation
+      / asd
     )
   }
 
@@ -122,7 +153,7 @@ grammar PubidCenCenelecUnits version "0.1.0" edition 2 {
   # Every row is a notation the research file or the scheme copied,
   # with its expected captures; the rejects are a committee with no
   # number or name, a path deeper than the body writes, a kind the body
-  # does not use in a path, and a body token the file does not have.
+  # does not use in a path, and a CENELEC committee with no number.
   test identifier {
     accept "CEN/TC 250"
     accept "CEN/TC 250/WG 1"
@@ -138,12 +169,31 @@ grammar PubidCenCenelecUnits version "0.1.0" edition 2 {
     accept "CEN/SS C20"
     accept "CEN/SS F05"
     accept "CEN/CLC/ETSI/JWG eAcc"
+    accept "CLC/TC 1"
+    accept "CLC/TC 9X"
+    accept "CLC/TC 9X/WG 31"
+    accept "CLC/SC 9XB"
+    accept "CENELEC/TC 9X"
+    accept "CENELEC/TC 9X/WG 26"
+    accept "ASD-STAN"
+    accept "ASD-STAN TC"
+    accept "ASD/CENTR"
+    accept "ASD/ELEC"
+    accept "ASD/MAT"
+    accept "ASD/MECH"
+    accept "ASD/N MAT"
+    accept "ASD/PROC"
+    accept "ASD/QUAL"
     reject "CEN/TC"
     reject "CEN/TC 250/WG"
     reject "CEN/TC 250/WG 1/WG 2"
     reject "CEN/TC 250/SS S08"
     reject "CEN/CLC/JTC 21/SC 1"
-    reject "CLC/TC 1"
+    reject "CLC/TC"
+    reject "CLC/SC"
+    reject "CLC/TC 9X/WG"
+    reject "CLC/TC 9X/WG 31/SC 1"
+    reject "ASD"
     reject "nonsense"
     example "CEN/TC 250" { body: "CEN" kind: "TC" number: "250" }
     example "CEN/TC 250/WG 1" {
@@ -163,6 +213,21 @@ grammar PubidCenCenelecUnits version "0.1.0" edition 2 {
       kind: "JWG"
       name: "eAcc"
     }
+    example "CLC/TC 1" { body: "CLC" kind: "TC" number: "1" }
+    example "CLC/TC 9X/WG 31" {
+      body: "CLC"
+      kind: "TC"
+      number: "9X"
+      path: { working_group: "WG 31" }
+    }
+    example "CLC/SC 9XB" { body: "CLC" kind: "SC" number: "9XB" }
+    example "CENELEC/TC 9X" {
+      body: "CENELEC"
+      kind: "TC"
+      number: "9X"
+    }
+    example "ASD-STAN" { name: "ASD-STAN" }
+    example "ASD/N MAT" { name: "ASD/N MAT" }
   }
 
   test notation {
@@ -173,7 +238,13 @@ grammar PubidCenCenelecUnits version "0.1.0" edition 2 {
     accept "CEN/WS SEP2"
     accept "CEN/SS S08"
     accept "CEN/CLC/ETSI/JWG eAcc"
+    accept "CLC/TC 1"
+    accept "CLC/TC 9X/WG 31"
+    accept "CLC/SC 9XB"
+    accept "ASD-STAN"
     reject "CEN/TC"
+    reject "CLC/TC"
+    reject "ASD"
     reject "CEN/TC 250 extra"
     reject "nonsense"
     example "CEN/TC 250" { notation: "CEN/TC 250" }
@@ -183,5 +254,9 @@ grammar PubidCenCenelecUnits version "0.1.0" edition 2 {
     example "CEN/WS SEP2" { notation: "CEN/WS SEP2" }
     example "CEN/SS S08" { notation: "CEN/SS S08" }
     example "CEN/CLC/ETSI/JWG eAcc" { notation: "CEN/CLC/ETSI/JWG eAcc" }
+    example "CLC/TC 1" { notation: "CLC/TC 1" }
+    example "CLC/TC 9X/WG 31" { notation: "CLC/TC 9X/WG 31" }
+    example "CLC/SC 9XB" { notation: "CLC/SC 9XB" }
+    example "ASD-STAN" { notation: "ASD-STAN" }
   }
 }
