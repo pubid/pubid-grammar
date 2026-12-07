@@ -1,0 +1,300 @@
+# Pubid OGC unit flavor — the organizational-unit notation of the Open
+# Geospatial Consortium, as a contract of its own
+# (relaton/relaton#670, second release: the bodies whose unit notation
+# is an abbreviation or a name).
+#
+# Scope: the canonical slug of a working group's page
+# (`3d-geovolumes-swg-3dgeovol-swg`, `features-api-swg-featapi-swg`)
+# and the abbreviation the register carries beside it (`3DGeoVol SWG`,
+# `OGC API – Maps`, `TJS`).
+#
+# Evidence: the ogc-slug, ogc-wg-abbrev and ogc-rest-id schemes of
+# relaton/org-units-data ogc/ (97 records; 97 slugs, 62 abbreviations,
+# the whole slug and abbreviation sets frozen in the corpus),
+# cross-checked against relaton/org-units-research ogc.md section 3
+# (no identifier scheme for units; a working group is named with its
+# abbreviation in parentheses; the canonical URI is the slug). The
+# register marks `ogc-slug` canonical; the REST record id is the
+# register's internal key, not a unit notation, and is not a shape of
+# this grammar.
+#
+# Restated, not imported: grammars/ogc.parg is the DOCUMENT identifier
+# grammar; it holds no committee rules, and `use ogc` would expose the
+# document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — OGC writes none
+#   kind      the kind letter or word — OGC writes none as a separate
+#             token: `SWG` is part of the name, not a prefix
+#   number    the designation — OGC writes none
+#   path      the ordered rest — OGC has none
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `slug` is the body-specific name for the canonical slug
+# (`features-api-swg-featapi-swg`); `name` is the family word for the
+# abbreviation the register carries (`FeatAPI SWG`). The abbreviation
+# is captured whole: it mixes spaces, dots, hyphens and an en dash, and
+# the body does not consistently mark the `SWG` as a separate part, so
+# the grammar does not invent a split.
+
+grammar PubidOgcUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  lower = %x61-7A
+  space = " "
+  dash = "-"
+  period = "."
+  en_dash = "–"
+  any_char = %x01-10FFFF
+
+  ## A slug segment: lowercase letters and digits, joined by single
+  ## hyphens (`3d-geovolumes-swg-3dgeovol-swg`).
+  slug_segment = 1*(lower / digit) *(dash 1*(lower / digit))
+  slug = (slug_segment) as slug
+
+  ## One word of an abbreviation: the register mixes cases, digits and
+  ## dots (`3DGeoVol`, `3.3`, `GeoDataCube.SWG`).
+  abbreviation_word = 1*(upper / lower / digit / period)
+  ## The separators the register writes between words: a spaced en
+  ## dash (`OGC API – Maps`), a plain hyphen (`OGC API-Common`), and a
+  ## space. The longest first: a bare space before an en dash would
+  ## otherwise stop the repetition.
+  abbreviation_sep = (space en_dash space) / dash / space
+  name = (abbreviation_word *(abbreviation_sep abbreviation_word)) as name
+
+  # ---- the unit notation ----
+  ## A slug is a single lowercase run with hyphens; an abbreviation
+  ## carries capitals, dots or spaces. The lookahead chooses the
+  ## alternative before either consumes the input, because a slug that
+  ## stops at the first capital (`3DP SWG`) would otherwise leave the
+  ## rest unconsumed.
+  identifier = {
+    (
+      &(slug_segment !any_char) slug
+      / name
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    slug -> slug (string)
+    name -> name (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a slug or an abbreviation of the ogc register,
+  # the whole set of each shape; the rejects are a leading, trailing or
+  # doubled separator, an empty notation, and a space in a slug.
+  test identifier {
+    accept "3d-geovolumes-swg-3dgeovol-swg"
+    accept "3d-information-management-domain-working-group"
+    accept "3d-portrayal-swg-3dp-swg"
+    accept "agriculture-domain-working-group-2"
+    accept "agriculture-information-model-swg-aim-swg"
+    accept "analysis-ready-data-swg-ard-swg"
+    accept "big-data-domain-working-group"
+    accept "blockchain-and-distributed-ledger-technologies-domain-working-group"
+    accept "cdb-swg-cdb-swg"
+    accept "citizen-science-domain-working-group"
+    accept "citygml-swg-citygml-swg"
+    accept "climate-resilience-domain-working-group"
+    accept "connected-systems-swg-consys-swg"
+    accept "coverages-domain-working-group"
+    accept "coverages-swg-coveragesswg"
+    accept "crs-swg-crs-swg"
+    accept "crs-well-known-text-swg-crs-wkt-swg"
+    accept "data-quality-domain-working-group"
+    accept "defense-and-intelligence-domain-working-group"
+    accept "discrete-global-grid-systems-domain-working-group"
+    accept "discrete-global-grid-systems-swg-dggs-swg"
+    accept "earth-observation-exploitation-platform-domain-working-group"
+    accept "emergency-and-disaster-management-domain-working-group-2"
+    accept "environmental-data-retrieval-api-swg-edr-api-swg"
+    accept "eo-product-metadata-and-opensearch-swg-eo-pmos-swg"
+    accept "features-and-geometries-json-swg-featgeojson-swg"
+    accept "features-api-swg-featapi-swg"
+    accept "geo-for-metaverse-domain-working-group"
+    accept "geoapi-swg-geoapi-swg"
+    accept "geocoding-api-swg-geocodeapiswg"
+    accept "geodatacube-swg-geodatacube-swg"
+    accept "geodcat-swg-geodcat-swg"
+    accept "geopackage-swg-geopackage-swg"
+    accept "geoparquet-swg-geoparquet-swg"
+    accept "geopose-swg-geopose-swg"
+    accept "geoscience-domain-working-group"
+    accept "geosciml-swg-geosciml-swg"
+    accept "geosemantics-domain-working-group"
+    accept "geosparql-swg-geosparql-swg"
+    accept "geospatial-reporting-indicators-swg-gri-swg"
+    accept "geospatial-user-feedback-swg-gufswg"
+    accept "geosynchronization-1-0-swg-geosync-swg"
+    accept "geotiff-swg-geotiff-swg"
+    accept "geoxacml-swg-geoxacml-swg"
+    accept "geozarr-swg-geozarr-swg"
+    accept "gml-3-3-swg-gml-3-3-swg"
+    accept "gmljp2-swg-gmljp2-swg"
+    accept "groundwater-swg-groundwaterswg"
+    accept "hdf-swg-hdf-swg"
+    accept "health-domain-working-group"
+    accept "hydrologic-features-swg-hydrofeat-swg"
+    accept "hydrology-domain-working-group"
+    accept "indoorgml-swg-indoorgml-swg"
+    accept "interoperable-simulation-and-gaming-domain-working-group"
+    accept "kml-2-3-swg-kml-swg"
+    accept "land-admin-domain-model-swg-ladm-swg"
+    accept "land-administration-domain-working-group"
+    accept "land-and-infrastructure-swg-landinfraswg"
+    accept "marine-domain-working-group-4"
+    accept "metadata-and-catalog-domain-working-group"
+    accept "meteorology-oceanography-domain-working-group"
+    accept "mobile-location-services-domain-working-group"
+    accept "moving-features-swg-movfeat-swg"
+    accept "muddi-swg-muddi-swg"
+    accept "netcdf-swg-netcdfswg"
+    accept "observations-measurements-and-samples-swg-oms-swg"
+    accept "ogc-api-common-swg-ogc-api-common"
+    accept "ogc-api-joins-swg-tjs"
+    accept "ogc-api-maps-swg-ogc-api-maps"
+    accept "ogc-api-processes-swg-oapiproc-swg"
+    accept "ogc-api-records-swg-api-records-swg"
+    accept "ogc-api-styles-swg-styles-api-swg"
+    accept "ogc-api-tiles-swg-oapitileswg"
+    accept "ows-common-security-swg-comsecurityswg"
+    accept "ows-context-swg-owscontextswg"
+    accept "pipelineml-swg-pipeml-swg"
+    accept "planetary-domain-working-group"
+    accept "point-cloud-domain-working-group"
+    accept "points-of-interest-swg-poi-swg"
+    accept "portrayal-domain-working-group"
+    accept "pubsub-swg-pubsub-swg"
+    accept "routing-swg-routing-swg"
+    accept "security-domain-working-group"
+    accept "sensorthings-swg-sensorthings"
+    accept "simple-features-swg-sf-swg"
+    accept "statistical-domain-working-group"
+    accept "styles-and-symbology-encoding-swg-styles-se-swg"
+    accept "temporal-domain-working-group"
+    accept "temporal-wkt-for-calendars-swg-temporalwkt"
+    accept "the-artificial-intelligence-in-geoinformatics-domain-working-group"
+    accept "the-autonomy-sensors-things-robots-and-observations-domain-working-group"
+    accept "timeseriesml-swg-timeseriesml"
+    accept "training-data-markup-language-for-ai-swg-trainingdml-swg"
+    accept "uninhabited-systems-domain-working-group"
+    accept "university-domain-working-group"
+    accept "urban-digital-twins-domain-working-group"
+    accept "workflow-domain-working-group"
+    accept "3DGeoVol SWG"
+    accept "3DP SWG"
+    accept "AIM.SWG"
+    accept "API Records SWG"
+    accept "ARD SWG"
+    accept "CDB SWG"
+    accept "CONSYS SWG"
+    accept "CRS SWG"
+    accept "CRS WKT SWG"
+    accept "CityGML SWG"
+    accept "ComSecuritySWG"
+    accept "CoveragesSWG"
+    accept "DGGS SWG"
+    accept "EDR-API SWG"
+    accept "EO PMOS SWG"
+    accept "FeatAPI SWG"
+    accept "FeatGeoJSON SWG"
+    accept "GML 3.3 SWG"
+    accept "GMLJP2-SWG"
+    accept "GRI SWG"
+    accept "GUFswg"
+    accept "GeoAPI SWG"
+    accept "GeoDCAT.SWG"
+    accept "GeoDataCube.SWG"
+    accept "GeoPackage SWG"
+    accept "GeoParquet SWG"
+    accept "GeoPose SWG"
+    accept "GeoSPARQL SWG"
+    accept "GeoSciML SWG"
+    accept "GeoTIFF SWG"
+    accept "GeoXACML SWG"
+    accept "GeoZarr SWG"
+    accept "GeocodeAPISWG"
+    accept "Geosync SWG"
+    accept "GroundwaterSWG"
+    accept "HDF SWG"
+    accept "HydroFeat SWG"
+    accept "IndoorGML SWG"
+    accept "KML SWG"
+    accept "LADM SWG"
+    accept "LandInfraSWG"
+    accept "MUDDI SWG"
+    accept "MovFeat SWG"
+    accept "NetCDFSWG"
+    accept "OAPIProc SWG"
+    accept "OAPITileSWG"
+    accept "OGC API – Maps"
+    accept "OGC API-Common"
+    accept "OMS SWG"
+    accept "OWScontextSWG"
+    accept "PipeML SWG"
+    accept "PoI SWG"
+    accept "PubSub SWG"
+    accept "Routing SWG"
+    accept "SF SWG"
+    accept "SensorThings"
+    accept "Styles API SWG"
+    accept "Styles SE SWG"
+    accept "TJS"
+    accept "TemporalWKT"
+    accept "TimeSeriesML"
+    accept "TrainingDML SWG"
+    reject ""
+    reject " features-api-swg-featapi-swg"
+    reject "features-api-swg-featapi-swg "
+    reject "features-api-swg--featapi-swg"
+    reject "3DGeoVol SWG-"
+    reject "OGC API –"
+    reject "OGC API  Common"
+    example "3d-geovolumes-swg-3dgeovol-swg" {
+      slug: "3d-geovolumes-swg-3dgeovol-swg"
+    }
+    example "features-api-swg-featapi-swg" {
+      slug: "features-api-swg-featapi-swg"
+    }
+    example "3DGeoVol SWG" { name: "3DGeoVol SWG" }
+    example "OGC API – Maps" { name: "OGC API – Maps" }
+    example "OGC API-Common" { name: "OGC API-Common" }
+    example "GeoDataCube.SWG" { name: "GeoDataCube.SWG" }
+    example "TJS" { name: "TJS" }
+  }
+
+  test notation {
+    accept "features-api-swg-featapi-swg"
+    accept "3DGeoVol SWG"
+    accept "OGC API – Maps"
+    accept "TJS"
+    reject ""
+    reject "features-api-swg--featapi-swg"
+    reject "OGC API –"
+    example "features-api-swg-featapi-swg" {
+      notation: "features-api-swg-featapi-swg"
+    }
+    example "3DGeoVol SWG" { notation: "3DGeoVol SWG" }
+    example "OGC API – Maps" { notation: "OGC API – Maps" }
+    example "TJS" { notation: "TJS" }
+  }
+}

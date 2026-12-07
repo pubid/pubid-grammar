@@ -1,0 +1,171 @@
+# Pubid IHO unit flavor — the organizational-unit notation of the
+# International Hydrographic Organization, as a contract of its own
+# (relaton/relaton#670, second release: the bodies whose unit notation
+# is an abbreviation or a name).
+#
+# Scope: the abbreviations the IHO publishes for its committees,
+# commissions, working groups and project teams — `HSSC`, `IRCC`,
+# `S-100WG`, `NCWG`, `ARHC`, `EAtHC`, `S-124PT`, `WWNWS-SC`.
+#
+# Evidence: the iho-abbreviation scheme of
+# relaton/org-units-data iho/ (51 records, 54 distinct notations, the
+# whole set frozen in the corpus), cross-checked against
+# relaton/org-units-research iho.md section 3 (units are identified by
+# abbreviation only; there is no numeric register) and the
+# iho-abbreviation scheme of lib/relaton/org/schemes/identifier_schemes.yaml.
+#
+# Restated, not imported: grammars/iho.parg is the DOCUMENT identifier
+# grammar (S-100, S-52, S-63 and their product specifications); it
+# holds no committee rules, and `use iho` would expose the document
+# entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — IHO writes none
+#   kind      the kind letter or word — IHO writes none: the
+#             abbreviation is the whole notation
+#   number    the designation — IHO writes none outside the
+#             abbreviation (`S-100WG` is one token, not a number)
+#   path      the ordered rest — IHO has none: its depth lives in the
+#             register's parent edges, not in the notation
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `name` is the family word for the designation that is an
+# abbreviation: the token the body publishes, captured whole.
+
+grammar PubidIhoUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  lower = %x61-7A
+  dash = "-"
+  any_char = %x01-10FFFF
+
+  ## One segment of an abbreviation: the body mixes cases (`EAtHC`) and
+  ## puts a number inside a segment (`S-100WG`).
+  abbreviation_segment = 1*(upper / lower / digit)
+  ## An abbreviation is one or more segments joined by a single dash
+  ## (`S-100WG`, `JWG-MGI`, `WWNWS-SC`).
+  name = (abbreviation_segment *(dash abbreviation_segment)) as name
+
+  # ---- the unit notation ----
+  ## The abbreviation is the notation: the body publishes no kind
+  ## letter, no number and no path, so the grammar validates the token
+  ## and captures it whole. It does not split `S-100WG` into a project
+  ## and a working group: the body writes one token.
+  identifier = {
+    ( name )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    name -> name (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a notation of the iho register, one per shape;
+  # the rejects are a separator the body does not use, a dangling
+  # segment and an empty notation.
+  test identifier {
+    accept "ABLOS"
+    accept "AICCWG"
+    accept "ARHC"
+    accept "ARMSDIWG"
+    accept "BASWG"
+    accept "BHSC"
+    accept "BSHC"
+    accept "CBSC"
+    accept "CDSC"
+    accept "CSBWG"
+    accept "DCDB"
+    accept "DQWG"
+    accept "EAHC"
+    accept "EAHS"
+    accept "EAtHC"
+    accept "ENCWG"
+    accept "GEBCO"
+    accept "GGC"
+    accept "HCA"
+    accept "HDCG"
+    accept "HSPT"
+    accept "HSSC"
+    accept "HSWG"
+    accept "IBSC"
+    accept "ICCWG"
+    accept "IENWG"
+    accept "IHB"
+    accept "IHREB"
+    accept "IRCC"
+    accept "JWG-MGI"
+    accept "MACHC"
+    accept "MBSHC"
+    accept "NCWG"
+    accept "NHC"
+    accept "NIOHC"
+    accept "NIPWG"
+    accept "NSHC"
+    accept "OTWG"
+    accept "RSAHC"
+    accept "S-100WG"
+    accept "S-124PT"
+    accept "SAIHC"
+    accept "SCOPE"
+    accept "SCRUM"
+    accept "SCUFN"
+    accept "SEPRHC"
+    accept "SWAtHC"
+    accept "SWPHC"
+    accept "TSCOM"
+    accept "TWCWG"
+    accept "USCHC"
+    accept "WENDWG"
+    accept "WWNWS"
+    accept "WWNWS-SC"
+    reject ""
+    reject "HSSC/"
+    reject "-HSSC"
+    reject "HSSC-"
+    reject "HSSC--IRCC"
+    reject "H SS C"
+    example "HSSC" { name: "HSSC" }
+    example "IRCC" { name: "IRCC" }
+    example "S-100WG" { name: "S-100WG" }
+    example "NCWG" { name: "NCWG" }
+    example "EAtHC" { name: "EAtHC" }
+    example "S-124PT" { name: "S-124PT" }
+    example "JWG-MGI" { name: "JWG-MGI" }
+    example "WWNWS-SC" { name: "WWNWS-SC" }
+  }
+
+  test notation {
+    accept "HSSC"
+    accept "IRCC"
+    accept "S-100WG"
+    accept "EAtHC"
+    accept "WWNWS-SC"
+    reject ""
+    reject "HSSC/"
+    reject "HSSC-"
+    reject "HSSC--IRCC"
+    example "HSSC" { notation: "HSSC" }
+    example "IRCC" { notation: "IRCC" }
+    example "S-100WG" { notation: "S-100WG" }
+    example "EAtHC" { notation: "EAtHC" }
+    example "WWNWS-SC" { notation: "WWNWS-SC" }
+  }
+}

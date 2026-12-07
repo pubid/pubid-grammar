@@ -1,0 +1,204 @@
+# Pubid CIE unit flavor — the organizational-unit notation of the
+# International Commission on Illumination, as a contract of its own
+# (relaton/relaton#670, second release: the bodies whose unit notation
+# is an abbreviation or a name).
+#
+# Scope: the division, technical-committee, joint-technical-committee
+# and reportership notations CIE publishes — `1`, `1-104`,
+# `JTC 08 (D1/D2/D3/D4/D6/D8)`, `JTC22`, `DR 1-60`, `TMB` — and the
+# older `TC 6-26` form the research copies.
+#
+# Evidence: the cie-tc, cie-jtc, cie-dr and cie-division schemes of
+# relaton/org-units-data cie/ (32 records, 29 distinct notations, the
+# whole set frozen in the corpus), cross-checked against
+# relaton/org-units-research cie.md section 3 (a TC is
+# `<division>-<number>`; a JTC is `JTC <number>` with its parent
+# divisions in parentheses; a reportership is `DR <division>-<number>`;
+# older publications write `TC <division>-<number>`) and the cie
+# schemes of lib/relaton/org/schemes/identifier_schemes.yaml. The
+# register's JTC notation is bare (`JTC 08`); the research and the
+# scheme also write the parenthetical, so both are accepted.
+#
+# Restated, not imported: grammars/cie.parg is the DOCUMENT identifier
+# grammar; it holds no committee rules, and `use cie` would expose the
+# document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — CIE writes none
+#   kind      the kind letter or word (TC, JTC, DR)
+#   number    the designation that follows the kind — a technical
+#             committee's own number, a JTC's number, a reportership's
+#             number
+#   path      the ordered rest: parent, the parent divisions a JTC
+#             names in parentheses (`D1/D2/D3/D4/D6/D8`)
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `division` is the body-specific name for the leading division number
+# of a TC or a reportership (`1` in `1-104`, `DR 1-60`), and for a
+# division identified on its own (`1`). `name` is the family word for
+# the board the body writes as an acronym (`TMB`).
+
+grammar PubidCieUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  space = " "
+  slash = "/"
+  dash = "-"
+  any_char = %x01-10FFFF
+
+  ## The division number that opens a TC or a reportership.
+  division_number = (1*digit) as division
+  ## The designation that follows the kind.
+  designation = (1*digit) as number
+  ## A parent division in a JTC's parenthetical: `D1`.
+  parent_division = ("D" 1*digit)
+  ## The parent divisions a JTC names, in the body's slash-separated
+  ## order.
+  parents = (parent_division *(slash parent_division)) as parent
+  jtc_path = {
+    ( parents ) as path
+  }
+  parenthetical = space "(" jtc_path ")"
+
+  # ---- kinds ----
+  kind_tc = ("TC") as kind
+  kind_jtc = ("JTC") as kind
+  kind_dr = ("DR") as kind
+
+  ## The Technical Management Board is written as an acronym.
+  board = ("TMB") as name
+
+  # ---- the unit notation ----
+  ## The hierarchy is the notation: a TC is its division and its own
+  ## number, a reportership prefixes `DR`, a JTC may carry its parent
+  ## divisions in parentheses, and a division stands alone.
+  identifier = {
+    (
+      kind_dr space division_number dash designation
+      / kind_tc space division_number dash designation
+      / kind_jtc [space] designation [parenthetical]
+      / division_number dash designation
+      / division_number
+      / board
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    kind -> kind (string)
+    name -> name (string)
+    division -> division (string)
+    number -> number (string)
+    path -> path (any)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a notation of the cie register, one per shape,
+  # with the parenthesised JTC and the `TC`-prefixed forms the research
+  # and the scheme also record; the rejects are a kind with no
+  # designation, a dangling dash, and a JTC parenthetical the body
+  # does not write.
+  test identifier {
+    accept "1"
+    accept "2"
+    accept "3"
+    accept "4"
+    accept "6"
+    accept "8"
+    accept "1-95"
+    accept "1-96"
+    accept "1-99"
+    accept "1-100"
+    accept "1-101"
+    accept "1-102"
+    accept "1-103"
+    accept "1-104"
+    accept "TC 1-36"
+    accept "TC 6-26"
+    accept "TC 6-30"
+    accept "TC 6-38"
+    accept "JTC 08"
+    accept "JTC 12"
+    accept "JTC 16"
+    accept "JTC22"
+    accept "JTC 08 (D1/D2/D3/D4/D6/D8)"
+    accept "JTC22 (D8/D1)"
+    accept "JTC 12 (D2/D1/D8)"
+    accept "JTC 16 (D1/D8)"
+    accept "DR 1-60"
+    accept "DR 1-64"
+    accept "DR 1-69"
+    accept "DR 1-70"
+    accept "DR 1-72"
+    accept "DR 1-73"
+    accept "DR 1-74"
+    accept "DR 1-75"
+    accept "DR 1-76"
+    accept "DR 1-77"
+    accept "TMB"
+    reject ""
+    reject "JTC"
+    reject "DR 1-"
+    reject "1-"
+    reject "TC"
+    reject "JTC 08 (D1/)"
+    reject "1-104-2"
+    reject "TMB extra"
+    example "1" { division: "1" }
+    example "8" { division: "8" }
+    example "1-104" { division: "1" number: "104" }
+    example "TC 1-36" { kind: "TC" division: "1" number: "36" }
+    example "JTC 08" { kind: "JTC" number: "08" }
+    example "JTC22" { kind: "JTC" number: "22" }
+    example "JTC 08 (D1/D2/D3/D4/D6/D8)" {
+      kind: "JTC"
+      number: "08"
+      path: { parent: "D1/D2/D3/D4/D6/D8" }
+    }
+    example "JTC22 (D8/D1)" {
+      kind: "JTC"
+      number: "22"
+      path: { parent: "D8/D1" }
+    }
+    example "DR 1-60" { kind: "DR" division: "1" number: "60" }
+    example "TMB" { name: "TMB" }
+  }
+
+  test notation {
+    accept "1"
+    accept "1-104"
+    accept "TC 6-26"
+    accept "JTC 08"
+    accept "JTC 08 (D1/D2/D3/D4/D6/D8)"
+    accept "DR 1-60"
+    accept "TMB"
+    reject ""
+    reject "JTC"
+    reject "DR 1-"
+    reject "1-"
+    example "1" { notation: "1" }
+    example "1-104" { notation: "1-104" }
+    example "TC 6-26" { notation: "TC 6-26" }
+    example "JTC 08 (D1/D2/D3/D4/D6/D8)" {
+      notation: "JTC 08 (D1/D2/D3/D4/D6/D8)"
+    }
+    example "DR 1-60" { notation: "DR 1-60" }
+    example "TMB" { notation: "TMB" }
+  }
+}

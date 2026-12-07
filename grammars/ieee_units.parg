@@ -1,0 +1,147 @@
+# Pubid IEEE unit flavor — the organizational-unit notation of the
+# IEEE, as a contract of its own (relaton/relaton#670, second release:
+# the bodies whose unit notation is an abbreviation or a name).
+#
+# Scope: the society and committee acronyms and the 802 working-group
+# numbers the IEEE publishes — `C/LM`, `C/S2ESC`, `PE/TR`, `PE/SWG`,
+# `EMB/11073`, `IAS/IPCSD`, `IM/ST`, `AES/GA`, `802.11`, `802.3`,
+# `P802.11bn`.
+#
+# Evidence: relaton/org-units-research ieee.md section 3 (no numeric
+# unit identifiers; committee acronyms are built as
+# `<society>/<committee>`; working groups are named by project number)
+# and the ieee-acronym and ieee-project schemes of
+# lib/relaton/org/schemes/identifier_schemes.yaml. The register of
+# relaton/org-units-data has no ieee directory — IEEE is one of the
+# bodies the register does not yet snapshot — so the corpus is the
+# research file's copied notations and the scheme's forms, not a
+# register export.
+#
+# Restated, not imported: grammars/ieee.parg is the DOCUMENT identifier
+# grammar; it holds no committee rules, and `use ieee` would expose the
+# document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — IEEE writes none
+#   kind      the kind letter or word — IEEE writes none as a separate
+#             token
+#   number    the designation — IEEE writes none outside the project
+#             number (captured as `project`)
+#   path      the ordered rest — IEEE has none
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `society` is the body-specific name for the first part of a
+# committee acronym (`C` in `C/LM`, `PE` in `PE/TR`); `name` is the
+# family word for the committee part; `project` is the body-specific
+# name for an 802 working-group project designation (`802.11`,
+# `P802.11bn`).
+
+grammar PubidIeeeUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  lower = %x61-7A
+  slash = "/"
+  period = "."
+  any_char = %x01-10FFFF
+
+  ## The society part of a committee acronym (`C`, `PE`, `EMB`).
+  society = (1*upper) as society
+  ## The committee part (`LM`, `S2ESC`, `11073`).
+  name = (1*(upper / lower / digit)) as name
+
+  ## An 802 working-group project: the number, its dotted parts, and
+  ## for a project under development the `P` prefix and the lettered
+  ## amendment index (`802.11`, `P802.11bn`). The dotted part is
+  ## required: `802` alone is the committee, not a working group.
+  dotted_number = 1*digit 1*("." 1*digit)
+  project = (("P" dotted_number *lower) / dotted_number) as project
+
+  # ---- the unit notation ----
+  ## The slash form is a committee; the dotted form is an 802 working
+  ## group. The committee rule is first: its society is uppercase, which
+  ## the project rule never starts with.
+  identifier = {
+    (
+      society slash name
+      / project
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    society -> society (string)
+    name -> name (string)
+    project -> project (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a notation the research copied or the scheme
+  # forms, one per shape; the rejects are a committee with no part, a
+  # lowercase society, a path deeper than the body writes, and a
+  # project with no number.
+  test identifier {
+    accept "C/LM"
+    accept "C/S2ESC"
+    accept "C/SAB"
+    accept "PE/TR"
+    accept "PE/SWG"
+    accept "PE/SPDHV"
+    accept "COM/SDB"
+    accept "EMB/11073"
+    accept "IAS/IPCSD"
+    accept "IM/ST"
+    accept "AES/GA"
+    accept "802.11"
+    accept "802.3"
+    accept "802.15"
+    accept "802.18"
+    accept "802.24"
+    accept "P802.11bn"
+    reject ""
+    reject "C/"
+    reject "/LM"
+    reject "c/LM"
+    reject "C/LM/extra"
+    reject "802"
+    reject "P802."
+    example "C/LM" { society: "C" name: "LM" }
+    example "C/S2ESC" { society: "C" name: "S2ESC" }
+    example "PE/TR" { society: "PE" name: "TR" }
+    example "EMB/11073" { society: "EMB" name: "11073" }
+    example "802.11" { project: "802.11" }
+    example "P802.11bn" { project: "P802.11bn" }
+  }
+
+  test notation {
+    accept "C/LM"
+    accept "PE/TR"
+    accept "EMB/11073"
+    accept "802.11"
+    accept "P802.11bn"
+    reject ""
+    reject "C/"
+    reject "c/LM"
+    reject "802"
+    example "C/LM" { notation: "C/LM" }
+    example "PE/TR" { notation: "PE/TR" }
+    example "802.11" { notation: "802.11" }
+    example "P802.11bn" { notation: "P802.11bn" }
+  }
+}

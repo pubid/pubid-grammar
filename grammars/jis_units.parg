@@ -1,0 +1,115 @@
+# Pubid JISC unit flavor — the organizational-unit notation of the
+# Japanese Industrial Standards Committee, as a contract of its own
+# (relaton/relaton#670, second release: the bodies whose unit notation
+# is an abbreviation or a name).
+#
+# Scope: the Japanese names JISC uses for the council, its divisions
+# and its expert committees — 日本産業標準調査会, 標準第一部会,
+# 化学・環境技術専門委員会.
+#
+# Evidence: the jis-unit-name scheme of relaton/org-units-data jisc/
+# (8 records, keyed by their Japanese names, the whole set frozen in
+# the corpus), cross-checked against relaton/org-units-research jis.md
+# section 3 (no identifier scheme is published; units are named, not
+# numbered; the only numerals are meeting ordinals).
+#
+# Decision the issue asks for: the JIS grammar takes the Japanese names
+# as its notation. JISC publishes no identifier scheme and no Latin
+# key, so the register's key is the name the body writes. The grammar
+# validates a Japanese-name token (kanji, hiragana, katakana and the
+# CJK punctuation the names use, `・`) and captures it whole; it does
+# not transliterate it, and it does not split 部会 or 専門委員会 out of
+# the name — the body's own term for the kind is inside the notation,
+# not a positional part.
+#
+# Restated, not imported: grammars/jis.parg is the DOCUMENT identifier
+# grammar (JIS X 0208 and the like); it holds no committee rules, and
+# `use jis` would expose the document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — JISC writes none
+#   kind      the kind letter or word — JISC writes none as a separate
+#             token: the kind word is inside the name
+#   number    the designation — JISC writes none
+#   path      the ordered rest — JISC has none
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `name` is the family word for the designation, which is the Japanese
+# name itself.
+
+grammar PubidJisUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  ## The character ranges the names use: CJK punctuation (`・`, U+30FB),
+  ## hiragana, katakana, and the unified ideographs.
+  jis_char = %x3000-303F / %x3040-309F / %x30A0-30FF / %x4E00-9FFF
+  any_char = %x01-10FFFF
+
+  ## A designation the body spells as a Japanese name.
+  name = (1*jis_char) as name
+
+  # ---- the unit notation ----
+  ## The name is the notation: JISC publishes no identifier scheme, so
+  ## the grammar validates the Japanese-name token and captures it
+  ## whole.
+  identifier = {
+    ( name )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    name -> name (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a notation of the jisc register, the whole set;
+  # the rejects are a Latin acronym the body does not publish as a
+  # designation, an ASCII space inside a name, and an empty notation.
+  test identifier {
+    accept "化学・環境技術専門委員会"
+    accept "医療機器技術専門委員会"
+    accept "土木技術専門委員会"
+    accept "基本政策部会"
+    accept "日本産業標準調査会"
+    accept "標準第一部会"
+    accept "適合性評価・管理システム・サービス規格専門委員会"
+    accept "金属・無機材料技術専門委員会"
+    reject ""
+    reject "JISC"
+    reject "化学 環境技術専門委員会"
+    reject "ＪＩＳＣ"
+    example "日本産業標準調査会" { name: "日本産業標準調査会" }
+    example "標準第一部会" { name: "標準第一部会" }
+    example "化学・環境技術専門委員会" { name: "化学・環境技術専門委員会" }
+    example "適合性評価・管理システム・サービス規格専門委員会" {
+      name: "適合性評価・管理システム・サービス規格専門委員会"
+    }
+  }
+
+  test notation {
+    accept "日本産業標準調査会"
+    accept "標準第一部会"
+    accept "化学・環境技術専門委員会"
+    reject ""
+    reject "JISC"
+    reject "化学 環境技術専門委員会"
+    example "日本産業標準調査会" { notation: "日本産業標準調査会" }
+    example "標準第一部会" { notation: "標準第一部会" }
+    example "化学・環境技術専門委員会" { notation: "化学・環境技術専門委員会" }
+  }
+}

@@ -1,0 +1,172 @@
+# Pubid IALA unit flavor — the organizational-unit notation of the
+# International Association of Marine Aids to Navigation and
+# Lighthouse Authorities, as a contract of its own (relaton/relaton#670,
+# second release: the bodies whose unit notation is an abbreviation or
+# a name).
+#
+# Scope: the committee abbreviations and the numbered working groups
+# the IALA publishes — `ARM`, `DTEC`, `ENG`, `VTS`, `e-NAV`,
+# `MASS-TF`, `PAP`, `ARM/WG1`, `ENG/WG4`, and the bare `WG1` the
+# working-group register numbers.
+#
+# Evidence: the iala-committee, iala-working-group and
+# iala-abbreviation schemes of relaton/org-units-data iala/ (16
+# records, every distinct notation frozen in the corpus), cross-checked
+# against relaton/org-units-research iala.md section 3 (committees are
+# identified by an uppercase abbreviation; working groups by number
+# within the committee; depth is two) and the iala schemes of
+# lib/relaton/org/schemes/identifier_schemes.yaml. The register writes
+# the working group composed (`ARM/WG1`); the research and the scheme
+# name the bare `WG1`, so both spellings are accepted.
+#
+# Restated, not imported: grammars/iala.parg is the DOCUMENT identifier
+# grammar; it holds no committee rules, and `use iala` would expose the
+# document entry points in this artifact.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — IALA writes none
+#   kind      the kind letter or word — only the bare working group
+#             carries one (`WG`)
+#   number    the designation that follows the kind — the bare working
+#             group's number
+#   path      the ordered rest: working_group (`WG1` under `ARM/`)
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `name` is the family word for the designation that is an
+# abbreviation or a name: the committee token (`ARM`, `e-NAV`,
+# `MASS-TF`) and the two named bodies (`Council`, `PAP`).
+
+grammar PubidIalaUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  upper = %x41-5A
+  lower = %x61-7A
+  space = " "
+  slash = "/"
+  dash = "-"
+  any_char = %x01-10FFFF
+
+  ## One segment of an abbreviation: the body mixes cases (`e-NAV`).
+  name_segment = 1*(upper / lower / digit)
+  ## The committee token: one or more segments joined by a single dash.
+  ## The lookahead keeps `WG`, `WG1` and `WG/…` from being read as a
+  ## committee name: they are working groups, and the rules below
+  ## capture their parts.
+  name = (!("WG" (1*digit / slash / !any_char)) name_segment *(dash name_segment)) as name
+
+  # ---- kinds ----
+  kind_wg = ("WG") as kind
+  wg_number = (1*digit) as number
+
+  # ---- path levels (captured as written) ----
+  working_group = (("WG" 1*digit)) as working_group
+  wg_path = {
+    ( working_group ) as path
+  }
+
+  # ---- the unit notation ----
+  ## The committee is the whole notation; a working group is numbered
+  ## under its committee with a slash. The bare `WG1` names the group
+  ## the scheme records without its committee.
+  identifier = {
+    (
+      kind_wg wg_number
+      / name [slash wg_path]
+    )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    kind -> kind (string)
+    name -> name (string)
+    number -> number (string)
+    path -> path (any)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # Every accept row is a notation of the iala register, one per shape,
+  # with the bare `WG1` the research and the scheme name; the rejects
+  # are a working group with no number, a path deeper than the body
+  # writes, and a bare `WG` with no designation.
+  test identifier {
+    accept "ARM"
+    accept "DTEC"
+    accept "ENAV"
+    accept "ENG"
+    accept "VTS"
+    accept "e-NAV"
+    accept "MASS-TF"
+    accept "PAP"
+    accept "Council"
+    accept "ARM/WG1"
+    accept "ARM/WG2"
+    accept "ARM/WG3"
+    accept "ENG/WG1"
+    accept "ENG/WG2"
+    accept "ENG/WG3"
+    accept "ENG/WG4"
+    accept "WG1"
+    accept "WG4"
+    reject ""
+    reject "ARM/"
+    reject "ARM/WG"
+    reject "ARM/WGX"
+    reject "ARM/WG1/2"
+    reject "WG"
+    reject "ARM WG1"
+    example "ARM" { name: "ARM" }
+    example "DTEC" { name: "DTEC" }
+    example "ENG" { name: "ENG" }
+    example "VTS" { name: "VTS" }
+    example "e-NAV" { name: "e-NAV" }
+    example "MASS-TF" { name: "MASS-TF" }
+    example "Council" { name: "Council" }
+    example "ARM/WG1" {
+      name: "ARM"
+      path: { working_group: "WG1" }
+    }
+    example "ENG/WG4" {
+      name: "ENG"
+      path: { working_group: "WG4" }
+    }
+    example "WG1" { kind: "WG" number: "1" }
+  }
+
+  test notation {
+    accept "ARM"
+    accept "DTEC"
+    accept "ENG"
+    accept "VTS"
+    accept "e-NAV"
+    accept "MASS-TF"
+    accept "ARM/WG1"
+    accept "ENG/WG4"
+    accept "WG1"
+    reject ""
+    reject "ARM/"
+    reject "ARM/WG"
+    reject "WG"
+    example "ARM" { notation: "ARM" }
+    example "DTEC" { notation: "DTEC" }
+    example "e-NAV" { notation: "e-NAV" }
+    example "MASS-TF" { notation: "MASS-TF" }
+    example "ARM/WG1" { notation: "ARM/WG1" }
+    example "WG1" { notation: "WG1" }
+  }
+}

@@ -1,20 +1,31 @@
 # Pubid ITU unit flavor — the organizational-unit notation of ITU-T and
 # ITU-R, as a contract of its own (relaton/relaton#670, first release:
-# the eight bodies whose unit notations are positional).
+# the eight bodies whose unit notations are positional; second release:
+# the ITU bodies the first release held back, and the register shapes
+# it adds).
 #
 # Scope: the study-group, working-party, question, task-group and
 # focus-group references the ITU pages write — ITU-T `SG15`, `SG 15`,
 # `ITU-T SG15`, `WP1/15`, `WP2/TSAG`, `Q2/15`, `TSAG`, `FG-AIEnergy`;
 # ITU-R `SG 5`, `Study Group 5 (SG 5)`, `WP 5D`, `Working Party 5D`,
-# `TG 1/5`, `Task Group 1/5 (TG 1/5)`, `JTG 1-6-8-9`,
+# `WP 4-9S`, `TG 1/5`, `Task Group 1/5 (TG 1/5)`, `JTG 1-6-8-9`,
 # `Joint Task Group 1-6-8-9`; the acronym bodies `RAG`, `RRB`, `CCV`,
-# `CPM`, `CVC`.
+# `CPM`, `CVC`; and the second release's `JCA`, `IRG`, `SCV`, `WTSA`,
+# `RA`, `WRC`, `TSB`, `BR`, `BDT`, with `SC` and `SSG` the register
+# carries.
 #
 # Evidence: relaton/org-units-research itu.md sections 2 and 3 (the
-# kinds table and the reference notations copied from the pages), and
-# the itu-t-sg, itu-t-wp, itu-t-q, itu-r-sg, itu-r-wp, itu-r-tg,
+# kinds table and the reference notations copied from the pages), the
+# itu-t-sg, itu-t-wp, itu-t-q, itu-r-sg, itu-r-wp, itu-r-tg,
 # itu-r-jtg and itu-fg schemes of
-# lib/relaton/org/schemes/identifier_schemes.yaml.
+# lib/relaton/org/schemes/identifier_schemes.yaml, and the ITU
+# registers of relaton/org-units-data (itu-t/ 230 records, itu-r/ 54):
+# the register's whole value set was parsed through this grammar, and
+# the shapes it adds are `SSG`, `SC` and the hyphenated working-party
+# designation `WP 4-9S`. The JCA, IRG, the conferences and the bureaux
+# are the research file's kinds table (itu.md section 2); the register
+# carries none of them, so they are research-grounded, while `SCV` is
+# both named by the research and carried by the register.
 #
 # Restated, not imported: grammars/itu.parg carries a study group as
 # the tail of a Recommendation identifier (`question_tail`), with no
@@ -91,8 +102,18 @@ grammar PubidItuUnits version "0.1.0" edition 2 {
   abbreviation = (("SG" / "WP" / "TG" / "JTG") [space] abbrev_designation) as abbreviation
   parenthetical = { space "(" abbreviation ")" }
 
+  ## A working-party designation may join two study groups with a dash
+  ## (`WP 4-9S`); a plain one is a number, optionally lettered
+  ## (`WP 5D`).
+  wp_designation = (1*digit *upper *(dash 1*digit *upper)) as number
+
   ## The acronym bodies the ITU pages name without a kind or a number.
-  acronym = ("TSAG" / "RAG" / "RRB" / "CCV" / "CPM" / "CVC") as name
+  ## The second release adds the joint coordination activity, the
+  ## intersector rapporteur group, the vocabulary committee, the
+  ## conferences and the bureaux the issue held back, and the special
+  ## committee and study group the register carries. Longest first:
+  ## `SCV` before `SC`, `RAG` before `RA`.
+  acronym = ("TSAG" / "RAG" / "RRB" / "CCV" / "CPM" / "CVC" / "SCV" / "WTSA" / "WRC" / "TSB" / "BDT" / "JCA" / "IRG" / "SSG" / "RA" / "BR" / "SC") as name
 
   ## A study group: `SG15` (ITU-T) and `SG 15` (ITU-R) are both written.
   study_group = { kind_sg [space] designation }
@@ -112,7 +133,7 @@ grammar PubidItuUnits version "0.1.0" edition 2 {
       / study_group
       / spelled_study_group
       / kind_wp designation parent_tail
-      / kind_wp space designation
+      / kind_wp space wp_designation
       / kind_working_party space designation
       / kind_q designation parent_tail
       / kind_tg space designation parent_tail
@@ -173,6 +194,7 @@ grammar PubidItuUnits version "0.1.0" edition 2 {
     accept "WP 1A"
     accept "WP 3J"
     accept "WP 7D"
+    accept "WP 4-9S"
     accept "TG 1/5"
     accept "Task Group 1/5"
     accept "Task Group 1/5 (TG 1/5)"
@@ -186,6 +208,17 @@ grammar PubidItuUnits version "0.1.0" edition 2 {
     accept "CCV"
     accept "CPM"
     accept "CVC"
+    accept "JCA"
+    accept "IRG"
+    accept "SCV"
+    accept "WTSA"
+    accept "RA"
+    accept "WRC"
+    accept "TSB"
+    accept "BR"
+    accept "BDT"
+    accept "SC"
+    accept "SSG"
     reject "SG"
     reject "Q2"
     reject "WP1/"
@@ -221,6 +254,7 @@ grammar PubidItuUnits version "0.1.0" edition 2 {
       path: { parent: "15" }
     }
     example "WP 5D" { kind: "WP" number: "5D" }
+    example "WP 4-9S" { kind: "WP" number: "4-9S" }
     example "Working Party 5D" { kind: "Working Party" number: "5D" }
     example "TG 1/5" {
       kind: "TG"
@@ -241,6 +275,12 @@ grammar PubidItuUnits version "0.1.0" edition 2 {
     example "TSAG" { name: "TSAG" }
     example "FG-AIEnergy" { kind: "FG" name: "AIEnergy" }
     example "RAG" { name: "RAG" }
+    example "JCA" { name: "JCA" }
+    example "IRG" { name: "IRG" }
+    example "SCV" { name: "SCV" }
+    example "WTSA" { name: "WTSA" }
+    example "TSB" { name: "TSB" }
+    example "SC" { name: "SC" }
   }
 
   test notation {
@@ -250,10 +290,13 @@ grammar PubidItuUnits version "0.1.0" edition 2 {
     accept "WP2/TSAG"
     accept "Q2/15"
     accept "WP 5D"
+    accept "WP 4-9S"
     accept "Study Group 5 (SG 5)"
     accept "JTG 1-6-8-9"
     accept "TSAG"
     accept "FG-AIEnergy"
+    accept "JCA"
+    accept "SCV"
     reject "SG"
     reject "Q2"
     reject "WP1/15 extra"
@@ -265,5 +308,8 @@ grammar PubidItuUnits version "0.1.0" edition 2 {
     example "Study Group 5 (SG 5)" { notation: "Study Group 5 (SG 5)" }
     example "JTG 1-6-8-9" { notation: "JTG 1-6-8-9" }
     example "FG-AIEnergy" { notation: "FG-AIEnergy" }
+    example "WP 4-9S" { notation: "WP 4-9S" }
+    example "JCA" { notation: "JCA" }
+    example "SCV" { notation: "SCV" }
   }
 }

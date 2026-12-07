@@ -1,0 +1,130 @@
+# Pubid IETF unit flavor — the organizational-unit notation of the
+# IETF, as a contract of its own (relaton/relaton#670, second release:
+# the bodies whose unit notation is an abbreviation or a name).
+#
+# Scope: the lowercase Datatracker acronyms of the IETF, IRTF, IAB and
+# their areas, working groups, review teams and directorates — `quic`,
+# `tsv`, `gen`, `httpdir`, `i18n-program`, `dmm-proposed`.
+#
+# Evidence: the acronym scheme of relaton/org-units-data ietf/ (1356
+# records, every distinct acronym checked against this grammar; the
+# shapes are frozen in the corpus), cross-checked against
+# relaton/org-units-research ietf.md section 3 (the primary key is the
+# integer `id`; the secondary unique key is the lowercase `acronym`;
+# the chain is IETF → IESG → area → working group) and the acronym
+# scheme of lib/relaton/org/schemes/identifier_schemes.yaml.
+#
+# Restated, not imported: grammars/ietf.parg is the DOCUMENT identifier
+# grammar; it holds no group rules, and `use ietf` would expose the
+# document entry points in this artifact. The register marks the
+# `datatracker` integer canonical and the acronym secondary; the
+# integer is the register's own key, not a notation the IETF publishes
+# as a unit name, so this grammar takes the acronym the issue names.
+#
+# The family's shared capture names (identical in every *_units
+# grammar, so a consumer binds them once):
+#   body      the body token the notation carries — the acronym
+#             carries none
+#   kind      the kind letter or word — the Datatracker type is not in
+#             the acronym (`quic` is a working group because the
+#             register says so, not because the token does)
+#   number    the designation — IETF writes none
+#   path      the ordered rest — IETF has none: the parent chain lives
+#             in the register, not in the acronym
+#   notation  the whole notation as captured text — the `notation`
+#             entry (a leaf capture over the validated input); a
+#             consumer never rebuilds the notation from the parts
+# `name` is the family word for the acronym itself.
+
+grammar PubidIetfUnits version "0.1.0" edition 2 {
+
+  # ---- lexical ----
+  digit = %x30-39
+  lower = %x61-7A
+  dash = "-"
+  any_char = %x01-10FFFF
+
+  ## One segment of an acronym: lowercase letters and digits.
+  segment = 1*(lower / digit)
+  ## The Datatracker acronym: lowercase segments joined by single
+  ## hyphens (`dmm-proposed`, `i18n-program`, `acct2`).
+  name = (segment *(dash segment)) as name
+
+  # ---- the unit notation ----
+  ## The acronym is the notation: the grammar validates the lowercase
+  ## token and captures it whole.
+  identifier = {
+    ( name )
+  }
+
+  ## The whole notation as text: the identifier must consume the whole
+  ## input (the lookahead asserts it), then one leaf capture holds the
+  ## span. A leaf binds as a plain string on every engine, which a
+  ## capture wrapping the parts cannot.
+  notation = {
+    ( &( identifier !any_char ) 1*any_char ) as notation
+  }
+
+  entry identifier: identifier
+  entry notation: notation
+
+  bindings identifier {
+    name -> name (string)
+  }
+
+  bindings notation {
+    notation -> notation (string)
+  }
+
+  # The accept rows cover every shape the 1356 register acronyms take:
+  # a word, a number, a word with a number, letter-digit-letter, and
+  # the hyphenated compounds; the rejects are an uppercase token, a
+  # dangling or doubled hyphen, and a space.
+  test identifier {
+    accept "quic"
+    accept "tsv"
+    accept "gen"
+    accept "httpdir"
+    accept "aaa"
+    accept "2000"
+    accept "16ng"
+    accept "6lo"
+    accept "c15n"
+    accept "i18n-program"
+    accept "x3s3dot3"
+    accept "b2bxml"
+    accept "model-t"
+    accept "dmm-proposed"
+    accept "hip-old-temporary"
+    accept "acct2"
+    accept "ietfw3c"
+    accept "covid19ws"
+    reject ""
+    reject "QUIC"
+    reject "-quic"
+    reject "quic-"
+    reject "quic--tsv"
+    reject "qu ic"
+    example "quic" { name: "quic" }
+    example "tsv" { name: "tsv" }
+    example "gen" { name: "gen" }
+    example "httpdir" { name: "httpdir" }
+    example "i18n-program" { name: "i18n-program" }
+    example "dmm-proposed" { name: "dmm-proposed" }
+    example "acct2" { name: "acct2" }
+  }
+
+  test notation {
+    accept "quic"
+    accept "tsv"
+    accept "i18n-program"
+    accept "dmm-proposed"
+    reject ""
+    reject "QUIC"
+    reject "quic-"
+    example "quic" { notation: "quic" }
+    example "tsv" { notation: "tsv" }
+    example "i18n-program" { notation: "i18n-program" }
+    example "dmm-proposed" { notation: "dmm-proposed" }
+  }
+}
