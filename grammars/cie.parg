@@ -122,6 +122,10 @@ grammar PubidCie version "0.1.0" edition 2 {
       ( ((language date)) as lang_before
       / ((date [language])) as date_then_lang
       / date
+      # The undated slash-language print (CIE S 011/E): the electronic
+      # edition's /E marker with no year, as the year-excluded render
+      # of a dated /E: print produces it
+      / (language) as bare_lang
       )
     ]
   }
@@ -135,7 +139,10 @@ grammar PubidCie version "0.1.0" edition 2 {
     (colon) as lang_colon
     (century 2*digit !digit) as year
   }
-  conference_identifier = "CIE" space x_prefix as conference ((1*digit)) as conf_number date [(space "Amendment" space ((1*digit)) as amd_number)] [variant_slug]
+  # The date is optional: the year-excluded render of a dated proceedings
+  # print (CIE x026:2005) is the bare conference number, with the opaque
+  # /slug variant still allowed after it (CIE x051/4co9x8)
+  conference_identifier = "CIE" space x_prefix as conference ((1*digit)) as conf_number [date] [(space "Amendment" space ((1*digit)) as amd_number)] [variant_slug]
   joint_with_iso = {
     (
       "CIE" space
@@ -170,10 +177,15 @@ grammar PubidCie version "0.1.0" edition 2 {
       "IEC" as copublisher
       space
       ((1*digit)) as number
-      dot
-      ((1*digit)) as part
-      dash
-      (century 2*digit !digit) as year
+      # The part and the year are optional: the year-excluded render of
+      # CIE IEC 017.4-1987 is CIE IEC 017.4, the part-excluded one is
+      # CIE IEC 017-1987
+      [ dot
+        ((1*digit)) as part
+      ]
+      [ dash
+        (century 2*digit !digit) as year
+      ]
     )
   }
   identical_with_iso = {
@@ -364,6 +376,7 @@ grammar PubidCie version "0.1.0" edition 2 {
     lang_before -> lang_before (raw)
     date_then_lang -> date_then_lang (raw)
     trailing_lang -> trailing_lang (raw)
+    bare_lang -> bare_lang (raw)
     trans_year -> trans_year (string)
     lang_code -> lang_code (string)
     lang_colon -> lang_colon (string)
@@ -410,6 +423,11 @@ grammar PubidCie version "0.1.0" edition 2 {
     accept "CIE 198-SP1.1:2011,198-SP1.2:2011"
     accept "CIE 232:2019/Cor1:2020"
     accept "CIE 249:2022-Cor1"
+    accept "CIE S 011/E"
+    accept "CIE x026"
+    accept "CIE x051/4co9x8"
+    accept "CIE IEC 017-1987"
+    accept "CIE IEC 017.4"
     example "CIE 249:2022-Cor1" {
       base_number: "249"
       base_year: "2022"
