@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/cie.json (checksum
-//! sha256:689bb260e949c27876ca0777ca1542ba4b39a7df7d2807cd8f1b8f47e110bcc8, source_hash 7445c32731561f0f7a86ce50c4433c0acd60e9a8b8e514fc611a1c1ffed88475,
+//! sha256:97b17e8b77e335b39c53552349a7f5a4c6ae830946e75df4598d16bfbaefce63, source_hash 3be79d2e9109292e9dff1296f7122a480a8c97e1a52154d7e17f5a05595a4a0f,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidCie";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:689bb260e949c27876ca0777ca1542ba4b39a7df7d2807cd8f1b8f47e110bcc8";
-pub const SOURCE_HASH: &str = "7445c32731561f0f7a86ce50c4433c0acd60e9a8b8e514fc611a1c1ffed88475";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:97b17e8b77e335b39c53552349a7f5a4c6ae830946e75df4598d16bfbaefce63";
+pub const SOURCE_HASH: &str = "3be79d2e9109292e9dff1296f7122a480a8c97e1a52154d7e17f5a05595a4a0f";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -46,6 +46,7 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("lang_before", "lang_before", "raw"),
     ("date_then_lang", "date_then_lang", "raw"),
     ("trailing_lang", "trailing_lang", "raw"),
+    ("bare_lang", "bare_lang", "raw"),
     ("trans_year", "trans_year", "string"),
     ("lang_code", "lang_code", "string"),
     ("lang_colon", "lang_colon", "string"),
@@ -82,10 +83,10 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["number", "iteration", "part", "dash_sep", "slash_sep", "year", "current_date", "legacy_date", "language_slash", "language_paren", "language_paren_year", "lang_before", "date_then_lang", "trailing_lang", "trans_year", "lang_code", "lang_colon", "slash_year", "stage", "s_prefix", "doc_type", "paper_code", "paper_number", "page_range", "conf_number", "conference", "variant", "d_prefix", "base_number", "supplement_number", "supplement_part", "base_supplement", "base_supplement_part", "base_year", "cor_number", "cor_year", "amd_number", "copublisher", "iso_reference", "iec_identifier", "first_number", "bundle_number", "annex_marker", "edition_format", "annex_letter", "type", "bundle_items[].next_number"];
+pub const WIRE_KEYS: &[&str] = &["number", "iteration", "part", "dash_sep", "slash_sep", "year", "current_date", "legacy_date", "language_slash", "language_paren", "language_paren_year", "lang_before", "date_then_lang", "trailing_lang", "bare_lang", "trans_year", "lang_code", "lang_colon", "slash_year", "stage", "s_prefix", "doc_type", "paper_code", "paper_number", "page_range", "conf_number", "conference", "variant", "d_prefix", "base_number", "supplement_number", "supplement_part", "base_supplement", "base_supplement_part", "base_year", "cor_number", "cor_year", "amd_number", "copublisher", "iso_reference", "iec_identifier", "first_number", "bundle_number", "annex_marker", "edition_format", "annex_letter", "type", "bundle_items[].next_number"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["number", "iteration", "part", "dash_sep", "slash_sep", "year", "current_date", "legacy_date", "language_slash", "language_paren", "language_paren_year", "lang_before", "date_then_lang", "trailing_lang", "trans_year", "lang_code", "lang_colon", "slash_year", "stage", "s_prefix", "doc_type", "paper_code", "paper_number", "page_range", "conf_number", "conference", "variant", "d_prefix", "base_number", "supplement_number", "supplement_part", "base_supplement", "base_supplement_part", "base_year", "cor_number", "cor_year", "amd_number", "copublisher", "iso_reference", "iec_identifier", "first_number", "bundle_number", "annex_marker", "edition_format", "annex_letter", "type", "next_number"];
+pub const RENDER_FACES: &[&str] = &["number", "iteration", "part", "dash_sep", "slash_sep", "year", "current_date", "legacy_date", "language_slash", "language_paren", "language_paren_year", "lang_before", "date_then_lang", "trailing_lang", "bare_lang", "trans_year", "lang_code", "lang_colon", "slash_year", "stage", "s_prefix", "doc_type", "paper_code", "paper_number", "page_range", "conf_number", "conference", "variant", "d_prefix", "base_number", "supplement_number", "supplement_part", "base_supplement", "base_supplement_part", "base_year", "cor_number", "cor_year", "amd_number", "copublisher", "iso_reference", "iec_identifier", "first_number", "bundle_number", "annex_marker", "edition_format", "annex_letter", "type", "next_number"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the
