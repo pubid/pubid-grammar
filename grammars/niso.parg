@@ -19,7 +19,7 @@ grammar PubidNiso version "0.1.0" edition 2 {
   # The dash and the space are inline literals: a bare rule ref to a
   # literal-named rule materializes a {dash:}/{space:} key in the tree,
   # and the two alternatives' trees then collide on it at the merge.
-  identifier_number_year = "NISO" as publisher " " type "-" number "-" year
+  identifier_number_year = "NISO" as publisher " " type "-" number ["-" year]
   identifier_year_number = "NISO" as publisher " " type "-" year_first "-" number
   identifier = identifier_number_year / identifier_year_number
   entry identifier: identifier
@@ -34,14 +34,15 @@ grammar PubidNiso version "0.1.0" edition 2 {
 
   test {
     accept "NISO RP-30-2020"
+    accept "NISO RP-30"
     accept "NISO RP-7-2012"
     accept "NISO RP-2005-02"
     accept "NISO TR-06-2017"
     example "NISO RP-30-2020" { publisher: "NISO" type: "RP" number: "30" year: "2020" }
+    example "NISO RP-30" { publisher: "NISO" type: "RP" number: "30" }
     example "NISO RP-2005-02" { type: "RP" number: "02" year_first: "2005" }
     example "NISO TR-06-2017" { type: "TR" number: "06" year: "2017" }
     reject "ANSI/NISO Z39.88-2004"
-    reject "NISO RP-30"
     reject "NISO RP-30-20201"
     reject "NISO SP-30-2020"
     reject "nonsense"

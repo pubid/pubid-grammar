@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/niso.json (checksum
-//! sha256:6f807e92e20d6a02bd61adf4f6572c5f35e50f37064220a2257b2e4f89f057e2, source_hash 64379466ffe0f4337e6fec638e8b6b85cb2c2c880a1fd0bd19b437776cf3fd48,
+//! sha256:c4752ef40912550816c32f6ff4d7399e7cc6f5349fc3d3259f44d1e695e43c6f, source_hash 0421b8c963c771c6dbdcf9b927ed700869437e03d538b8f38bd47e8a8c6efcc3,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidNiso";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:6f807e92e20d6a02bd61adf4f6572c5f35e50f37064220a2257b2e4f89f057e2";
-pub const SOURCE_HASH: &str = "64379466ffe0f4337e6fec638e8b6b85cb2c2c880a1fd0bd19b437776cf3fd48";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:c4752ef40912550816c32f6ff4d7399e7cc6f5349fc3d3259f44d1e695e43c6f";
+pub const SOURCE_HASH: &str = "0421b8c963c771c6dbdcf9b927ed700869437e03d538b8f38bd47e8a8c6efcc3";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
