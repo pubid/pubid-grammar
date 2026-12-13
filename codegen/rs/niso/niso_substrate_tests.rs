@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/niso.json (checksum
-//! sha256:45e864ea5665dfd72945e8bb6c5437a6595ffc4bb347b384df6c31f1a2a453b5, source_hash 1e147436c6b0bf00839e668f1d6369f28e99b7ce21ca6d4a1799c7c2a29f7e20,
+//! sha256:6f807e92e20d6a02bd61adf4f6572c5f35e50f37064220a2257b2e4f89f057e2, source_hash 64379466ffe0f4337e6fec638e8b6b85cb2c2c880a1fd0bd19b437776cf3fd48,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod niso_substrate_tests;` beside
