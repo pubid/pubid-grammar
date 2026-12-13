@@ -30,11 +30,16 @@ grammar PubidAnsi version "0.1.0" edition 2 {
   date = ":" ( ("19" / "20") 2*(%x30-39) !(%x30-39) ) as date
   languages = ( *( 2*(%x61-7A) [","] ) ) as languages
   language = "(" languages ")"
+  # ANSI marks a reaffirmed designation "(R2010)" and a superseded one
+  # "(S2014)" after its year, as NISO's Crossref deposits print them
+  # ("ANSI/NISO Z39.88-2004 (R2010)", relaton#45): the mark and its
+  # year, captured apart.
+  affirmation = " (" ( ("R" / "S") ) as affirmation_kind ( ("19" / "20") 2*2(%x30-39) !(%x30-39) ) as affirmation_year ")"
   identifier_with_copublishers = {
-    "ANSI" as publisher copublishers ( " " / ( "-" as number_separator ) ) ["Std "] number_with_part [revision] [date] [language]
+    "ANSI" as publisher copublishers ( " " / ( "-" as number_separator ) ) ["Std "] number_with_part [revision] [date] [language] [affirmation]
   }
   identifier_sole = {
-    "ANSI" as publisher " " ["Std "] number_with_part [revision] [date] [language]
+    "ANSI" as publisher " " ["Std "] number_with_part [revision] [date] [language] [affirmation]
   }
   identifier = identifier_with_copublishers / identifier_sole
   upper = %x41-5A
@@ -55,6 +60,8 @@ grammar PubidAnsi version "0.1.0" edition 2 {
     revision -> revision (string)
     date -> date (string)
     languages -> languages (string)
+    affirmation_kind -> affirmation_kind (string)
+    affirmation_year -> affirmation_year (string)
   }
 
   test {
@@ -71,9 +78,16 @@ grammar PubidAnsi version "0.1.0" edition 2 {
     accept "ANSI/ISA-61511-1-2018"
     accept "ANSI/TIA-568.2-D"
     accept "ANSI X9.8-1-2007"
+    accept "ANSI/NISO Z39.88-2004 (R2010)"
+    accept "ANSI/NISO Z39.89-2003 (S2014)"
+    accept "ANSI/NISO/LBC Z39.78-2000 (R2018)"
+    example "ANSI/NISO Z39.88-2004 (R2010)" { publisher: "ANSI" affirmation_kind: "R" affirmation_year: "2010" }
+    example "ANSI/NISO Z39.89-2003 (S2014)" { affirmation_kind: "S" affirmation_year: "2014" }
     reject "ANSI/TIA-568.2-DE"
     reject "ANSI X9.8-1-2007:2009"
     reject "ANSI/ul 94-2023"
+    reject "ANSI/NISO Z39.88-2004 (R20100)"
+    reject "ANSI/NISO Z39.88-2004 (X2010)"
     reject "nonsense"
   }
 }
