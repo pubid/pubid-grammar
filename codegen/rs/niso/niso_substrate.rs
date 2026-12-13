@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/niso.json (checksum
-//! sha256:45e864ea5665dfd72945e8bb6c5437a6595ffc4bb347b384df6c31f1a2a453b5, source_hash 1e147436c6b0bf00839e668f1d6369f28e99b7ce21ca6d4a1799c7c2a29f7e20,
+//! sha256:6f807e92e20d6a02bd61adf4f6572c5f35e50f37064220a2257b2e4f89f057e2, source_hash 64379466ffe0f4337e6fec638e8b6b85cb2c2c880a1fd0bd19b437776cf3fd48,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidNiso";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:45e864ea5665dfd72945e8bb6c5437a6595ffc4bb347b384df6c31f1a2a453b5";
-pub const SOURCE_HASH: &str = "1e147436c6b0bf00839e668f1d6369f28e99b7ce21ca6d4a1799c7c2a29f7e20";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:6f807e92e20d6a02bd61adf4f6572c5f35e50f37064220a2257b2e4f89f057e2";
+pub const SOURCE_HASH: &str = "64379466ffe0f4337e6fec638e8b6b85cb2c2c880a1fd0bd19b437776cf3fd48";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -36,13 +36,14 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("type", "type", "string"),
     ("number", "number", "string"),
     ("year", "year", "string"),
+    ("year_first", "year_first", "string"),
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["publisher", "type", "number", "year"];
+pub const WIRE_KEYS: &[&str] = &["publisher", "type", "number", "year", "year_first"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["publisher", "type", "number", "year"];
+pub const RENDER_FACES: &[&str] = &["publisher", "type", "number", "year", "year_first"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the

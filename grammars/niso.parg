@@ -12,12 +12,15 @@ grammar PubidNiso version "0.1.0" edition 2 {
   # RP: a recommended practice; TR: a technical report
   type = ("RP" / "TR") as type
   year = (("19" / "20") 2*2digit !digit) as year
+  # The 2005-2006 series puts the year before the number ("NISO RP-2005-02").
+  # Capturing it under year_first preserves the print order for round-trip rendering.
+  year_first = (("19" / "20") 2*2digit !digit) as year_first
   number = (1*2digit !digit) as number
   # The dash and the space are inline literals: a bare rule ref to a
   # literal-named rule materializes a {dash:}/{space:} key in the tree,
   # and the two alternatives' trees then collide on it at the merge.
   identifier_number_year = "NISO" as publisher " " type "-" number "-" year
-  identifier_year_number = "NISO" as publisher " " type "-" year "-" number
+  identifier_year_number = "NISO" as publisher " " type "-" year_first "-" number
   identifier = identifier_number_year / identifier_year_number
   entry identifier: identifier
 
@@ -26,6 +29,7 @@ grammar PubidNiso version "0.1.0" edition 2 {
     type -> type (string)
     number -> number (string)
     year -> year (string)
+    year_first -> year_first (string)
   }
 
   test {
@@ -34,7 +38,7 @@ grammar PubidNiso version "0.1.0" edition 2 {
     accept "NISO RP-2005-02"
     accept "NISO TR-06-2017"
     example "NISO RP-30-2020" { publisher: "NISO" type: "RP" number: "30" year: "2020" }
-    example "NISO RP-2005-02" { type: "RP" number: "02" year: "2005" }
+    example "NISO RP-2005-02" { type: "RP" number: "02" year_first: "2005" }
     example "NISO TR-06-2017" { type: "TR" number: "06" year: "2017" }
     reject "ANSI/NISO Z39.88-2004"
     reject "NISO RP-30"
