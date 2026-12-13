@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/iec.json (checksum
-//! sha256:c869ed3a4570b2602776634fd9a4af8bc8aca230b5d15f65e08aeccf1e42cfc6, source_hash b81844ad1611a4a2e8287aeef3917cb989a0986df95937513d965956b5faec29,
+//! sha256:280b4ddfb5820d670379de3c1fdc0f51495ec04039803c243a5b936db6ddecaa, source_hash 8ea7888bbe8fb98345e894b194b73f8e691dc260ec8a5648def696150698f6e8,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidIec";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:c869ed3a4570b2602776634fd9a4af8bc8aca230b5d15f65e08aeccf1e42cfc6";
-pub const SOURCE_HASH: &str = "b81844ad1611a4a2e8287aeef3917cb989a0986df95937513d965956b5faec29";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:280b4ddfb5820d670379de3c1fdc0f51495ec04039803c243a5b936db6ddecaa";
+pub const SOURCE_HASH: &str = "8ea7888bbe8fb98345e894b194b73f8e691dc260ec8a5648def696150698f6e8";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -62,6 +62,7 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("vap_suffix", "vap_suffix", "string"),
     ("database", "database", "string"),
     ("type_with_stage", "type_with_stage", "string"),
+    ("title", "title", "string"),
     ("legacy_stage", "legacy_stage", "string"),
     ("legacy_supplement_number", "legacy_supplement_number", "string"),
     ("legacy_base_number_with_part", "legacy_base_number_with_part", "string"),
@@ -81,10 +82,10 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["publisher", "technical_committee", "subcommittee", "wd_number", "wd_language", "wd_stage", "wp_stage", "wp_type", "number_with_part", "supp_number_with_part", "supp2_number_with_part", "trf_org", "stage_iteration", "supp_stage_iteration", "supp2_stage_iteration", "undated_marker", "supp_undated_marker", "supp2_undated_marker", "date", "supp_date", "supp2_date", "edition", "supp_edition", "supp2_edition", "consolidated_supplements[].supplement_type", "consolidated_supplements[].supplement_number", "consolidated_supplements[].supplement_year", "vap_suffix", "database", "type_with_stage", "legacy_stage", "legacy_supplement_number", "legacy_base_number_with_part", "legacy_base_number", "legacy_base_part", "legacy_copublisher", "supp_type_with_stage", "supp2_type_with_stage", "type_with_stage_fr", "fragment_type", "fragment_number", "sheet_number", "sheet_year", "all_parts", "languages", "copublishers[].copublisher"];
+pub const WIRE_KEYS: &[&str] = &["publisher", "technical_committee", "subcommittee", "wd_number", "wd_language", "wd_stage", "wp_stage", "wp_type", "number_with_part", "supp_number_with_part", "supp2_number_with_part", "trf_org", "stage_iteration", "supp_stage_iteration", "supp2_stage_iteration", "undated_marker", "supp_undated_marker", "supp2_undated_marker", "date", "supp_date", "supp2_date", "edition", "supp_edition", "supp2_edition", "consolidated_supplements[].supplement_type", "consolidated_supplements[].supplement_number", "consolidated_supplements[].supplement_year", "vap_suffix", "database", "type_with_stage", "title", "legacy_stage", "legacy_supplement_number", "legacy_base_number_with_part", "legacy_base_number", "legacy_base_part", "legacy_copublisher", "supp_type_with_stage", "supp2_type_with_stage", "type_with_stage_fr", "fragment_type", "fragment_number", "sheet_number", "sheet_year", "all_parts", "languages", "copublishers[].copublisher"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["publisher", "technical_committee", "subcommittee", "wd_number", "wd_language", "wd_stage", "wp_stage", "wp_type", "number_with_part", "supp_number_with_part", "supp2_number_with_part", "trf_org", "stage_iteration", "supp_stage_iteration", "supp2_stage_iteration", "undated_marker", "supp_undated_marker", "supp2_undated_marker", "date", "supp_date", "supp2_date", "edition", "supp_edition", "supp2_edition", "supplement_type", "supplement_number", "supplement_year", "vap_suffix", "database", "type_with_stage", "legacy_stage", "legacy_supplement_number", "legacy_base_number_with_part", "legacy_base_number", "legacy_base_part", "legacy_copublisher", "supp_type_with_stage", "supp2_type_with_stage", "type_with_stage_fr", "fragment_type", "fragment_number", "sheet_number", "sheet_year", "all_parts", "languages", "copublisher"];
+pub const RENDER_FACES: &[&str] = &["publisher", "technical_committee", "subcommittee", "wd_number", "wd_language", "wd_stage", "wp_stage", "wp_type", "number_with_part", "supp_number_with_part", "supp2_number_with_part", "trf_org", "stage_iteration", "supp_stage_iteration", "supp2_stage_iteration", "undated_marker", "supp_undated_marker", "supp2_undated_marker", "date", "supp_date", "supp2_date", "edition", "supp_edition", "supp2_edition", "supplement_type", "supplement_number", "supplement_year", "vap_suffix", "database", "type_with_stage", "title", "legacy_stage", "legacy_supplement_number", "legacy_base_number_with_part", "legacy_base_number", "legacy_base_part", "legacy_copublisher", "supp_type_with_stage", "supp2_type_with_stage", "type_with_stage_fr", "fragment_type", "fragment_number", "sheet_number", "sheet_year", "all_parts", "languages", "copublisher"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the
@@ -134,9 +135,9 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule identifier: branches 1 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule identifier: branches 1 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 1 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
@@ -148,6 +149,7 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule identifier: branches 2 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 2 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
@@ -158,6 +160,7 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule identifier: branches 3 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 3 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 4 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 4 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 4 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
@@ -167,6 +170,7 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule identifier: branches 4 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 4 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 4 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 4 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 5 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 5 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 5 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
@@ -175,6 +179,7 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule identifier: branches 5 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 5 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 5 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 5 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 6 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 6 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 6 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
@@ -182,27 +187,35 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule identifier: branches 6 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 6 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 6 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 6 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 7 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 7 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 7 and 10 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 7 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 7 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 7 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 7 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 8 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 8 and 10 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 8 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 8 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 8 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 8 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 9 and 10 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 9 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 9 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 9 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 9 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 10 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 10 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 10 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 10 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 11 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 11 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 11 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 12 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 12 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 13 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
 ];
 
 /// M1+M2 — parse and bind through the artifact. `None` on reject.

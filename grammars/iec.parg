@@ -334,6 +334,25 @@ grammar PubidIec version "0.1.0" edition 2 {
     ) as type_with_stage
     [digit as stage_iteration space]
   }
+
+  ## Title-bearing publications (pubid#830): "IEC White Paper AI:2018",
+  ## "IEC Trend Report Smart Standards:2023" carry a free-text title where
+  ## every other form carries a number. The title runs up to the ":year"
+  ## that ends the designation, and a colon inside the title
+  ## ("IoT:WSN:2014") survives because a colon is only consumed when it is
+  ## NOT followed by the year that anchors the end.
+  title_char = alnum_char / space / dash / dot / comma / %x26 / %x27 / %x28 / %x29
+  title_bearing_type = {
+    ( "Technology and Market Outlook Paper" / "Technology Report" / "Trend Report" / "White Paper" ) as type_with_stage
+  }
+  title_bearing_identifier = {
+    prefix_sole_publisher
+    space title_bearing_type space
+    ( 1*( title_char / ( colon !year_digits ) ) ) as title
+    colon ( ("19" / "20") 2*digit !digit ) as date
+    third_part
+  }
+
   supplement_type_with_stage = {
     (
       alt from_table "iec_typed_stages" column "abbr" / "FRAGC" / "FRAG"
@@ -543,6 +562,7 @@ grammar PubidIec version "0.1.0" edition 2 {
     / supplement_supplement_fragment_code_identifier
     / supplement_supplement_identifier
     / standalone_supplement
+    / title_bearing_identifier
     / supplement_fragment_identifier
     / supplement_identifier
     / identifier_copublishers
@@ -581,6 +601,7 @@ grammar PubidIec version "0.1.0" edition 2 {
     vap_suffix -> vap_suffix (string)
     database -> database (string)
     type_with_stage -> type_with_stage (string)
+    title -> title (string)
     legacy_stage -> legacy_stage (string)
     legacy_supplement_number -> legacy_supplement_number (string)
     legacy_base_number_with_part -> legacy_base_number_with_part (string)
@@ -642,5 +663,19 @@ grammar PubidIec version "0.1.0" edition 2 {
     example "IEC 60079-1/FRAGF/ISH1 ED7" { publisher: "IEC", number_with_part: "60079-1", supp_type_with_stage: "FRAG", supp_number_with_part: "F", supp2_type_with_stage: "ISH", supp2_number_with_part: "1", supp2_edition: "7" }
     reject "IEC 61158-5-11/AMDf ED1"
     reject "IEC 61158-5-11/CORold ED1"
+    # Title-bearing publications (pubid#830): the title runs to the
+    # ":year", and may hold a colon that is not the year's.
+    accept "IEC White Paper AI:2018"
+    accept "IEC White Paper RE-EES:2012"
+    accept "IEC White Paper IoT:WSN:2014"
+    accept "IEC Trend Report Smart Standards:2023"
+    accept "IEC Technology Report LVDC:2017"
+    accept "IEC Technology and Market Outlook Paper MSWtE:2023"
+    example "IEC White Paper AI:2018" { publisher: "IEC", type_with_stage: "White Paper", title: "AI", date: "2018" }
+    example "IEC White Paper IoT:WSN:2014" { publisher: "IEC", type_with_stage: "White Paper", title: "IoT:WSN", date: "2014" }
+    example "IEC Trend Report Smart Standards:2023" { publisher: "IEC", type_with_stage: "Trend Report", title: "Smart Standards", date: "2023" }
+    example "IEC Technology and Market Outlook Paper MSWtE:2023" { publisher: "IEC", type_with_stage: "Technology and Market Outlook Paper", title: "MSWtE", date: "2023" }
+    reject "IEC White Paper"
+    reject "IEC Trend Report"
   }
 }
