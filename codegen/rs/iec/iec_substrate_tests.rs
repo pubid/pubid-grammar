@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/iec.json (checksum
-//! sha256:280b4ddfb5820d670379de3c1fdc0f51495ec04039803c243a5b936db6ddecaa, source_hash 8ea7888bbe8fb98345e894b194b73f8e691dc260ec8a5648def696150698f6e8,
+//! sha256:a666f364df8229fb638e2523748afb833c958cfa429b349c0b390e3463a5f90e, source_hash e37c099ff2e485be8b15458d3aeecffe86a313818907768a2d6667e08e7871d3,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod iec_substrate_tests;` beside
