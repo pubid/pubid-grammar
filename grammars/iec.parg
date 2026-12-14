@@ -35,7 +35,8 @@ grammar PubidIec version "0.1.0" edition 2 {
   # documents print "CEI ..." identifiers; it parses as the IEC publisher.
   prefix_sole_publisher = {
     (
-      "IECQ OD" / "IECQ CS" / "IEC CAB" / "IEC CA" / "IECRE"
+      "IECQ OD" / "IECQ CS" / "IEC CAB" / "IEC CA" / "IEC ACEE"
+      / "IEC WT" / "IECRE"
       / "CISPR" / "IECEE" / "IECEx" / "IECQ" / "IEC" / "ISO" / "CEI"
     ) as publisher
   }
@@ -309,8 +310,8 @@ grammar PubidIec version "0.1.0" edition 2 {
     (1*digit) as fragment_number
   }
   third_part_edition = [space] [edition]
-  third_part = third_part_edition [language] [fragment_notation] [all_parts]
-  supplement_third_part_edition = [space] [supp_edition_rule]
+  third_part = third_part_edition [database_suffix] [language] [fragment_notation] [all_parts]
+  supplement_third_part_edition = [(space / (colon space))] [supp_edition_rule]
   supplement_third_part = {
     supplement_third_part_edition
     [language]
@@ -318,7 +319,7 @@ grammar PubidIec version "0.1.0" edition 2 {
     [all_parts]
   }
   supplement_third_part2_edition = {
-    [space]
+    [(space / (colon space))]
     [ ( supp_edition_str [space] (1*digit [(dot 1*digit)]) as supp2_edition ) ]
   }
   supplement_third_part2 = {
@@ -369,6 +370,10 @@ grammar PubidIec version "0.1.0" edition 2 {
     [space]
     second_part
     third_part_edition
+    # The database marker rides after the edition on the Webstore's
+    # database faces ("IEC 61355 ED0 DB", "IEC 61360-4 ED3 DB") as it
+    # already does after the date (second_part's own suffix).
+    [database_suffix]
   }
   identifier_copublishers = identifier_copublishers_no_third third_part
 
@@ -381,6 +386,7 @@ grammar PubidIec version "0.1.0" edition 2 {
   sheet_identifier = {
     identifier_copublishers_no_third
     (sheet_notation / sheet_notation_no_year)
+    [third_part_edition]
   }
   sheet_supplement_identifier = {
     identifier_copublishers_no_third
@@ -677,5 +683,25 @@ grammar PubidIec version "0.1.0" edition 2 {
     example "IEC Technology and Market Outlook Paper MSWtE:2023" { publisher: "IEC", type_with_stage: "Technology and Market Outlook Paper", title: "MSWtE", date: "2023" }
     reject "IEC White Paper"
     reject "IEC Trend Report"
+    # The flywheel gaps (pubid#830-series, testsuite#134 round 2026-12-13):
+    # the committee/system publisher tokens, the database marker after the
+    # edition, the sheet face's own edition, and the colon before a
+    # supplement edition.
+    accept "IEC ACEE 01:2018"
+    accept "IEC ACEE 02:2018"
+    accept "IEC ACEE 03:2020"
+    accept "IEC WT 01:2001"
+    accept "IEC WT 01:2001 ED1"
+    accept "IEC 61355 ED0 DB"
+    accept "IEC 61360-4 ED3 DB"
+    accept "IEC 62474 ED0 DB"
+    accept "IEC TS 60695-2-4/2:1994 ED1"
+    accept "IEC 61788-7:2006/FRAGF: ED2"
+    example "IEC ACEE 01:2018" { publisher: "IEC ACEE", number_with_part: "01", date: "2018" }
+    example "IEC WT 01:2001 ED1" { publisher: "IEC WT", number_with_part: "01", date: "2001", edition: "1" }
+    example "IEC 61360-4 ED3 DB" { publisher: "IEC", number_with_part: "61360-4", edition: "3", database: "DB" }
+    example "IEC TS 60695-2-4/2:1994 ED1" { publisher: "IEC", type_with_stage: "TS", number_with_part: "60695-2-4", sheet_number: "2", sheet_year: "1994", edition: "1" }
+    example "IEC 61788-7:2006/FRAGF: ED2" { publisher: "IEC", number_with_part: "61788-7", date: "2006", supp_type_with_stage: "FRAG", supp_number_with_part: "F", supp_edition: "2" }
+    reject "IEC//IEEE// 63195-2 ED2"
   }
 }
