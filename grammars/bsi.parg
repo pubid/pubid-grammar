@@ -39,6 +39,21 @@
 # stay single hashes; captures reached only through a raw hash stay
 # unbound (cen_cenelec-style), which the binding coverage reports as
 # warnings only.
+#
+# The relaton-data-bsi index-gap wave (relaton/relaton#45): 1,607 of the
+# dataset's own `BS ` designations were rejected. Admitted here, each on
+# the capture the gem already reads where the shape is the same: the
+# dotted third level of a three-level part (`BS 3951-2-2.3:1983` binds
+# part + subpart), the section letter series written with a space (`BS
+# 3A 212`, `BS T 74`, `BS HR 251` bind prefix), the undashed `C`
+# detailed-specification code (`BS 9300 C440` binds spec_code), the
+# bracket notation in the plain `BS ` path (`BS 1000[64]` binds
+# iteration), and the letter prefix that swallowed an adopted string
+# (`BS CEN/TS 1793-5:2003` lost its adoption to the `C` prefix). Two
+# word forms are new to the wire: group_suffix / group_identifier (`BS
+# 4727-1:Group 09:1991`) and part_suffix / part_identifier (`BS
+# 5415:Part 1:1976`, `BS 142:Part 1:Section 1.4:1983`). A bundled list
+# keeps a trailing supplement (`BS SP 139 and SP 140:1969+A2:2012`).
 
 grammar PubidBsi version "0.1.0" edition 2 {
   digit = %x30-39
@@ -60,11 +75,30 @@ grammar PubidBsi version "0.1.0" edition 2 {
     / "3B" / "3F" / "3G" / "3J" / "3L" / "3S"
     / "4F" / "4L" / "4S" / "5S" / "7S" / "SP"
   }
+  # The section letter series BSI prints with a space before the number
+  # (BS A 109, BS AU 50, BS HR 251, BS T 74). A closed list, longest
+  # member first: a letter pattern would take the EN / ISO / IEC / CEN
+  # of an adopted string for a series. Relaton-data-bsi added ARP, CI,
+  # HR, STA and the single letters D E H K N P T V W Z (BS K 7:1917,
+  # BS D 14:1917, BS Z 6:1998, BS T 79:1997) to the Annex F letters.
   single_letter_prefix = {
-      "AU" / "HC" / "MA" / "PL" / "QC" / "TA"
-    / "A" / "B" / "C" / "F" / "G" / "L" / "M" / "S" / "X"
+      "ARP" / "AU" / "CI" / "HC" / "HR" / "MA" / "PL" / "QC" / "STA" / "TA"
+    / "A" / "B" / "C" / "D" / "E" / "F" / "G" / "H" / "K" / "L" / "M" / "N"
+    / "P" / "S" / "T" / "V" / "W" / "X" / "Z"
   }
-  specialized_prefix = ( (multi_letter_prefix / single_letter_prefix) ) as prefix
+  # The numbered-section series, likewise space-separated: a section
+  # digit followed by its letter series (BS 2A 204, BS 3SP 89, BS 4HR
+  # 601, BS 6SP 4). A pattern, not a list: the dataset carries 57 such
+  # tokens (2A ... 9F, 2PL, 3SP, 4HR). The Annex F members already in
+  # multi_letter_prefix keep matching there first, so their trees do
+  # not move.
+  numbered_letter_prefix = 1*digit 1*upper
+  # multi first: `BS SP 139` must read SP, not the S of a one-letter
+  # series.
+  # !(letter): the series token ends here. Without it the single letter
+  # C / E / N takes the first letter of an adopted body (BS CEN/TS,
+  # BS EN, BS HD) and the adoption is lost.
+  specialized_prefix = ( (multi_letter_prefix / numbered_letter_prefix / single_letter_prefix) !(letter) ) as prefix
   flex = "BSI Flex" / "BS Flex" / "Flex"
   dd = "DD"
   pd = "PD"
@@ -107,13 +141,31 @@ grammar PubidBsi version "0.1.0" edition 2 {
   }
   set_items = { (set_item) 1*( (set_separator) (set_item) ) }
   set_identifier = ( ( ((set_items)) ) as set ) as set
+  # A section id is decimal-numbered where it sits under a word-form
+  # part (BS 142:Part 1:Section 1.4:1983).
   section_suffix = {
-    ( ((colon)) as colon_sep "Section" (space) ((1*(digit / upper / lower))) as section_id )
-    / ( (space) "Section" (space) ((1*(digit / upper / lower))) as section_id )
+    ( ((colon)) as colon_sep "Section" (space) ((1*(digit / upper / lower / "."))) as section_id )
+    / ( (space) "Section" (space) ((1*(digit / upper / lower / "."))) as section_id )
   }
   section_id = 1*(digit / upper / lower)
+  # The word forms of a division inside a standard, each a sibling of
+  # section_suffix: the word, its id, then the year.
+  # `BS 4727-1:Group 09:1991` (46 records, all BS 4727).
+  group_suffix = {
+    ( ((colon)) as colon_sep "Group" (space) ((1*(digit / upper))) as group_id )
+  }
+  # `BS 5415:Part 1:1976`, `BS 3900:Part A8:1976`, `BS 9925:Part
+  # 02.01...:1988`: the word BSI printed in place of the `-1` part
+  # suffix. The id keeps leading zeros; it binds under its own name so
+  # the builder can tell `:Part 1` from `-1` when it renders.
+  part_suffix = {
+    ( ((colon)) as colon_sep "Part" (space) ((1*(digit / upper / "."))) as part_id )
+  }
+  # The C code is written both as a dashed span (BS 9300 C155-168:1971)
+  # and, for the single sheet, undashed (BS 9300 C440:1971, 84 records).
+  # Longest first: the dashed span is tried before the bare code.
   detailed_spec_suffix = {
-    (space) ( (("C" 1*3digit dash 1*3digit)) as spec_code / (("N" 1*4digit [dash 1*digit])) as spec_code )
+    (space) ( (("C" 1*3digit dash 1*3digit)) as spec_code / (("C" 1*3digit)) as spec_code / (("N" 1*4digit [dash 1*digit])) as spec_code )
   }
   committee_document = {
     (
@@ -214,7 +266,14 @@ grammar PubidBsi version "0.1.0" edition 2 {
   }
 
   number = (1*(digit / upper)) as number
-  part_with_subpart = (dash) ((1*digit)) as part (dash) ((1*digit)) as subpart
+  # The third level is a dotted decimal in the withdrawn three-level
+  # scheme (BS 3951-2-2.3:1983, BS 3456-102-102.30:1988, 643 records).
+  # The dotted alternative is first: a bare 1*digit would take the "2"
+  # of "2.3" and leave ".3" unconsumed.
+  part_with_subpart = {
+      (dash) ((1*digit)) as part (dash) ((1*digit "." 1*digit)) as subpart
+    / (dash) ((1*digit)) as part (dash) ((1*digit)) as subpart
+  }
   part = (dash) ((1*(digit / (%x41-5A / %x61-7A) / "." / "&" / space))) as part
   parts = ( *( (part_with_subpart) / (part) ) ) as parts
   part_with_letter_edition = {
@@ -227,8 +286,10 @@ grammar PubidBsi version "0.1.0" edition 2 {
   }
   space_separated_part = (space) ((1*upper 1*digit)) as part
   # iteration: the rule-level capture nests under the use-site capture,
-  # restoring the v1 data[:iteration][:iteration][0][:iteration] walk.
-  iteration = ( *( "[" ((1*digit)) as iteration "]" ) ) as iteration
+  # restoring the v1 data[:iteration][:iteration][0][:iteration] walk. The
+  # withdrawn catalogue's brackets carry slashed and dotted spans too
+  # ("BS 1000[633/635]:1985", "BS 1000[7/7.0]:1976", "[65/651+657/659]").
+  iteration = ( *( "[" ((1*(digit / "/" / "." / "+"))) as iteration "]" ) ) as iteration
   year = (colon) ((3*4digit)) as year
   base_year = (colon) ((4digit)) as base_year
   month = (dash) ((2digit)) as month
@@ -635,7 +696,9 @@ grammar PubidBsi version "0.1.0" edition 2 {
   }
   bundled_identifier = {
     ( ( (publisher_or_type) (space) (number) (colon) (parts_bundle) ((year)) ) ) as bundled_parts
-    / ( ( (publisher_or_type) (space) (bundle_item) 1*( (bundle_separator) (bundle_item) ) [((year))] ) ) as bundled_list
+    # The supplement rides the year (BS SP 139 and SP 140:1969+A2:2012).
+    # 1* so an absent supplement adds no supplements key.
+    / ( ( (publisher_or_type) (space) (bundle_item) 1*( (bundle_separator) (bundle_item) ) [((year)) [( 1*(supplement) ) as supplements]] ) ) as bundled_list
   }
 
   supplement = { ( ( (amendment) / (corrigendum) / (amd_suffix) / (amd_verbose) ) ) as supplement }
@@ -698,10 +761,12 @@ grammar PubidBsi version "0.1.0" edition 2 {
     / ( ( ((bs)) as publisher (space) (number) (parts) ((method_suffix)) as method_suffix ((year)) ) ) as method_identifier
     / ( ( ((bs)) as publisher (space) (number) ((test_method_suffix)) as test_method_suffix ((year)) ) ) as test_method_identifier
     / ( ( (publisher_or_type) (space) (number) ((section_suffix)) as section_suffix ((year)) ) ) as section_identifier
+    / ( ( ((bs)) as publisher (space) (number) (parts) ((group_suffix)) as group_suffix ((year)) ) ) as group_identifier
+    / ( ( ((bs)) as publisher (space) (number) [(parts)] ((part_suffix)) as part_suffix [((section_suffix)) as section_suffix] ((year)) ) ) as part_identifier
     / ( ( ((bs)) as publisher (space) (number) ((detailed_spec_suffix)) as detailed_spec_suffix ((year)) ) ) as detailed_specification
     / (
         ( ( ((bs)) as publisher (space) ((single_letter_prefix / multi_letter_prefix)) as prefix (space)
-            (number_with_letter_edition) [(part_with_letter_edition)] [ ( ( "[" ((1*digit)) as iteration "]" ) as iteration ) ] ((year)) [supplements] ) ) as aerospace_identifier
+            (number_with_letter_edition) [(part_with_letter_edition)] [ ( ( "[" ((1*(digit / "/" / "." / "+"))) as iteration "]" ) as iteration ) ] ((year)) [supplements] ) ) as aerospace_identifier
       )
     / ( ( (disc_prefix) (number) [(parts)] ((year)) ) ) as disc_identifier
     / supplement_document_reverse
@@ -714,7 +779,10 @@ grammar PubidBsi version "0.1.0" edition 2 {
     / (
         (publisher_or_type)
         [ (space) (adopted_string) ]
-        [ (space) (number) (parts) [(collection_number)] [((year)) [(month)]] [(flex_edition)] ]
+        # The bracket is the same iteration the supplement path reads
+        # (BS 1000[64]:1984). Non-empty only: the iteration rule itself
+        # matches zero times and would stamp an empty key on every id.
+        [ (space) (number) (parts) [ ( ( "[" ((1*(digit / "/" / "." / "+"))) as iteration "]" ) as iteration ) ] [(collection_number)] [((year)) [(month)]] [(flex_edition)] ]
         [supplements]
         [(edition)]
         [(expert_commentary)]
@@ -745,6 +813,8 @@ grammar PubidBsi version "0.1.0" edition 2 {
     supplementary_index_suffix -> supplementary_index_suffix (raw)
     explanatory_supplement_suffix -> explanatory_supplement_suffix (raw)
     section_id -> section_id (string)
+    group_id -> group_id (string)
+    part_id -> part_id (string)
     spec_code -> spec_code (string)
     method_code -> method_code (string)
     method_to -> method_to (string)
@@ -800,6 +870,8 @@ grammar PubidBsi version "0.1.0" edition 2 {
     index_suffix -> index_suffix (raw)
     method_suffix -> method_suffix (raw)
     section_suffix -> section_suffix (raw)
+    group_suffix -> group_suffix (raw)
+    part_suffix -> part_suffix (raw)
     test_method_suffix -> test_method_suffix (raw)
     detailed_spec_suffix -> detailed_spec_suffix (raw)
     committee_document -> committee_document (raw)
@@ -813,6 +885,8 @@ grammar PubidBsi version "0.1.0" edition 2 {
     method_identifier -> method_identifier (raw)
     test_method_identifier -> test_method_identifier (raw)
     section_identifier -> section_identifier (raw)
+    group_identifier -> group_identifier (raw)
+    part_identifier -> part_identifier (raw)
     detailed_specification -> detailed_specification (raw)
     aerospace_identifier -> aerospace_identifier (raw)
     disc_identifier -> disc_identifier (raw)
@@ -830,6 +904,36 @@ grammar PubidBsi version "0.1.0" edition 2 {
     accept "DD 240-1:2010"
     accept "BS 5950-1:2000+A1:2010"
     accept "AMD 1"
+    accept "BS 3951-2-2.3:1983"
+    accept "BS 3456-102-102.30:1988"
+    accept "BS 3A 212:1993"
+    accept "BS 4HR 601:2010"
+    accept "BS T 74:1972"
+    accept "BS HR 251:1974"
+    accept "BS K 7:1917"
+    accept "BS Z 6:1998"
+    accept "BS 9300 C440:1971"
+    accept "BS 9300 C155-168:1971"
+    accept "BS 1000[64]:1984"
+    accept "BS 4727-1:Group 09:1991"
+    accept "BS 5415:Part 1:1976"
+    accept "BS 142:Part 1:Section 1.4:1983"
+    accept "BS SP 139 and SP 140:1969+A2:2012"
+    accept "BS CEN/TS 1793-5:2003"
+    example "BS 3951-2-2.3:1983" { publisher: "BS" number: "3951" part: "2" year: "1983" }
+    example "BS 3A 212:1993" { publisher: "BS" prefix: "3A" number: "212" year: "1993" }
+    example "BS HR 251:1974" { publisher: "BS" prefix: "HR" number: "251" year: "1974" }
+    example "BS 9300 C440:1971" { publisher: "BS" number: "9300" spec_code: "C440" year: "1971" }
+    example "BS 1000[64]:1984" { publisher: "BS" number: "1000" year: "1984" }
+    example "BS 4727-1:Group 09:1991" { publisher: "BS" number: "4727" part: "1" group_id: "09" year: "1991" }
+    example "BS 5415:Part 1:1976" { publisher: "BS" number: "5415" part_id: "1" year: "1976" }
+    example "BS 142:Part 1:Section 1.4:1983" { publisher: "BS" number: "142" part_id: "1" section_id: "1.4" year: "1983" }
+    example "BS CEN/TS 1793-5:2003" { publisher: "BS" adopted_string: "CEN/TS 1793-5:2003" }
+    # A letter series is a closed list, and the bracket holds one decimal
+    # run - now widened to the slashed/dotted/plussed spans the withdrawn
+    # catalogue prints inside its iteration brackets.
+    example "BS 1000[633/635]:1985" { publisher: "BS" number: "1000" iteration: { iteration: "633/635" } year: "1985" }
+    reject "BS OHSAS 18001:2007"
     reject "nonsense"
   }
 }
