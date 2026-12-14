@@ -69,7 +69,10 @@ grammar PubidItu version "0.1.0" edition 2 {
   code_suffixes = [series_suffix_spaced] [qualifier_spaced]
   attachment = space "attachment" as attachment
   range_end = dash ((1*3upper dot 1*digit) as range_end)
-  part = dash !yyyymm_shape (1*digit) as part
+  # The revision dash may carry a space: ITU's own /pub/R-REP pages print a
+  # Report's revision as "F.2060 -0" (relaton-data-itu#7), and the harvester
+  # mirrors the displayed spelling. The space is not captured.
+  part = [space] dash !yyyymm_shape (1*digit) as part
   parts = (*part) as parts
   code = imp_code / standard_code
   standard_code = number [series_suffix] [subseries] parts [qualifier_glued]
@@ -99,7 +102,10 @@ grammar PubidItu version "0.1.0" edition 2 {
   combined_suffixes = (1*combined_designation) as combined
 
   technical_marker = "Technical" as technical space
-  supplement_type = (("Suppl." / "Suppl" / "Amd." / "Amd" / "Add." / "Add" / "Err." / "Err") as supplement_type) / (([technical_marker] ("Cor." / "Cor") as supplement_type))
+  # "Corrigendum" leads: the ordered choice commits to the "Cor" prefix
+  # otherwise and the ordinal after it never matches (relaton-data-itu#7 —
+  # the word is what ITU's pages display).
+  supplement_type = (("Suppl." / "Suppl" / "Amd." / "Amd" / "Add." / "Add" / "Err." / "Err") as supplement_type) / (([technical_marker] ("Corrigendum" / "Cor." / "Cor") as supplement_type))
   supplement_number = ([space as supplement_space]) ((1*digit *(dot 1*digit)) as supplement_number)
   supplement_date = space "(" [((1*digit) as supplement_month "/")] ((4digit) as supplement_year) ")"
 
@@ -387,5 +393,11 @@ grammar PubidItu version "0.1.0" edition 2 {
     accept "ITU-T G.984.2 Amd. 1 (2010)"
     accept "ITU-T G.650.1B"
     reject "nonsense"
+    # The page spellings (relaton-data-itu#7): a Report's revision with the
+    # space ITU prints before the dash, and the corrigendum word spelled out.
+    accept "Report ITU-R F.2060 -0"
+    accept "Report ITU-R F.2060 -0 (2006)"
+    accept "Report ITU-R RS.2095 -0"
+    accept "ITU-R SM.1448 Corrigendum 1"
   }
 }
