@@ -10,8 +10,23 @@
 # alternatives are that table's keys plus their hyphen-free spellings,
 # longest first: PEG commits to the first alternative that matches, so
 # "AMS" must come after every "AMS..." family.
+#
+# 0.3.0 reads the families the index was dropping (relaton-data-sae#5):
+#
+#   SAE CP<mm><level>_<code>          J1349 certified-power data
+#   SAE <type><number>SUP<k>[<rev>]   a supplement keyed on its parent
+#   SAE AMS<number>_<nn>PT<k>[<rev>]  an AMS material part, no date
+#   SAE <type><number>-APPNDX<k>[<rev>]  an appendix of the parent
+#   SAE <type><number>/<part>SECT<k>  a section of a slash part
+#   SAE <type><number>[-<dash>][<tail>][_<mark>]  a non-date underscore mark
+#   SAE <legacy type>[-]<number>[.<decimal>][<tail>][/<part>][-<dash>]
+#
+# identifier is an ordered choice, longest first: the certified-power and
+# the legacy lettered forms must be read before the standard rule, whose
+# doc_type, dash number and letter tail would otherwise take their leading
+# letters and digits.
 
-grammar PubidSae version "0.2.0" edition 2 {
+grammar PubidSae version "0.3.0" edition 2 {
   doc_type = ("AMS-QQ-A" / "AMS-QQ-C" / "AMS-QQ-N" / "AMS-QQ-P" / "AMS-QQ-S" / "AMS-QQ-W" / "AMS-WW-T" / "GEIA-STD" / "AMS-DTL" / "AMS-PRF" / "AMS-STD" / "EIA-STD" / "GEIA-HB" / "GEIA-OP" / "GEIA-TB" / "GEIASTD" / "AMSDTL" / "AMSPRF" / "AMSQQA" / "AMSQQC" / "AMSQQN" / "AMSQQP" / "AMSQQS" / "AMSQQW" / "AMSSTD" / "AMSWWT" / "EIA-IS" / "EIASTD" / "GEIAHB" / "GEIAOP" / "GEIATB" / "AMS-A" / "AMS-B" / "AMS-C" / "AMS-D" / "AMS-F" / "AMS-G" / "AMS-H" / "AMS-I" / "AMS-L" / "AMS-M" / "AMS-P" / "AMS-R" / "AMS-S" / "AMS-T" / "AMS-W" / "EIAIS" / "USCAR" / "AMSA" / "AMSB" / "AMSC" / "AMSD" / "AMSF" / "AMSG" / "AMSH" / "AMSI" / "AMSL" / "AMSM" / "AMSP" / "AMSR" / "AMSS" / "AMST" / "AMSW" / "GEIA" / "AIR" / "AMS" / "ARD" / "ARP" / "CMB" / "CRP" / "EIA" / "MAM" / "MAP" / "SSB" / "TSB" / "AS" / "JA" / "MA" / "MS" / "J") as type
   type_sep = space / "-"
   number = (1*digit) as number
@@ -19,10 +34,51 @@ grammar PubidSae version "0.2.0" edition 2 {
   # digits and no digit after, so "_202104" stays a date.
   dash = ("-" / "_") (1*3digit) as dash !digit
   tail = (1*letter) as tail
-  part = "/" ((*letter 1*digit) / 1*letter) as part [(1*letter) as part_tail]
+  ## A section of a slash part: ARP4102/5SECT1 is Section 1 of part 5. It is
+  ## an alternative of the part's letter tail, not a suffix after it: the
+  ## tail is letters, so a part rule that succeeded with part_tail "SECT"
+  ## would never be re-entered to read the section.
+  section = "SECT" (1*3digit) as section !(letter / digit)
+  part = "/" ((*letter 1*digit) / 1*letter) as part (section / [(1*letter) as part_tail])
   amendment = "_A" (1*digit) as amendment
   date = (":" (4digit) as year) / ("_" (4digit) as year (2digit) as month)
-  identifier = "SAE" as publisher space doc_type [type_sep] number [dash] [tail] [part] [amendment] [date]
+  ## A J1349 certified-power data product: CP, a two-letter manufacturer
+  ## (GM, FD, FC, DC, CG, KW, YM, ST, MS, HY), a one-digit level and a
+  ## mandatory underscore code of upper-case letters, digits and dots, with
+  ## at most one inner underscore: CPGM1_07LH6_LC9, CPDC1_082.4LI4,
+  ## CPGM1_HHR. The leading underscore is inlined; a bare "_" rule ref
+  ## materializes a key the dash's tree already holds.
+  certified_power = "SAE" as publisher space ("CP" 2*2letter) as type (1*1digit) as number "_" (1*12(letter / digit / ".") ["_" 1*12(letter / digit / ".")]) as project_code !(letter / digit / "." / "_")
+  ## A lettered legacy family that is not in the type table. AE4L, AMSHHG
+  ## and AMSLP print the number glued or after a hyphen; ARIC, ANSIB and B
+  ## (the ANSI B92 splines SAE took over) keep the ANSI spelling.
+  legacy_type = ("AE4L" / "AMSHHG" / "AMSLP" / "ANSIB" / "ARIC" / "B") as type
+  ## The number of a legacy form may carry one decimal (ANSIB92.2M,
+  ## B-92.1B).
+  legacy_number = (1*digit ["." 1*digit]) as number
+  legacy = "SAE" as publisher space legacy_type [type_sep] legacy_number [dash] [tail] [part]
+  ## A supplement keyed on its parent: AS1339SUP1, ARP4737SUP1A, MA620SUP1.
+  ## The revision letter is captured apart from the number. It is read
+  ## before the letter tail, which would else take the SUP; a bare SUP with
+  ## no number stays a tail, as before.
+  supplement = "SUP" (1*3digit) as supplement [(1*1letter) as supplement_revision] !(letter / digit)
+  ## An AMS material part written with an underscore and no date:
+  ## AMS03_28PT1, AMS03_28PT1A. Read before the dash number, whose "_" would
+  ## take the 28 and leave the T to a tail.
+  material_part = "_" (1*2digit) as material_number "PT" (1*3digit) as material_part [(1*1letter) as material_part_revision] !(letter / digit)
+  ## An appendix of the parent document: AS9000-APPNDX1, AS9000-APPNDX1A.
+  appendix = "-APPNDX" (1*3digit) as appendix [(1*1letter) as appendix_revision] !(letter / digit)
+  ## An underscore mark that is neither a date nor an amendment: the text
+  ## format (_ASCII), a translation (_PTBR), a checklist (_CKLST,
+  ## _SACKLST), an annex (_DA), an appendix (_APXA), a parts list
+  ## (_PL_009). It starts with a letter, so a digit-led run stays a date
+  ## (J3016_202104) or nothing at all (J3016_2021 is still refused), and it
+  ## is read after the amendment, so _A1 keeps its reading. Both runs are
+  ## length-bounded: an unbounded run plus a trailing lookahead still
+  ## admits a longer one.
+  mark = "_" !(digit) (1*8(letter / digit) ["_" 1*3digit]) as mark !(letter / digit / "_")
+  standard = "SAE" as publisher space doc_type [type_sep] number [material_part] [appendix] [dash] [supplement] [tail] [part] [amendment] [mark] [date]
+  identifier = certified_power / legacy / standard
   letter = %x41-5A
   digit = %x30-39
   space = " "
@@ -32,10 +88,20 @@ grammar PubidSae version "0.2.0" edition 2 {
     publisher -> publisher (string)
     type -> type (string)
     number -> number (string)
+    project_code -> project_code (string)
     dash -> dash (string)
     tail -> tail (string)
     part -> part (string)
     part_tail -> part_tail (string)
+    supplement -> supplement (string)
+    supplement_revision -> supplement_revision (string)
+    material_number -> material_number (string)
+    material_part -> material_part (string)
+    material_part_revision -> material_part_revision (string)
+    appendix -> appendix (string)
+    appendix_revision -> appendix_revision (string)
+    section -> section (string)
+    mark -> mark (string)
     amendment -> amendment (string)
     year -> year (string)
     month -> month (string)
@@ -48,9 +114,43 @@ grammar PubidSae version "0.2.0" edition 2 {
     accept "SAE ARP4754A:2010"
     accept "SAE AMS-QQ-A-250/4B"
     accept "SAE AMSQQA250/4B"
+    accept "SAE AS1339SUP1"
+    accept "SAE AS1339SUP1A"
+    accept "SAE ARP4737SUP1A"
+    accept "SAE MA620SUP1A"
+    accept "SAE CPGM1_16SPKMR8"
+    accept "SAE CPGM2_15LFXCOCA"
+    accept "SAE CPFD1_11MUST91R"
+    accept "SAE CPDC1_082.4LI4"
+    accept "SAE CPGM1_07LH6_LC9"
+    accept "SAE CPGM1_HHR"
+    accept "SAE AMS03_28PT1"
+    accept "SAE AMS03_28PT1A"
+    accept "SAE AMS03_28PT2"
+    accept "SAE AE4L-78"
+    accept "SAE ARIC758-2"
+    accept "SAE ARIC764"
+    accept "SAE AMSHHG101A"
+    accept "SAE AMSLP390"
+    accept "SAE ANSIB92.2M"
+    accept "SAE B-92.1/96"
+    accept "SAE B-92.1B"
+    accept "SAE AS5684_ASCII"
+    accept "SAE AS6969_DA"
+    accept "SAE AS6500A_SACKLST"
+    accept "SAE AS9101F_PTBR"
+    accept "SAE ARP4754A_PL_009"
+    accept "SAE ARP4102/7_APXA"
+    accept "SAE ARP4102/5SECT1"
+    accept "SAE AS9000-APPNDX1A"
+    accept "SAE J3117/2_202209"
     reject "nonsense"
     reject "SAE J3016_2021"
     reject "SAE XYZ1"
+    reject "SAE CPGM"
+    reject "SAE CPGM1"
+    reject "SAE CPGM2016"
+    reject "SAE AS1339SUP1AB"
     example "SAE J3016_202104" { type: "J", number: "3016", year: "2021", month: "04" }
     example "SAE AMS4121J" { type: "AMS", number: "4121", tail: "J" }
     example "SAE AS22520/45A" { type: "AS", number: "22520", part: "45", part_tail: "A" }
@@ -61,5 +161,17 @@ grammar PubidSae version "0.2.0" edition 2 {
     example "SAE AS5259/7A_A1" { type: "AS", number: "5259", part: "7", part_tail: "A", amendment: "1" }
     example "SAE AMSSTD595" { type: "AMSSTD", number: "595" }
     example "SAE GEIA-STD-0001" { type: "GEIA-STD", number: "0001" }
+    example "SAE J3117/2_202209" { type: "J", number: "3117", part: "2", year: "2022", month: "09" }
+    example "SAE AS1339SUP1A" { type: "AS", number: "1339", supplement: "1", supplement_revision: "A" }
+    example "SAE CPGM1_07LH6_LC9" { type: "CPGM", number: "1", project_code: "07LH6_LC9" }
+    example "SAE CPDC1_082.4LI4" { type: "CPDC", number: "1", project_code: "082.4LI4" }
+    example "SAE AMS03_28PT1A" { type: "AMS", number: "03", material_number: "28", material_part: "1", material_part_revision: "A" }
+    example "SAE AE4L-78" { type: "AE4L", number: "78" }
+    example "SAE ANSIB92.2M" { type: "ANSIB", number: "92.2", tail: "M" }
+    example "SAE B-92.1/96" { type: "B", number: "92.1", part: "96" }
+    example "SAE ARP4754A_PL_009" { type: "ARP", number: "4754", tail: "A", mark: "PL_009" }
+    example "SAE ARP4102/7_APXA" { type: "ARP", number: "4102", part: "7", mark: "APXA" }
+    example "SAE ARP4102/5SECT1" { type: "ARP", number: "4102", part: "5", section: "1" }
+    example "SAE AS9000-APPNDX1A" { type: "AS", number: "9000", appendix: "1", appendix_revision: "A" }
   }
 }
