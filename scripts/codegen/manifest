@@ -88,3 +88,6 @@ cen_pfs
 # NISO joins with its grammar (relaton#45): RP/TR in both number-year
 # orders; the ANSI/NISO joint designations stay on the ansi substrate.
 niso
+doi
+isbn
+un
