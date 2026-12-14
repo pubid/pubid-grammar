@@ -91,8 +91,12 @@ grammar PubidBsi version "0.1.0" edition 2 {
   # 601, BS 6SP 4). A pattern, not a list: the dataset carries 57 such
   # tokens (2A ... 9F, 2PL, 3SP, 4HR). The Annex F members already in
   # multi_letter_prefix keep matching there first, so their trees do
-  # not move.
-  numbered_letter_prefix = 1*digit 1*upper
+  # not move. The space ahead of the series' own number is REQUIRED:
+  # ungoverned, the pattern claims the letter-tail numbers too
+  # ("BS 1000A:1961" would read the number 1000A as a series token and
+  # the ":1961" would hang unconsumed — the withdrawn catalogue's
+  # letter-edition rows, testsuite bsi.british_standard.0012 et al.).
+  numbered_letter_prefix = 1*digit 1*upper &(space)
   # multi first: `BS SP 139` must read SP, not the S of a one-letter
   # series.
   # !(letter): the series token ends here. Without it the single letter
@@ -933,6 +937,11 @@ grammar PubidBsi version "0.1.0" edition 2 {
     # run - now widened to the slashed/dotted/plussed spans the withdrawn
     # catalogue prints inside its iteration brackets.
     example "BS 1000[633/635]:1985" { publisher: "BS" number: "1000" iteration: { iteration: "633/635" } year: "1985" }
+    # The letter-edition numbers keep their reading: the numbered series
+    # token needs the space in front of its own number, so a digits+
+    # letter run before the year stays the number.
+    accept "BS 1000A:1961"
+    example "BS 1000A:1961" { publisher: "BS" number: "1000A" year: "1961" }
     reject "BS OHSAS 18001:2007"
     reject "nonsense"
   }
