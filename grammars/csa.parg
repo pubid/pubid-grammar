@@ -83,7 +83,10 @@ grammar PubidCsa version "0.1.0" edition 2 {
   base_csa_code = publisher code_pattern [trailing_block]
   continuation_code = [publisher] code_pattern [trailing_block] [amendment_slash]
   bundled_portion = code_pattern ((no_notation no_number [colon_year / dash_year]) / [colon_year / dash_year])
-  bundled_identifier = csa_code_first (" + ") as plus_separator bundled_portion_first (*(" + " bundled_portion_first)) [reaffirmation]
+  # Each bundle item is one keyed csa_code_part instance, so the engine
+  # pairs its part_* captures per item: an undated base with a dated
+  # amendment ("C22.2-60601-1 + A2:22") keeps the year on the amendment.
+  bundled_identifier = ((csa_code_first) as bundle_part 1*((" + ") as plus_separator (bundled_portion_first) as bundle_part)) as csa_code_part [reaffirmation]
   combined_slash = csa_code_first 1*(slash csa_code_part) [reaffirmation] [package_portion]
   combined_comma = {
     csa_code_first
@@ -212,5 +215,7 @@ grammar PubidCsa version "0.1.0" edition 2 {
     accept "CSA C22.2 NO. 60601-1"
     accept "CSA Z195-02"
     reject "nonsense"
+    accept "CSA C22.2 NO. 60601-1:14 + A2:22"
+    accept "CSA C22.2-60601-1 + A2:22"
   }
 }

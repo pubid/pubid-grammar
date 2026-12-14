@@ -205,6 +205,7 @@ grammar PubidCie version "0.1.0" edition 2 {
             (((upper)) as lang_code (colon) as lang_colon (century 2*digit !digit) as year)
             / (((upper)) as lang_code (century 2*digit !digit) as year)
             / (((century 2*digit !digit)) as slash_year)
+            / ((upper)) as lang_code
           )
         )
       ]
@@ -434,5 +435,8 @@ grammar PubidCie version "0.1.0" edition 2 {
       cor_number: "1"
     }
     reject "nonsense"
+    accept "CIE S 011/E:2003 (ISO 15469:2004(E))"
+    accept "CIE S 011/E (ISO 15469:2004(E))"
+    example "CIE S 011/E (ISO 15469:2004(E))" { number: "011" lang_code: "E" iso_reference: "15469:2004(E)" }
   }
 }

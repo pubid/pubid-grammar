@@ -117,8 +117,7 @@ grammar PubidBsi version "0.1.0" edition 2 {
   }
   committee_document = {
     (
-      ((2digit)) as year
-      (slash)
+      [ ((2digit)) as year (slash) ]
       ((8digit)) as document_number
       (space)
       "DC"
@@ -831,5 +830,8 @@ grammar PubidBsi version "0.1.0" edition 2 {
     accept "BS 5950-1:2000+A1:2010"
     accept "AMD 1"
     reject "nonsense"
+    accept "14/30300822 DC"
+    accept "30300822 DC"
+    example "30300822 DC" { document_number: "30300822" }
   }
 }
