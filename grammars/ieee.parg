@@ -688,8 +688,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
                     [space])]
                 ((number)) [((part_subpart_year / edition))])) as ieee_portion)
           slash "CSA" space
-          ((((("C" 2%x30-39 dot %x30-39 space ("No" / "NO") dot space (1*(%x30-39 / ".")) ((dash / ":"))
-                    2%x30-39))
+          ((((("C" 2%x30-39 dot %x30-39 space ("No" / "NO") dot space (1*%x30-39 *("." 1*%x30-39)) [((dash / ":")) 2%x30-39]))
                 / (("C" (1*(%x30-39 / ".")) dash 2%x30-39))
                 / (("C" 2%x30-39 dot %x30-39 space ("No" / "NO") dot space (1*(%x30-39 / ".")) ":" 2%x30-39))
                 / (("C" (1*(%x30-39 / ".")) ":" 2%x30-39))) as csa_portion))))
@@ -967,5 +966,9 @@ accept "IEEE/NACE Draft P2638/D2.4, Jan, 2020"
     reject "ISO/IEC 14515-1:2000"
     reject "IEC 62527:2007(E)"
     reject "IEC/ISO/IEEE 80005-1:2012"
+    accept "IEEE Std 844.1-2017/CSA C22.2 No. 293.1-17"
+    accept "IEEE Std 844.1/CSA C22.2 NO. 293.1"
+    accept "IEEE Std 844/CSA C22.2 NO. 293.1"
+    example "IEEE Std 844.1/CSA C22.2 NO. 293.1" { number: "844" part: ".1" csa_portion: "C22.2 NO. 293.1" }
   }
 }
