@@ -35,7 +35,8 @@ grammar PubidIec version "0.1.0" edition 2 {
   # documents print "CEI ..." identifiers; it parses as the IEC publisher.
   prefix_sole_publisher = {
     (
-      "IECQ OD" / "IECQ CS" / "IEC CAB" / "IEC CA" / "IECRE"
+      "IECQ OD" / "IECQ CS" / "IEC CAB" / "IEC CA" / "IEC ACEE"
+      / "IEC WT" / "IECRE"
       / "CISPR" / "IECEE" / "IECEx" / "IECQ" / "IEC" / "ISO" / "CEI"
     ) as publisher
   }
@@ -350,7 +351,7 @@ grammar PubidIec version "0.1.0" edition 2 {
   empty_date_slot = [colon] space
   third_part_edition = [empty_date_slot] [edition]
   ## The " DB" database marker rides AFTER the edition on the database
-  ## records ("IEC 60050 ED0 DB", "IEC 60417:2026 ED1 DB"); the dated ones
+  ## records ("IEC 61355 ED0 DB", "IEC 60417:2026 ED1 DB"); the dated ones
   ## carry it before the edition slot, inside second_part ("IEC 60417:2002
   ## DB"). It appears at BOTH tail positions — leading the tail and right
   ## behind the edition slot — because the edition slot's optional space
@@ -365,7 +366,7 @@ grammar PubidIec version "0.1.0" edition 2 {
     [fragment_notation]
     [all_parts]
   }
-  supplement_third_part_edition = [empty_date_slot] [supp_edition_rule]
+  supplement_third_part_edition = [(space / (colon space))] [supp_edition_rule]
   supplement_third_part = {
     supplement_third_part_edition
     [language]
@@ -373,7 +374,8 @@ grammar PubidIec version "0.1.0" edition 2 {
     [all_parts]
   }
   supplement_third_part2_edition = {
-    [empty_date_slot]
+    [(space / (colon space))]
+
     [ ( supp_edition_str [space] (1*digit [(dot 1*digit)]) as supp2_edition ) ]
   }
   supplement_third_part2 = {
@@ -396,15 +398,13 @@ grammar PubidIec version "0.1.0" edition 2 {
     [all_parts]
   }
 
-  ## The IEC publication series that number their documents exactly like a
-  ## typed stage but are not in iec_typed_stages: the ACEE report series
-  ## ("IEC ACEE 01:2018") and the WT series ("IEC WT 01:2001"). They lead the
-  ## alternation by the longest-first rule — neither is a prefix of a table
-  ## entry, nor is any table entry a prefix of them, so the order is
-  ## readability only.
+  ## The typed stages come from the iec_typed_stages table alone: the
+  ## ACEE/WT report series ride the committee publisher token instead
+  ## ("IEC ACEE 01:2018" binds publisher: "IEC ACEE"), so they are not
+  ## typed stages here.
   type_with_stage = {
     (
-      "ACEE" / "WT" / alt from_table "iec_typed_stages" column "abbr"
+      alt from_table "iec_typed_stages" column "abbr"
     ) as type_with_stage
     [digit as stage_iteration space]
   }
@@ -446,6 +446,10 @@ grammar PubidIec version "0.1.0" edition 2 {
     [space]
     second_part
     third_part_edition
+    # The database marker rides after the edition on the Webstore's
+    # database faces ("IEC 61355 ED0 DB", "IEC 61360-4 ED3 DB") as it
+    # already does after the date (second_part's own suffix).
+    [database_suffix]
   }
   identifier_copublishers = identifier_copublishers_no_third third_part
 
@@ -464,7 +468,8 @@ grammar PubidIec version "0.1.0" edition 2 {
     identifier_copublishers_no_third
     [( "-" / "‑" / "‐" )]
     (sheet_notation / sheet_notation_no_year)
-    third_part
+    [third_part_edition]
+
   }
   sheet_supplement_identifier = {
     identifier_copublishers_no_third
@@ -871,6 +876,8 @@ grammar PubidIec version "0.1.0" edition 2 {
     accept "IEC 62334/FRAG  1 ED1"
     accept "IEC 60335-2-89:2010/AMD2/FRAGF: ED2"
     accept "IEC 60335-2-27/AMD2/COR1/FRAGF ED5"
+    accept "IEC 61788-7:2006/FRAGF: ED2"
+    example "IEC 61788-7:2006/FRAGF: ED2" { publisher: "IEC", number_with_part: "61788-7", date: "2006", supp_type_with_stage: "FRAG", supp_number_with_part: "F", supp_edition: "2" }
     example "IEC 60050-802/COR1/FRAGC1 ED1" { publisher: "IEC", number_with_part: "60050-802", supp_type_with_stage: "COR", supp_number_with_part: "1", supp2_type_with_stage: "FRAGC", supp2_number_with_part: "1", supp2_edition: "1" }
     example "IEC 60915/FRAGC1E ED2" { publisher: "IEC", number_with_part: "60915", supp_type_with_stage: "FRAGC", supp_number_with_part: "1E", supp_edition: "2" }
     example "IEC 60335-2-27/AMD2/COR1/FRAGF ED5" { publisher: "IEC", number_with_part: "60335-2-27", supp_type_with_stage: "AMD", supp_number_with_part: "2", supp2_type_with_stage: "COR", supp2_number_with_part: "1", supp3_type_with_stage: "FRAG", supp3_number_with_part: "F", supp3_edition: "5" }
@@ -883,6 +890,10 @@ grammar PubidIec version "0.1.0" edition 2 {
     accept "IEC 60417:2026 ED1 DB"
     example "IEC 60050-C00101: ED0" { publisher: "IEC", number_with_part: "60050-C00101", edition: "0" }
     example "IEC 60417:2026 ED1 DB" { publisher: "IEC", number_with_part: "60417", date: "2026", edition: "1", database: "DB" }
+    accept "IEC 61355 ED0 DB"
+    accept "IEC 61360-4 ED3 DB"
+    accept "IEC 62474 ED0 DB"
+    example "IEC 61360-4 ED3 DB" { publisher: "IEC", number_with_part: "61360-4", edition: "3", database: "DB" }
     # A colon with no edition behind it is a truncated designation.
     reject "IEC 60050-C00101:"
 
@@ -896,10 +907,15 @@ grammar PubidIec version "0.1.0" edition 2 {
     example "IEC 60695-2-1/0:1994 ED1" { publisher: "IEC", number_with_part: "60695-2-1", sheet_number: "0", sheet_year: "1994", edition: "1" }
     example "IEC 60285-/1:1989 ED1" { publisher: "IEC", number_with_part: "60285", sheet_number: "1", sheet_year: "1989", edition: "1" }
 
-    # Publication series that number their documents like a typed stage.
+    # Publication series carried by the committee publisher token (the
+    # flywheel's design: the token rides `publisher`, not a typed stage).
     accept "IEC ACEE 01:2018"
+    accept "IEC ACEE 02:2018"
+    accept "IEC ACEE 03:2020"
+    accept "IEC WT 01:2001"
     accept "IEC WT 01:2001 ED1"
-    example "IEC ACEE 03:2020" { publisher: "IEC", type_with_stage: "ACEE", number_with_part: "03", date: "2020" }
+    example "IEC ACEE 01:2018" { publisher: "IEC ACEE", number_with_part: "01", date: "2018" }
+    example "IEC WT 01:2001 ED1" { publisher: "IEC WT", number_with_part: "01", date: "2001", edition: "1" }
     # The IEC Handbook numbers its document by its name, like VIM and SYMBOL.
     accept "IEC Handbook ED1"
     example "IEC Handbook ED1" { publisher: "IEC", number_with_part: "Handbook", edition: "1" }
