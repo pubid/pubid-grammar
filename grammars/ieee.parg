@@ -379,6 +379,15 @@ grammar PubidIeee version "0.1.0" edition 2 {
         / (slash "E" dash (1*%x30-39) as edition_e
           [([space] dash [space]) (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as edition_year
             [dash (month_numeric) as edition_month]])
+        # The external ISO stage on an IEEE draft (#846): the stage
+        # designator follows the draft ordinal after a comma
+        # ("P61111/D4,D=CDV-2026") - the ISO stage and the year are the
+        # identity's own facets, not another draft designator.
+        / (slash "D" (1*(%x30-39 / ".")) as draft_version_scalar
+          "," "D" "="
+          ((("FDIS" [%x30-39]) / ("FCD" [%x30-39]) / ("CDV" [%x30-39]) / ("DIS" [%x30-39])
+              / ("CD" [%x30-39]) / ("WD" [%x30-39]) / ("PWI" [%x30-39]) / ("NP" [%x30-39])) as iso_stage)
+          [("-" (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as year)])
         / (slash "D" ([ (dash) as draft_dash ]) (1*(%x30-39 / ".")) as draft_version_scalar
           [((comma / space) (month_name) as draft_month [(space / comma)]
               (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as draft_year)
@@ -424,6 +433,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
             [((([comma] space) / (comma [space])) (month_name) as draft_month [(space / comma)]
                 (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as draft_year)
               / (comma (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as draft_year)
+              / (":" (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as draft_year)
               / ((([space] dash [space]) (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as dash_year
                   [dash (month_numeric) as dash_month]))])
           / (space "D" [dash] (1*(%x30-39 / ".")) as draft_version_scalar
@@ -488,6 +498,15 @@ grammar PubidIeee version "0.1.0" edition 2 {
         / (slash "E" dash (1*%x30-39) as edition_e
           [([space] dash [space]) (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as edition_year
             [dash (month_numeric) as edition_month]])
+        # The external ISO stage on an IEEE draft (#846): the stage
+        # designator follows the draft ordinal after a comma
+        # ("P61111/D4,D=CDV-2026") - the ISO stage and the year are the
+        # identity's own facets, not another draft designator.
+        / (slash "D" (1*(%x30-39 / ".")) as draft_version_scalar
+          "," "D" "="
+          ((("FDIS" [%x30-39]) / ("FCD" [%x30-39]) / ("CDV" [%x30-39]) / ("DIS" [%x30-39])
+              / ("CD" [%x30-39]) / ("WD" [%x30-39]) / ("PWI" [%x30-39]) / ("NP" [%x30-39])) as iso_stage)
+          [("-" (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as year)])
         / (slash "D" ([ (dash) as draft_dash ]) (1*(%x30-39 / ".")) as draft_version_scalar
           [((comma / space) (month_name) as draft_month [(space / comma)]
               (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as draft_year)
@@ -856,6 +875,23 @@ grammar PubidIeee version "0.1.0" edition 2 {
     accept "ISO/IEC/IEEE P24748-3/D3_FDIS, April 2020 (E)"
     accept "ISO/IEC/IEEE P26511.2_FDIS 2018"
     accept "ISO/IEC/IEEE P24641_D3_CD2,March 2021"
+    # pubid#846: the external stage on the draft round-trips in both
+    # formats - the ISO face's colon year after the draft and the IEEE
+    # face's comma D= stage designator
+    accept "IEC/IEEE CDV P61111/D4:2026"
+    accept "IEC/IEEE P61111/D4,D=CDV-2026"
+    capture "IEC/IEEE CDV P61111/D4:2026" {
+      number: "61111"
+      iso_stage: "CDV"
+      draft_version_scalar: "4"
+      draft_year: "2026"
+    }
+    capture "IEC/IEEE P61111/D4,D=CDV-2026" {
+      number: "61111"
+      draft_version_scalar: "4"
+      iso_stage: "CDV"
+      year: "2026"
+    }
     # crawled stray slash between the joint publisher list and the stage
     accept "ISO/IEC/IEEE/ FDIS 15288"
     accept "ISO/IEC/IEEE/FDIS 15288"
