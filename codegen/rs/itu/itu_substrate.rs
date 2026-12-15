@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/itu.json (checksum
-//! sha256:4f7aade653aaf683a241b15bb51812cff3517e55b90436446e42c88ff7bf4748, source_hash cfea5bc964d9f577ca5904520085a0d4fabbe2ad571abf049c6848511a78e695,
+//! sha256:4d142dfbee8a57644ed06bdb183f35d67ea0109cf76cd4199bdb5a95ac667d88, source_hash 5611e377e1bf53ba14df56b43bafdd04d73ee6024da4f4219840900ebcecf2ed,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidItu";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:4f7aade653aaf683a241b15bb51812cff3517e55b90436446e42c88ff7bf4748";
-pub const SOURCE_HASH: &str = "cfea5bc964d9f577ca5904520085a0d4fabbe2ad571abf049c6848511a78e695";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:4d142dfbee8a57644ed06bdb183f35d67ea0109cf76cd4199bdb5a95ac667d88";
+pub const SOURCE_HASH: &str = "5611e377e1bf53ba14df56b43bafdd04d73ee6024da4f4219840900ebcecf2ed";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.

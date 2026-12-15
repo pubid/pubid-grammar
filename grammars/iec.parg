@@ -82,18 +82,38 @@ grammar PubidIec version "0.1.0" edition 2 {
   technical_group = technical_group_with_publisher / technical_group_bare
 
   wp_type = (("TR" / "TS" / "SRD") space) as wp_type
+  ## A working programme's designation is a TC-SCOPED project reference, not
+  ## an IEC document number — "86B-15", "SyCCOMM-1" stay whole and render
+  ## unchanged (pubid's pnw_stage_spec ruling). IEC's pre-stage project list
+  ## prints the same reference with segments the base number shapes cannot
+  ## hold: a committee prefix ("CIS/A-22-1", "CIS/A-SQ-106", "SyCBDC-2-1",
+  ## "JTC1-SC25-3361"), a letter-led number ("SQ-106") and a placeholder
+  ## number ("62XXX-1", which the digit+single-letter shape clipped to
+  ## "62X"). So the chain is captured WHOLE into number_with_part, with dash
+  ## and slash as separators. A space may continue the chain only before a
+  ## digit (the spaced JTC spelling "JTC1/SC 25-2775"), so the " ED1" tail can
+  ## never be swallowed: "PWI 4 ED" keeps its number at "4".
   wp_number = {
     (
-      (
-        (1*(upper / lower))
-        (*(upper / lower / digit))
-        [(dash 1*digit)]
-      ) as number_with_part
-    ) / number_with_part
+      1*((upper / lower / digit) / %x5F / %x26 / %x2C)
+      *(
+        (dash / "/" / ( " " &digit ))
+        1*((upper / lower / digit) / %x5F / %x26 / %x2C)
+      )
+    ) as number_with_part
   }
+  ## The project list's pre-stage tokens. PWI and PNW ride iec_typed_stages;
+  ## the earlier ones do not — they are project-list markers, not typed
+  ## stages — so they are spelled here. No token is a prefix of another, and
+  ## the lower-case "prePNW" is IEC's own spelling of the same stage.
+  wp_stage_token = "PREDTR" / "PRECD" / "PREPNW" / "prePNW" / "PWI" / "PNW"
+  ## The project list also prints a TRUNCATED edition marker — "PWI 4 ED",
+  ## "PWI 80-859 ED": the token with no number. It binds nothing, so the
+  ## record carries no edition rather than an invented one.
+  wp_edition = space ( edition / ( "Edition" / "Ed." / "ED" / "Ed" ) )
   working_programme = {
-    ("PWI" / "PNW") as wp_stage
-    space [wp_type] wp_number [(space edition)]
+    wp_stage_token as wp_stage
+    space [wp_type] wp_number [wp_edition]
   }
 
   working_document = {
@@ -114,7 +134,11 @@ grammar PubidIec version "0.1.0" edition 2 {
       / "VIM"
       / "SYMBOL"
       / (1*6digit "v" 1*digit *letter [("_" 1*letter)])
-      / (2*4upper [(dash 1*digit)] *upper_digit)
+      # A bare pre-stage token ("PWI", "PREPNW") is a project-list marker,
+      # not a number: every real row carries a designation after it
+      # ("PREPNW 101-6", routed through working_programme), so the token
+      # alone must not ride the plain ALL-CAPS number branch.
+      / (!(wp_stage_token !upper_digit) 2*4upper [(dash 1*digit)] *upper_digit)
       / (1*6digit [*1letter [("_" 1*letter)]])
     )
   }
@@ -135,14 +159,17 @@ grammar PubidIec version "0.1.0" edition 2 {
   # capture site: a capture wrapping a bare rule ref expands to a list
   # of element hashes, while the inlined body binds as one scalar
   # string.
+  # "Handbook" is a word designation in the VIM/SYMBOL family: the IEC
+  # Handbook numbers its document by its name ("IEC Handbook ED1").
   number_with_part = {
     (
       (
         ("DIR" *(space 1*(upper / digit)))
         / "VIM"
         / "SYMBOL"
+        / "Handbook"
         / ( 1*6digit "v" 1*digit *(upper / lower) [("_" 1*(upper / lower))] )
-        / ( 2*4upper [(dash 1*digit)] *(upper / digit) )
+        / ( (!(wp_stage_token !upper_digit) 2*4upper [(dash 1*digit)] *(upper / digit) ))
         / ( 1*6digit [*1(upper / lower) [("_" 1*(upper / lower))]] )
       )
       [
@@ -213,7 +240,7 @@ grammar PubidIec version "0.1.0" edition 2 {
             / "VIM"
             / "SYMBOL"
             / ( 1*6digit "v" 1*digit *(upper / lower) [("_" 1*(upper / lower))] )
-            / ( 2*4upper [(dash 1*digit)] *(upper / digit) )
+            / ( (!(wp_stage_token !upper_digit) 2*4upper [(dash 1*digit)] *(upper / digit) ))
             / ( 1*6digit [*1(upper / lower) [("_" 1*(upper / lower))]] )
           )
           [
@@ -248,9 +275,14 @@ grammar PubidIec version "0.1.0" edition 2 {
   supp_edition_rule = supp_edition_str [space] (1*digit [(dot 1*digit)]) as supp_edition
 
   # Second-supplement layer (/AMD1:2018/COR1:2019): supp2_* names.
+  # "FRAGC" PRECEDES the table: the table carries "FRAG" too, and an ordered
+  # choice never backtracks into a succeeded alternative — with the table
+  # first, "FRAG" claimed "…/COR1/FRAGC1 ED1" and left "C1" dangling (the
+  # pubid#731 hand-off). The trailing "FRAG" alternative stays for
+  # readability; the table supplies it either way.
   supp2_type_with_stage = {
     (
-      alt from_table "iec_typed_stages" column "abbr" / "FRAGC" / "FRAG"
+      "FRAGC" / alt from_table "iec_typed_stages" column "abbr" / "FRAG"
     ) as supp2_type_with_stage
   }
   supplement_second_part2 = {
@@ -263,7 +295,7 @@ grammar PubidIec version "0.1.0" edition 2 {
             / "VIM"
             / "SYMBOL"
             / ( 1*6digit "v" 1*digit *(upper / lower) [("_" 1*(upper / lower))] )
-            / ( 2*4upper [(dash 1*digit)] *(upper / digit) )
+            / ( (!(wp_stage_token !upper_digit) 2*4upper [(dash 1*digit)] *(upper / digit) ))
             / ( 1*6digit [*1(upper / lower) [("_" 1*(upper / lower))]] )
           )
           [
@@ -309,8 +341,31 @@ grammar PubidIec version "0.1.0" edition 2 {
     ("FRAGC" / "FRAG") as fragment_type
     (1*digit) as fragment_number
   }
-  third_part_edition = [space] [edition]
-  third_part = third_part_edition [database_suffix] [language] [fragment_notation] [all_parts]
+  ## An EMPTY date slot: IEC's database and concept records print the date
+  ## separator with no date when the record carries no publication year
+  ## ("IEC 60050-C00101: ED0", "IEC 61360-C00170: ED3",
+  ## "IEC 60309-3:1994/FRAG1: ED1", "…/AMD2/FRAGF: ED2"), so the leftover
+  ## ":" rides in front of the edition slot. The space is still required
+  ## behind it, so a colon with no edition after it fails and a truncated
+  ## designation ("IEC 60050-C00101:") stays rejected.
+  empty_date_slot = [colon] space
+  third_part_edition = [empty_date_slot] [edition]
+  ## The " DB" database marker rides AFTER the edition on the database
+  ## records ("IEC 61355 ED0 DB", "IEC 60417:2026 ED1 DB"); the dated ones
+  ## carry it before the edition slot, inside second_part ("IEC 60417:2002
+  ## DB"). It appears at BOTH tail positions — leading the tail and right
+  ## behind the edition slot — because the edition slot's optional space
+  ## would otherwise swallow the space in front of "DB" on the trailing
+  ## spelling. Both positions bind the same `database` key; only one
+  ## participates on any single designation.
+  third_part = {
+    [database_suffix]
+    third_part_edition
+    [database_suffix]
+    [language]
+    [fragment_notation]
+    [all_parts]
+  }
   supplement_third_part_edition = [(space / (colon space))] [supp_edition_rule]
   supplement_third_part = {
     supplement_third_part_edition
@@ -320,6 +375,7 @@ grammar PubidIec version "0.1.0" edition 2 {
   }
   supplement_third_part2_edition = {
     [(space / (colon space))]
+
     [ ( supp_edition_str [space] (1*digit [(dot 1*digit)]) as supp2_edition ) ]
   }
   supplement_third_part2 = {
@@ -328,7 +384,24 @@ grammar PubidIec version "0.1.0" edition 2 {
     [fragment_notation]
     [all_parts]
   }
+  ## The third supplement layer's own tail (…/AMD2/COR1/FRAGF ED5): the
+  ## fragment's edition, captured under a supp3_* name so it can never
+  ## collapse onto the inner layers' editions.
+  supplement_third_part3_edition = {
+    [empty_date_slot]
+    [ ( supp_edition_str [space] (1*digit [(dot 1*digit)]) as supp3_edition ) ]
+  }
+  supplement_third_part3 = {
+    supplement_third_part3_edition
+    [language]
+    [fragment_notation]
+    [all_parts]
+  }
 
+  ## The typed stages come from the iec_typed_stages table alone: the
+  ## ACEE/WT report series ride the committee publisher token instead
+  ## ("IEC ACEE 01:2018" binds publisher: "IEC ACEE"), so they are not
+  ## typed stages here.
   type_with_stage = {
     (
       alt from_table "iec_typed_stages" column "abbr"
@@ -354,9 +427,12 @@ grammar PubidIec version "0.1.0" edition 2 {
     third_part
   }
 
+  # "FRAGC" leads for the same reason as on supp2_type_with_stage: the
+  # table's "FRAG" is a prefix of it, and a succeeded alternative is never
+  # revisited ("IEC 60915/FRAGC1E ED2" — the corrigendum-fragment face).
   supplement_type_with_stage = {
     (
-      alt from_table "iec_typed_stages" column "abbr" / "FRAGC" / "FRAG"
+      "FRAGC" / alt from_table "iec_typed_stages" column "abbr" / "FRAG"
     ) as supp_type_with_stage
   }
 
@@ -383,10 +459,17 @@ grammar PubidIec version "0.1.0" edition 2 {
     (colon) ( ("19" / "20") 2*digit !digit ) as sheet_year
   }
   sheet_notation_no_year = slash (1*digit) as sheet_number
+  ## The sheet notation carries its own tail: a dated or bare sheet is a
+  ## whole designation ("IEC 60695-2-1/4 ED1", "IEC 60695-2-4/0 ED2"), so the
+  ## edition/database slot follows it. The optional leading dash is the old
+  ## part-carrying spelling ("IEC 60285-/1:1989 ED1"): the base prints its
+  ## part separator with no part because the sheet carries the part.
   sheet_identifier = {
     identifier_copublishers_no_third
+    [( "-" / "‑" / "‐" )]
     (sheet_notation / sheet_notation_no_year)
     [third_part_edition]
+
   }
   sheet_supplement_identifier = {
     identifier_copublishers_no_third
@@ -451,7 +534,7 @@ grammar PubidIec version "0.1.0" edition 2 {
           / "VIM"
           / "SYMBOL"
           / ( 1*6digit "v" 1*digit *(upper / lower) [("_" 1*(upper / lower))] )
-          / ( 2*4upper [(dash 1*digit)] *(upper / digit) )
+          / ( (!(wp_stage_token !upper_digit) 2*4upper [(dash 1*digit)] *(upper / digit) ))
           / ( 1*6digit [*1(upper / lower) [("_" 1*(upper / lower))]] )
         )
         [
@@ -484,11 +567,17 @@ grammar PubidIec version "0.1.0" edition 2 {
     ]
     third_part
   }
+  ## A supplement layer's designation follows its token after one space
+  ## ("…/DAM 2.3:2022") or none ("…/DAM1:2019"); IEC's data occasionally
+  ## prints two ("IEC 62334/FRAG  1 ED1", "IEC 60335-2-2/AMD1/FRAG  1 ED5"),
+  ## so the second space is admitted here instead of being normalized away
+  ## binder-side.
+  supp_layer_space = space [space]
   supplement_identifier_no_third = {
     identifier_copublishers_no_third
     [language]
     slash supplement_type_with_stage
-    [space] supplement_second_part
+    [supp_layer_space] supplement_second_part
   }
   ## The [language] slot between the base designation and the supplement
   ## token: the renderer prints the BASE document's languages right after
@@ -498,10 +587,15 @@ grammar PubidIec version "0.1.0" edition 2 {
   ## capture lands on the base: the builder's supplement branch rejects
   ## only the supp_* keys into the base hash.
   supplement_identifier = supplement_identifier_no_third supplement_third_part
-  supplement_supplement_identifier = {
+  ## The two-supplement chain split at its tail, so a third layer
+  ## (…/AMD2/COR1/FRAGF) can extend the same prefix.
+  supplement_supplement_no_third = {
     supplement_identifier_no_third
     slash supp2_type_with_stage
-    [space] supplement_second_part2
+    [supp_layer_space] supplement_second_part2
+  }
+  supplement_supplement_identifier = {
+    supplement_supplement_no_third
     supplement_third_part2
   }
 
@@ -557,6 +651,55 @@ grammar PubidIec version "0.1.0" edition 2 {
     supplement_third_part2
   }
 
+  ## A THIRD supplement layer, letter-coded fragment only — the amendment +
+  ## corrigendum + fragment stacks of IEC 60335-2-27 ("IEC 60335-2-27/AMD2/
+  ## COR1/FRAGF ED5"). Captures are global by name, so the outer layer needs
+  ## its own supp3_* names; the builder peels them the way it peels supp2_*.
+  ## Only the letter-coded fragment is attested at this depth, so the depth
+  ## stays closed for every other supplement type.
+  third_depth_fragment_identifier = {
+    supplement_supplement_no_third
+    slash
+    "FRAG" as supp3_type_with_stage
+    ( fragment_designation ) as supp3_number_with_part
+    supplement_third_part3
+  }
+
+  ## The Guide face prints its type token twice in IEC's data ("IEC GUIDE
+  ## Guide 124 ED1"): the typed stage "GUIDE" and then the word again in
+  ## front of the number. The repeated word carries no information of its own
+  ## — the type slot already holds it — so it is consumed unbound rather than
+  ## given a wire key.
+  doubled_guide_identifier = {
+    prefix_sole_publisher
+    space
+    ( guide_prefix as type_with_stage space )
+    ( guide_prefix space )
+    second_part
+    third_part
+  }
+
+  ## The TR/TS/SRD face that spells the edition out INSIDE the designation
+  ## ("IEC TR 63098-5-EDITION 1 ED1"): the number ends at the part, the
+  ## spelled-out edition is the record's edition, and the abbreviated "ED1"
+  ## that repeats it is consumed unbound. The rule is anchored on the literal
+  ## "-EDITION", which no well-formed designation carries, so it can claim
+  ## nothing else.
+  spelled_edition_identifier = {
+    prefix_sole_publisher
+    space
+    [copublishers]
+    [slash]
+    [type_with_stage]
+    [space]
+    ( 1*6digit [( "-" / "‑" / "‐" ) 1*digit] ) as number_with_part
+    ( "-EDITION" / " EDITION" )
+    space
+    ( 1*digit [(dot 1*digit)] ) as edition
+    [ ( space ( "ED" / "Ed" / "Ed." / "Edition" ) [(dot 1*digit)] [space] [1*digit] ) ]
+    [database_suffix]
+  }
+
   identifier = {
       working_programme
     / technical_group
@@ -564,6 +707,7 @@ grammar PubidIec version "0.1.0" edition 2 {
     / legacy_supplement
     / sheet_supplement_identifier
     / sheet_identifier
+    / third_depth_fragment_identifier
     / supplement_supplement_fragment_identifier
     / supplement_supplement_fragment_code_identifier
     / supplement_supplement_identifier
@@ -571,6 +715,8 @@ grammar PubidIec version "0.1.0" edition 2 {
     / title_bearing_identifier
     / supplement_fragment_identifier
     / supplement_identifier
+    / doubled_guide_identifier
+    / spelled_edition_identifier
     / identifier_copublishers
   }
 
@@ -616,6 +762,9 @@ grammar PubidIec version "0.1.0" edition 2 {
     legacy_copublisher -> legacy_copublisher (string)
     supp_type_with_stage -> supp_type_with_stage (string)
     supp2_type_with_stage -> supp2_type_with_stage (string)
+    supp3_type_with_stage -> supp3_type_with_stage (string)
+    supp3_number_with_part -> supp3_number_with_part (string)
+    supp3_edition -> supp3_edition (string)
     type_with_stage_fr -> type_with_stage_fr (string)
     fragment_type -> fragment_type (string)
     fragment_number -> fragment_number (string)
@@ -683,25 +832,106 @@ grammar PubidIec version "0.1.0" edition 2 {
     example "IEC Technology and Market Outlook Paper MSWtE:2023" { publisher: "IEC", type_with_stage: "Technology and Market Outlook Paper", title: "MSWtE", date: "2023" }
     reject "IEC White Paper"
     reject "IEC Trend Report"
-    # The flywheel gaps (pubid#830-series, testsuite#134 round 2026-12-13):
-    # the committee/system publisher tokens, the database marker after the
-    # edition, the sheet face's own edition, and the colon before a
-    # supplement edition.
+
+    # The pre-stage project codes (the index-gap wave): the stage token, an
+    # optional deliverable type, and a TC-scoped project reference captured
+    # whole — a committee prefix, a letter-led or placeholder number, and the
+    # spaced JTC spelling all ride number_with_part.
+    accept "PWI CIS/A-22-1 ED1"
+    accept "PWI CIS/A-SQ-106 ED1"
+    accept "PWI TR SyCBDC-2-1"
+    accept "PWI TR JSyCBDC-2-4"
+    accept "PWI TR CIS/H-1"
+    accept "PNW CIS/D-1-26 ED1"
+    accept "PNW JTC1/SC 25-2775 ED1"
+    accept "PNW TS JTC1-SC25-3361 ED1"
+    accept "PRECD TR 62XXX-1 ED1"
+    accept "PREDTR TR 103-1"
+    accept "PREPNW 47D-2 ED1"
+    accept "prePNW TS 101-4 ED1"
+    accept "PWI 4 ED"
+    example "PWI CIS/A-SQ-106 ED1" { wp_stage: "PWI", number_with_part: "CIS/A-SQ-106", edition: "1" }
+    example "PNW TS JTC1-SC25-3361 ED1" { wp_stage: "PNW", wp_type: "TS ", number_with_part: "JTC1-SC25-3361", edition: "1" }
+    example "PNW JTC1/SC 25-2775 ED1" { wp_stage: "PNW", number_with_part: "JTC1/SC 25-2775", edition: "1" }
+    example "PRECD TR 62XXX-1 ED1" { wp_stage: "PRECD", wp_type: "TR ", number_with_part: "62XXX-1", edition: "1" }
+    # A truncated edition marker binds no edition at all.
+    example "PWI 4 ED" { wp_stage: "PWI", number_with_part: "4" }
+    # A stage token alone is not an identifier. The type-only truncation
+    # ("prePNW TS") is NOT pinned: with the designation truncated away the
+    # type word is indistinguishable from a bare number, and no such row
+    # exists in the harvest — the real shape ("prePNW TS 101-4 ED1")
+    # accepts above.
+    reject "PWI"
+    reject "PREPNW"
+
+    # A fragment after a corrigendum/amendment: "FRAGC" must lead the typed
+    # stage alternation (the table's "FRAG" is its prefix), the layer's
+    # edition may follow an empty date slot, and a third layer carries the
+    # letter-coded fragment of the AMD+COR stacks.
+    accept "IEC 60050-802/COR1/FRAGC1 ED1"
+    accept "IEC 60417/COR125/FRAGC125 ED1"
+    accept "IEC 60915/FRAGC1E ED2"
+    accept "IEC TS 61340-5-1/COR1/FRAGC1 ED0"
+    accept "IEC 60309-3:1994/FRAG1: ED1"
+    accept "IEC 62334/FRAG  1 ED1"
+    accept "IEC 60335-2-89:2010/AMD2/FRAGF: ED2"
+    accept "IEC 60335-2-27/AMD2/COR1/FRAGF ED5"
+    accept "IEC 61788-7:2006/FRAGF: ED2"
+    example "IEC 61788-7:2006/FRAGF: ED2" { publisher: "IEC", number_with_part: "61788-7", date: "2006", supp_type_with_stage: "FRAG", supp_number_with_part: "F", supp_edition: "2" }
+    example "IEC 60050-802/COR1/FRAGC1 ED1" { publisher: "IEC", number_with_part: "60050-802", supp_type_with_stage: "COR", supp_number_with_part: "1", supp2_type_with_stage: "FRAGC", supp2_number_with_part: "1", supp2_edition: "1" }
+    example "IEC 60915/FRAGC1E ED2" { publisher: "IEC", number_with_part: "60915", supp_type_with_stage: "FRAGC", supp_number_with_part: "1E", supp_edition: "2" }
+    example "IEC 60335-2-27/AMD2/COR1/FRAGF ED5" { publisher: "IEC", number_with_part: "60335-2-27", supp_type_with_stage: "AMD", supp_number_with_part: "2", supp2_type_with_stage: "COR", supp2_number_with_part: "1", supp3_type_with_stage: "FRAG", supp3_number_with_part: "F", supp3_edition: "5" }
+
+    # The electropedia concept records and the database records: an empty
+    # date slot in front of the edition, and the " DB" marker after it.
+    accept "IEC 60050-C00101: ED0"
+    accept "IEC 61360-C00170: ED3"
+    accept "IEC 60050 ED0 DB"
+    accept "IEC 60417:2026 ED1 DB"
+    example "IEC 60050-C00101: ED0" { publisher: "IEC", number_with_part: "60050-C00101", edition: "0" }
+    example "IEC 60417:2026 ED1 DB" { publisher: "IEC", number_with_part: "60417", date: "2026", edition: "1", database: "DB" }
+    accept "IEC 61355 ED0 DB"
+    accept "IEC 61360-4 ED3 DB"
+    accept "IEC 62474 ED0 DB"
+    example "IEC 61360-4 ED3 DB" { publisher: "IEC", number_with_part: "61360-4", edition: "3", database: "DB" }
+    # A colon with no edition behind it is a truncated designation.
+    reject "IEC 60050-C00101:"
+
+    # The sheet notation is a whole designation: it carries the edition tail
+    # itself, and the old part-carrying spelling leaves the base's part
+    # separator dangling in front of the sheet.
+    accept "IEC 60695-2-1/0:1994 ED1"
+    accept "IEC 60695-2-1/4 ED1"
+    accept "IEC 60285-/1:1989 ED1"
+    accept "IEC TS 60695-2-4/2:1994 ED1"
+    example "IEC 60695-2-1/0:1994 ED1" { publisher: "IEC", number_with_part: "60695-2-1", sheet_number: "0", sheet_year: "1994", edition: "1" }
+    example "IEC 60285-/1:1989 ED1" { publisher: "IEC", number_with_part: "60285", sheet_number: "1", sheet_year: "1989", edition: "1" }
+
+    # Publication series carried by the committee publisher token (the
+    # flywheel's design: the token rides `publisher`, not a typed stage).
     accept "IEC ACEE 01:2018"
     accept "IEC ACEE 02:2018"
     accept "IEC ACEE 03:2020"
     accept "IEC WT 01:2001"
     accept "IEC WT 01:2001 ED1"
-    accept "IEC 61355 ED0 DB"
-    accept "IEC 61360-4 ED3 DB"
-    accept "IEC 62474 ED0 DB"
-    accept "IEC TS 60695-2-4/2:1994 ED1"
-    accept "IEC 61788-7:2006/FRAGF: ED2"
     example "IEC ACEE 01:2018" { publisher: "IEC ACEE", number_with_part: "01", date: "2018" }
     example "IEC WT 01:2001 ED1" { publisher: "IEC WT", number_with_part: "01", date: "2001", edition: "1" }
-    example "IEC 61360-4 ED3 DB" { publisher: "IEC", number_with_part: "61360-4", edition: "3", database: "DB" }
-    example "IEC TS 60695-2-4/2:1994 ED1" { publisher: "IEC", type_with_stage: "TS", number_with_part: "60695-2-4", sheet_number: "2", sheet_year: "1994", edition: "1" }
-    example "IEC 61788-7:2006/FRAGF: ED2" { publisher: "IEC", number_with_part: "61788-7", date: "2006", supp_type_with_stage: "FRAG", supp_number_with_part: "F", supp_edition: "2" }
+    # The IEC Handbook numbers its document by its name, like VIM and SYMBOL.
+    accept "IEC Handbook ED1"
+    example "IEC Handbook ED1" { publisher: "IEC", number_with_part: "Handbook", edition: "1" }
+
+    # Two data spellings that carry their information twice.
+    accept "IEC GUIDE Guide 124 ED1"
+    example "IEC GUIDE Guide 124 ED1" { publisher: "IEC", type_with_stage: "GUIDE", number_with_part: "124", edition: "1" }
+    accept "IEC TR 63098-5-EDITION 1 ED1"
+    example "IEC TR 63098-5-EDITION 1 ED1" { publisher: "IEC", type_with_stage: "TR", number_with_part: "63098-5", edition: "1" }
+
+    # Malformed source records that must stay rejected: the doubled copublisher
+    # separator (an IEC//IEEE//ISO crawl artifact) and a serialized parse tree
+    # printed in the identifier's place.
     reject "IEC//IEEE// 63195-2 ED2"
+    reject "IEC//IEEE/// PAS 62209-5 ED1"
+    reject "ISO//IEC// 14763-6 ED1"
+    reject "IEC [{digit: \"6\"}, {digit: \"0\"}]/FRAG[{digit: \"1\"}] ED4"
   }
 }

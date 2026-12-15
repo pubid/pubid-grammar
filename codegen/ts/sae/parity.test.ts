@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/sae.json (checksum
-//! sha256:c95d86491dfe2414e3f1883359984b4aeaec44656b98ed7fe7fbbe31b2e3dd8a, source_hash 204b7183faedf1026e76016e92d3e9904d81930ed04d7a9d54849ac78f1ad6e7,
+//! sha256:2dc62f8200b495dc44c8d5a470f36ccd5c790881eae29ce6c9d4949ad3cf8517, source_hash 84db64d008cb2a3ada6fa9eb7736a7c5101c8adc4ce26767c063cffa8d7e0418,
 //! compiler_version 1.5.1.0).
 //!
 //! The M5b conformance scaffold: the corpus gate (every frozen
