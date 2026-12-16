@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/evs.json (checksum
-//! sha256:a48a892a3ea944bea8910cd4c4ee79892c17b5c622d14548b4728def0474120b, source_hash 81b5c28a9283a4018680310f2a237f250305070a3f1ac429796198500a2c2c95,
+//! sha256:2550485677a613fe5630ae21fbe5e1779a83cb6d367cfffb33b116ca9d74fbfd, source_hash d89264f0a76e648cd87280c2b2454ef4fbc29f322987dac9c77084c31c0e1445,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidEvs";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:a48a892a3ea944bea8910cd4c4ee79892c17b5c622d14548b4728def0474120b";
-pub const SOURCE_HASH: &str = "81b5c28a9283a4018680310f2a237f250305070a3f1ac429796198500a2c2c95";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:2550485677a613fe5630ae21fbe5e1779a83cb6d367cfffb33b116ca9d74fbfd";
+pub const SOURCE_HASH: &str = "d89264f0a76e648cd87280c2b2454ef4fbc29f322987dac9c77084c31c0e1445";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -58,6 +58,7 @@ pub const DERIVE_DECLARED: &[&str] = &[];
 /// The artifact's ordered-choice advisories (lint), verbatim —
 /// ordering is semantic in an ordered-choice grammar.
 pub const ORDER_WARNINGS: &[&str] = &[
+    "rule ets_year_tail: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule cen_cenelec.publisher: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule cen_cenelec.publisher: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule cen_cenelec.publisher: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",

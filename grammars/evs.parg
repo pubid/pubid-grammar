@@ -56,18 +56,34 @@ grammar PubidEvs version "0.6.0" edition 2 {
   # (+ their amendments and corrigenda). The joint org is listed first:
   # ordered choice is decisive, so "ISO" would otherwise claim "ISO/IEC"
   # and fail on the slash.
+  #
+  # The wave-3 tracker faces (relaton-data-evs#5, third pass): the joint
+  # "ISO/IEC/IEEE" adoption ("EVS-ISO/IEC/IEEE 12207:2021"); the typed
+  # prefixes — "ISO/IEC TR 15271", "ISO/TR 13569", "IEC/TR 61000-1-1",
+  # "ISO/IEC Guide 99" — whose printed prefix is the intl_org token (the
+  # "EN ISP" precedent), type word included; the multi-level part
+  # ("EVS-IEC 60364-4-42:2003"); the IEV paragraph part in parentheses
+  # ("EVS-IEC 60050(161):2000", the IEC 60050-161 number); and the
+  # modified-adoption marker ("EVS-ISO 1928-MOD:2021").
   evs_intl = {
     (
-      ((("ISO/IEC" / "ISO" / "IEC") as intl_org) " " (1*%x30-39) as number)
-      [("-" (1*%x30-39) as part)]
+      ((("ISO/IEC/IEEE" / "ISO/IEC" / "ISO" / "IEC")
+        [((" " ("TR" / "TS" / "Guide")) / ("/" ("TR" / "TS")))]) as intl_org)
+      " " (1*%x30-39) as number
+      [("-" (1*(%x30-39 / "-")) as part)]
+      [("(" ((1*%x30-39) as part_paren) ")")]
+      [("-" ("MOD" as mod_mark))]
       [(":" (4*4%x30-39) as year)]
     )
   }
   # "EVS-ETS 300 049-1 ed.1:1994" — the EVS adoption of an ETSI European
   # Telecommunications Standard (relaton-data-evs#5). The shop prints
-  # "ETS <number>[-<part>][/A<n>] [ ed.<ordinal>][:<year>]": the number is
+  # "<KIND> <number>[-<part>][/A<n>] [ ed.<ordinal>][:<year>]" where KIND is
+  # "ETS", the interim "I-ETS" ("EVS-I-ETS 300 131:2001") or the "TBR"
+  # Technical Basis for Regulation ("EVS-TBR 006:2001"); the number is
   # space-separated like the CEN spine's ("300 049") and the part chain is
-  # the spine's spelling ("300 392-10-10"). The edition is the ETSI ordinal
+  # the spine's spelling ("300 392-10-10"), a shop row printing a dot for
+  # the first dash ("EVS-ETS 300 392.10-14:2000"). The edition is the ETSI ordinal
   # "ed.<n>" — neither the CEN " V<x.y.z>" version nor the ETSI flavor's own
   # date-stamped form, so the face is authored here. The EVS year is
   # printed with a space before the colon in a few rows ("EVS-ETS 300 001
@@ -77,17 +93,28 @@ grammar PubidEvs version "0.6.0" edition 2 {
   # "EVS-ETS 300 288/A1:2001") belongs to the ETS designation; one printed
   # after the year ("EVS-ETS 300 297:2001/A1:2002") reaches the EVS
   # supplement run like every other supplement.
+  # The ETSI-face year and its shop typos: after a colon (an optional
+  # leading space before it), or the dot some rows print for the colon
+  # ("ed.2 .2006"); a truncated 3-digit year ("ed.4:200"); a doubled year
+  # ("ed.1:1996:2005" — the first year is the designation's, the second is
+  # consumed but not a facet); and the dangling colon with no year
+  # ("ed.1:").
+  ets_year_tail = {
+    (([" "] (":" / ".") (3*4%x30-39) as year [":" (4*4%x30-39)])
+     / ([" "] ":"))
+  }
   evs_ets = {
     (
-      "ETS" " "
+      (("I-ETS" / "ETS" / "TBR") as ets_kind) " "
       ((1*%x30-39) (*(" " (1*%x30-39)))) as number
-      [("-" (1*(%x30-39 / "-")) as part)]
+      [("-" / ".") (1*(%x30-39 / "-")) as part]
       [evs_a]
       # "ed.<ordinal>" prints dotted ("EVS-EN 300 092-5 ed.1.2.4:2005") and
       # one shop row truncates the ordinal to the bare token ("EVS-ETS 300
-      # 058-5 ed.:2006"): the token alone binds no edition.
-      [(" " "ed." [(1*%x30-39 *("." (1*%x30-39))) as edition])]
-      [([" "] ":" (4*4%x30-39) as year)]
+      # 058-5 ed.:2006"): the token alone binds no edition. A doubled dot
+      # ("EVS-ETS 300 910 ed..7:2006") prints the same ordinal.
+      [(" " "ed." ["."] [(1*%x30-39 *("." (1*%x30-39))) as edition])]
+      [ets_year_tail]
     )
   }
   # "EVS-EN ISP 10607-1:1999" — the EVS adoption of a European standard
@@ -102,12 +129,13 @@ grammar PubidEvs version "0.6.0" edition 2 {
       [(":" (4*4%x30-39) as year)]
     )
   }
-  # "EVS 921:2019", "EVS-TS 1:2019", "EVS-TR 1:2019", and the home-grown
-  # series published in parts ("EVS 1991-4:2003", "EVS 1992-1-1:2003",
-  # "EVS 812-1:2013/A1:2016"). The part chain is the CEN spine's spelling:
-  # digits and dashes, one capture ("1-1").
+  # "EVS 921:2019", "EVS-TS 1:2019", "EVS-TR 1:2019", "EVS JUHEND 1:1998"
+  # (the Estonian guide), and the home-grown series published in parts
+  # ("EVS 1991-4:2003", "EVS 1992-1-1:2003", "EVS 812-1:2013/A1:2016").
+  # The part chain is the CEN spine's spelling: digits and dashes, one
+  # capture ("1-1").
   evs_plain = {
-    ([(("TS" / "TR") as evs_type) " "]) (1*%x30-39) as number
+    ([(("TS" / "TR" / "JUHEND") as evs_type) " "]) (1*%x30-39) as number
     [("-" (1*(%x30-39 / "-")) as part)]
     [(":" (4*4%x30-39) as year)]
     # The Estonian word designation of a companion publication: "EVS 18001
@@ -128,10 +156,11 @@ grammar PubidEvs version "0.6.0" edition 2 {
   # "+A1:2024" / "/A1:2024" — the CEN-style amendment face of a direct
   # ISO/IEC adoption ("EVS-ISO 28000:2022+A1:2024"). On an EN adoption the
   # CEN spine consumes this face itself, so it only reaches the EVS list
-  # after evs_intl. No space spelling: that belongs to AMD alone.
+  # after evs_intl. No space spelling: that belongs to AMD alone. The
+  # "prA" kind is the draft amendment ("EVS-ISO 6107:2021/prA1").
   evs_a = {
     (
-      (("+" as supp_plus / "/" as supp_slash) ("A" as amd_kind))
+      (("+" as supp_plus / "/" as supp_slash) (("prA" / "A") as amd_kind))
       (1*%x30-39) as amd_number
       [(":" (4*4%x30-39) as amd_year)]
     ) as evs_amd
@@ -241,7 +270,7 @@ grammar PubidEvs version "0.6.0" edition 2 {
     accept "EVS-EN 50131-1:2006/IS1:2009"
     accept "EVS-EN 55020:2007/IS2:2010"
     example "EVS-ETS 300 049-1 ed.1:1994" {
-      ets: { number: "300 049", part: "1", edition: "1", year: "1994" }
+      ets: { ets_kind: "ETS", number: "300 049", part: "1", edition: "1", year: "1994" }
     }
     capture "EVS-EN ISP 10607-1:1999" { number: "10607", part: "1", year: "1999" }
     example "EVS 1991-4:2003" { plain: { number: "1991", part: "4", year: "2003" } }
@@ -262,6 +291,34 @@ grammar PubidEvs version "0.6.0" edition 2 {
     accept "EVS-EN ISO 10993-4 V2:2017"
     accept "EVS-EN ISO 10993-4 V2:2017+A1:2025"
     accept "EVS-EN 20105-A02:2000"
+    # relaton-data-evs#5 third pass — the wave-3 tracker faces
+    accept "EVS-ISO/IEC/IEEE 12207:2021"
+    accept "EVS-ISO/IEC TR 15271:1999"
+    accept "EVS-ISO/IEC TR 19760:2006"
+    accept "EVS-ISO/TR 13569:2006"
+    accept "EVS-ISO/TR 15489-2:2004"
+    accept "EVS-IEC/TR 61000-1-1:2000"
+    accept "EVS-ISO/IEC Guide 99:2008"
+    accept "EVS-IEC 60364-4-42:2003"
+    accept "EVS-IEC 60364-4-44:2003/AC:2010"
+    accept "EVS-IEC 60605-3-1:2006"
+    accept "EVS-IEC 60050(161):2000"
+    accept "EVS-IEC 60050(702):2001+A1+A2+A3:2018"
+    accept "EVS-IEC 60050(713):2001/A2:2017"
+    accept "EVS-ISO 1928-MOD:2021"
+    accept "EVS-ISO 6107:2021/prA1"
+    accept "EVS JUHEND 1:1998"
+    accept "EVS JUHEND 10:2007/AC:2013"
+    accept "EVS-TBR 006:2001"
+    accept "EVS-TBR 012/A1:2001"
+    accept "EVS-TBR 031 ed.1:2005"
+    accept "EVS-I-ETS 300 131:2001"
+    accept "EVS-ETS 300 213 ed.1:"
+    accept "EVS-ETS 300 332 ed.2 .2006"
+    accept "EVS-ETS 300 441 ed.1:1996:2005"
+    accept "EVS-ETS 300 607-3 ed.4:200"
+    accept "EVS-ETS 300 910 ed..7:2006"
+    accept "EVS-ETS 300 392.10-14:2000"
     # the IS ordinal and year are printed in every attested row
     reject "EVS-EN 50131-1:2006/IS:2009"
     reject "EVS-EN 50131-1:2006/IS1"
