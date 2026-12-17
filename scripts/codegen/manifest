@@ -91,3 +91,7 @@ niso
 doi
 isbn
 un
+
+# NEMA joins with its grammar (pubid#863): NEMA MG/MW series, the
+# ANSI/NEMA joint prefix, the confirmation marks.
+nema

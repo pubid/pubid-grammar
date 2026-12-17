@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/cen_cenelec.json (checksum
-//! sha256:0598adcc82377fb522d4fa5a57dc2aff61a6eef471e9c20a98308e6c887a8025, source_hash 55a2860c1facdaf3bd1dff14b986a315a8406cace82398ce13a628acbb5e2702,
+//! sha256:75e9ca4761b22b0364f808a43038c5e63750d8b42a010280f9cc295e3128d33e, source_hash db66ed2370741817168c3c642584e8352df827d8ca38d13f3138a8ad7352177b,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidCenCenelec";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:0598adcc82377fb522d4fa5a57dc2aff61a6eef471e9c20a98308e6c887a8025";
-pub const SOURCE_HASH: &str = "55a2860c1facdaf3bd1dff14b986a315a8406cace82398ce13a628acbb5e2702";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:75e9ca4761b22b0364f808a43038c5e63750d8b42a010280f9cc295e3128d33e";
+pub const SOURCE_HASH: &str = "db66ed2370741817168c3c642584e8352df827d8ca38d13f3138a8ad7352177b";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -52,13 +52,22 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("amendment_year", "amendment_year", "string"),
     ("fragment_number", "fragment_number", "string"),
     ("supplement", "supplements[].supplement", "raw"),
+    ("interpretation_sheet", "interpretation_sheet", "string"),
+    ("interpretation_sheet_year", "interpretation_sheet_year", "string"),
+    ("interpretation_sheet_separator", "interpretation_sheet_separator", "string"),
+    ("interpretation_sheet_year_separator", "interpretation_sheet_year_separator", "string"),
+    ("draft_amendment_stage", "draft_amendment_stage", "string"),
+    ("draft_amendment_number", "draft_amendment_number", "string"),
+    ("draft_amendment_year", "draft_amendment_year", "string"),
+    ("draft_amendment_separator", "draft_amendment_separator", "string"),
+    ("draft_amendment_year_separator", "draft_amendment_year_separator", "string"),
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["publisher", "copublishers[].copublisher", "type_with_stage", "type", "number", "version", "range_end", "bundle_numbers[].bundle_number", "range_sep", "sheet_number", "parts[].part", "parts[].part_separator", "sheet", "year", "adopted_string", "edition", "amendment_number", "amendment_year", "fragment_number", "supplements[].supplement"];
+pub const WIRE_KEYS: &[&str] = &["publisher", "copublishers[].copublisher", "type_with_stage", "type", "number", "version", "range_end", "bundle_numbers[].bundle_number", "range_sep", "sheet_number", "parts[].part", "parts[].part_separator", "sheet", "year", "adopted_string", "edition", "amendment_number", "amendment_year", "fragment_number", "supplements[].supplement", "interpretation_sheet", "interpretation_sheet_year", "interpretation_sheet_separator", "interpretation_sheet_year_separator", "draft_amendment_stage", "draft_amendment_number", "draft_amendment_year", "draft_amendment_separator", "draft_amendment_year_separator"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["publisher", "copublisher", "type_with_stage", "type", "number", "version", "range_end", "bundle_number", "range_sep", "sheet_number", "part", "part_separator", "sheet", "year", "adopted_string", "edition", "amendment_number", "amendment_year", "fragment_number", "supplement"];
+pub const RENDER_FACES: &[&str] = &["publisher", "copublisher", "type_with_stage", "type", "number", "version", "range_end", "bundle_number", "range_sep", "sheet_number", "part", "part_separator", "sheet", "year", "adopted_string", "edition", "amendment_number", "amendment_year", "fragment_number", "supplement", "interpretation_sheet", "interpretation_sheet_year", "interpretation_sheet_separator", "interpretation_sheet_year_separator", "draft_amendment_stage", "draft_amendment_number", "draft_amendment_year", "draft_amendment_separator", "draft_amendment_year_separator"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the

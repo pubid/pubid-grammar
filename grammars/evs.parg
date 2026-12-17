@@ -15,7 +15,7 @@
 
 use cen_cenelec
 
-grammar PubidEvs version "0.6.0" edition 2 {
+grammar PubidEvs version "0.7.0" edition 2 {
   # The EN ISP face is tried BEFORE the CEN spine: ordered choice is
   # decisive, and the spine commits on the bare publisher ("EN") and
   # returns when it cannot continue — leaving " ISP 10607-1:1999" behind
@@ -26,7 +26,7 @@ grammar PubidEvs version "0.6.0" edition 2 {
     [draft_prefix] "EVS" evs_separator
     (
       (evs_isp) as isp
-      / (cen_cenelec.identifier) as adopted
+      / (cen_cenelec.base_identifier) as adopted
       / (evs_intl) as intl
       / (evs_ets) as ets
       / (evs_plain) as plain
