@@ -1,0 +1,104 @@
+# Port of lib/pubid/nema/parser.rb: NEMA (National Electrical Manufacturers
+# Association) designations as the NEMA Standards Store and the ANSI
+# co-publisher fixtures print them:
+#
+#   NEMA MG 10070-2026
+#   ANSI NEMA MW 01000-2025
+#   ANSI/NEMA C78.377-2017 (R2024)
+#   ANSI/ASHRAE/NEMA Standard 201-2016 (RA2020)
+#
+# The publisher group is NEMA alone, or NEMA behind the ANSI mark — the
+# store's space form "ANSI NEMA" and the slash joint form "ANSI/NEMA" — or
+# a slash chain of co-publishers ending in NEMA ("ANSI/ASHRAE/NEMA"). The
+# designation after it is an optional series token ("MG", "MW", or the
+# dotted "C78"), an optional "Standard" keyword, the number, the year and
+# an optional reaffirmation/supersession mark.
+
+grammar PubidNema version "0.1.0" edition 2 {
+  digit = %x30-39
+  upper = %x41-5A
+
+  # The slash co-publisher chain ending in NEMA ("ANSI/NEMA",
+  # "ANSI/ASHRAE/NEMA"): the lookahead stops a token run at NEMA so the
+  # final "NEMA" is the publisher token, not one more co-publisher.
+  copub_chain = {
+    (( (1*upper) as copublisher
+       *("/" !("NEMA") (1*upper) as copublisher) ) as copublishers)
+  }
+  # The NEMA store's space form ("ANSI NEMA ...").
+  spaced_chain = { (((1*upper) as copublisher " ")) as copublishers }
+  publisher_group = {
+    ("NEMA" as publisher)
+    / (copub_chain "/" "NEMA" as publisher)
+    / (spaced_chain "NEMA" as publisher)
+  }
+
+  # A series token: letters with an optional trailing digit run ("MG",
+  # "MW", "C78"). The separator after it is either the space of "MG 10070"
+  # or the dot of "C78.377".
+  series = (1*upper [1*digit]) as series
+  number = (1*digit *("." 1*digit)) as number
+  designation = {
+    (series ((" " / ".") as series_separator) number)
+    / number
+  }
+  year = ((("19" / "20") 2*digit) !digit) as year
+  date = (("-" / ":") as date_separator) year
+  affirmation_year = ((("19" / "20") 2*digit) !digit) as affirmation_year
+  # "(R2024)" / "(RA2020)" / "(S2014)": the reaffirmation or supersession
+  # mark after the year. "RA" must be tried before "R".
+  affirmation = " (" (("RA" / "R" / "S") as affirmation_kind) affirmation_year ")"
+  identifier = {
+    (
+      publisher_group " "
+      [("Standard" as standard_keyword " ")]
+      designation
+      [date]
+      [affirmation]
+    )
+  }
+
+  entry identifier: identifier
+
+  test {
+    accept "NEMA MG 10070-2026"
+    accept "ANSI NEMA MW 01000-2025"
+    accept "ANSI/NEMA C78.377-2017 (R2024)"
+    accept "ANSI/ASHRAE/NEMA Standard 201-2016 (RA2020)"
+    accept "NEMA 250-2014"
+    example "NEMA MG 10070-2026" {
+      publisher: "NEMA" series: "MG" series_separator: " "
+      number: "10070" date_separator: "-" year: "2026"
+    }
+    example "ANSI NEMA MW 01000-2025" {
+      copublishers: [{copublisher: "ANSI"}]
+      publisher: "NEMA" series: "MW"
+      series_separator: " " number: "01000" year: "2025"
+    }
+    example "ANSI/NEMA C78.377-2017 (R2024)" {
+      copublishers: [{copublisher: "ANSI"}]
+      series: "C78" series_separator: "."
+      number: "377" year: "2017" affirmation_kind: "R"
+      affirmation_year: "2024"
+    }
+    example "ANSI/ASHRAE/NEMA Standard 201-2016 (RA2020)" {
+      copublishers: [{copublisher: "ANSI"}, {copublisher: "ASHRAE"}]
+      publisher: "NEMA" standard_keyword: "Standard" number: "201"
+      year: "2016" affirmation_kind: "RA" affirmation_year: "2020"
+    }
+    reject "nonsense"
+  }
+
+  bindings identifier {
+    publisher -> publisher (string)
+    copublisher -> copublishers[].copublisher (string)
+    series -> series (string)
+    series_separator -> series_separator (string)
+    number -> number (string)
+    date_separator -> date_separator (string)
+    year -> year (string)
+    standard_keyword -> standard_keyword (string)
+    affirmation_kind -> affirmation_kind (string)
+    affirmation_year -> affirmation_year (string)
+  }
+}
