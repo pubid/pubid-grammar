@@ -219,6 +219,36 @@ grammar PubidCie version "0.1.0" edition 2 {
       rparen
     )
   }
+  joint_iso_pipe_identifier = {
+    (
+      "CIE" space
+      [ ("S" space) as s_prefix ]
+      ((1*digit)) as number
+      [
+        ( (dot ((1*digit)) as iteration)
+        / (dash ((1*digit)) as part)
+        )
+      ]
+      [
+        (
+          slash
+          (
+            (((upper)) as lang_code (colon) as lang_colon (century 2*digit !digit) as year)
+            / (((upper)) as lang_code (century 2*digit !digit) as year)
+            / (((century 2*digit !digit)) as slash_year)
+            / ((upper)) as lang_code
+          )
+        )
+      ]
+      space "|" space "ISO" space
+      (
+        (
+          ((1*(digit / upper / colon / slash / dot / dash)))
+          [ (lparen 1*upper rparen) ]
+        )
+      ) as iso_joint_reference
+    )
+  }
   dual_with_iec = {
     (
       "CIE" space
@@ -301,6 +331,7 @@ grammar PubidCie version "0.1.0" edition 2 {
     / joint_with_iso
     / joint_with_iec
     / identical_with_iso
+    / joint_iso_pipe_identifier
     / dis_with_supplement
     / dual_with_iec
     / corrigendum_identifier
@@ -403,6 +434,7 @@ grammar PubidCie version "0.1.0" edition 2 {
     amd_number -> amd_number (string)
     copublisher -> copublisher (string)
     iso_reference -> iso_reference (string)
+    iso_joint_reference -> iso_joint_reference (string)
     iec_identifier -> iec_identifier (string)
     first_number -> first_number (string)
     bundle_number -> bundle_number (string)
@@ -438,5 +470,15 @@ grammar PubidCie version "0.1.0" edition 2 {
     accept "CIE S 011/E:2003 (ISO 15469:2004(E))"
     accept "CIE S 011/E (ISO 15469:2004(E))"
     example "CIE S 011/E (ISO 15469:2004(E))" { number: "011" lang_code: "E" iso_reference: "15469:2004(E)" }
+    accept "CIE S 014-4/E:2007 | ISO 11664-4:2008(E)"
+    example "CIE S 014-4/E:2007 | ISO 11664-4:2008(E)" {
+      number: "014"
+      part: "4"
+      s_prefix: "S "
+      lang_code: "E"
+      lang_colon: ":"
+      year: "2007"
+      iso_joint_reference: "11664-4:2008(E)"
+    }
   }
 }
