@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/cie.json (checksum
-//! sha256:8414801adc55ce78053ed7811460b23c187dea5c19a6895fe2c1624c8ae407d6, source_hash 2715717bc5b98300a198c692ca9d2c128ddcc4ddab744809a2060c890c2f43e1,
+//! sha256:075418bca51890103d988aa9eff9fee3911e74522d93de7fb5603a2863903e56, source_hash 31de8fd182140673edb3e480d74fbdf7e736204697bf9e6c45013290ef50ffd8,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod cie_substrate_tests;` beside
