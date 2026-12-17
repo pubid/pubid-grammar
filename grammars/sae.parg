@@ -27,13 +27,13 @@
 # letters and digits.
 
 grammar PubidSae version "0.3.0" edition 2 {
-  doc_type = ("AMS-QQ-A" / "AMS-QQ-C" / "AMS-QQ-N" / "AMS-QQ-P" / "AMS-QQ-S" / "AMS-QQ-W" / "AMS-WW-T" / "GEIA-STD" / "AMS-DTL" / "AMS-PRF" / "AMS-STD" / "EIA-STD" / "GEIA-HB" / "GEIA-OP" / "GEIA-TB" / "GEIASTD" / "AMSDTL" / "AMSPRF" / "AMSQQA" / "AMSQQC" / "AMSQQN" / "AMSQQP" / "AMSQQS" / "AMSQQW" / "AMSSTD" / "AMSWWT" / "EIA-IS" / "EIASTD" / "GEIAHB" / "GEIAOP" / "GEIATB" / "AMS-A" / "AMS-B" / "AMS-C" / "AMS-D" / "AMS-F" / "AMS-G" / "AMS-H" / "AMS-I" / "AMS-L" / "AMS-M" / "AMS-P" / "AMS-R" / "AMS-S" / "AMS-T" / "AMS-W" / "EIAIS" / "USCAR" / "AMSA" / "AMSB" / "AMSC" / "AMSD" / "AMSF" / "AMSG" / "AMSH" / "AMSI" / "AMSL" / "AMSM" / "AMSP" / "AMSR" / "AMSS" / "AMST" / "AMSW" / "GEIA" / "AIR" / "AMS" / "ARD" / "ARP" / "CMB" / "CRP" / "EIA" / "MAM" / "MAP" / "SSB" / "TSB" / "AS" / "JA" / "MA" / "MS" / "J") as type
-  type_sep = space / "-"
+  doc_type = ("AMS-QQ-A" / "AMS-QQ-C" / "AMS-QQ-N" / "AMS-QQ-P" / "AMS-QQ-S" / "AMS-QQ-W" / "AMS-WW-T" / "GEIA-STD" / "AMS-DTL" / "AMS-PRF" / "AMS-STD" / "EIA-STD" / "GEIA-HB" / "GEIA-OP" / "GEIA-TB" / "GEIASTD" / "AMSDTL" / "AMSPRF" / "AMSQQA" / "AMSQQC" / "AMSQQN" / "AMSQQP" / "AMSQQS" / "AMSQQW" / "AMSSTD" / "AMSWWT" / "EIA-IS" / "EIASTD" / "GEIAHB" / "GEIAOP" / "GEIATB" / "AMS-A" / "AMS-B" / "AMS-C" / "AMS-D" / "AMS-F" / "AMS-G" / "AMS-H" / "AMS-I" / "AMS-L" / "AMS-M" / "AMS-P" / "AMS-R" / "AMS-S" / "AMS-T" / "AMS-W" / "EIAIS" / "USCAR" / "AMSA" / "AMSB" / "AMSC" / "AMSD" / "AMSF" / "AMSG" / "AMSH" / "AMSI" / "AMSL" / "AMSM" / "AMSP" / "AMSR" / "AMSS" / "AMST" / "AMSW" / "GEIA" / "AIR" / "AMS" / "ARD" / "ARP" / "CMB" / "CRP" / "EIA" / "MAM" / "MAP" / "SSB" / "TSB" / "AS" / "JA" / "MA" / "MS" / "J" / "IAASS-SSI" / "IAASSSSI" / "HRCS-PRP" / "HRCSPRP" / "IEEEEIA" / "IEEE/SAEAS" / "ISO/SAE" / "I/S" / "SS_V2X" / "SMSOLUTIONS" / "TASTD" / "TAHB" / "STD" / "SYSB" / "EMCB" / "EDIB" / "CTI" / "CRB" / "DMG" / "EQB" / "GEB" / "HEB" / "ICS" / "IA" / "RB" / "RS" / "SAE" / "TB" / "CS") as type
+  type_sep = space / "-" / "_"
   number = (1*digit) as number
   # A dash number: J1939-71, EIA649-2, and the DOI's EIA649_1. At most three
   # digits and no digit after, so "_202104" stays a date.
   dash = ("-" / "_") (1*3digit) as dash !digit
-  tail = (1*letter) as tail
+  tail = ((1*letter 1*digit) / (1*letter)) as tail
   ## A section of a slash part: ARP4102/5SECT1 is Section 1 of part 5. It is
   ## an alternative of the part's letter tail, not a suffix after it: the
   ## tail is letters, so a part rule that succeeded with part_tail "SECT"
@@ -41,7 +41,8 @@ grammar PubidSae version "0.3.0" edition 2 {
   section = "SECT" (1*3digit) as section !(letter / digit)
   part = "/" ((*letter 1*digit) / 1*letter) as part (section / [(1*letter) as part_tail])
   amendment = "_A" (1*digit) as amendment
-  date = (":" (4digit) as year) / ("_" (4digit) as year (2digit) as month)
+  month2 = ("01" / "02" / "03" / "04" / "05" / "06" / "07" / "08" / "09" / "10" / "11" / "12") as month
+  date = (":" (4digit) as year) / ("_" month2 (4digit) as year) / ("_" (4digit) as year (2digit) as month)
   ## A J1349 certified-power data product: CP, a two-letter manufacturer
   ## (GM, FD, FC, DC, CG, KW, YM, ST, MS, HY), a one-digit level and a
   ## mandatory underscore code of upper-case letters, digits and dots, with
@@ -52,7 +53,7 @@ grammar PubidSae version "0.3.0" edition 2 {
   ## A lettered legacy family that is not in the type table. AE4L, AMSHHG
   ## and AMSLP print the number glued or after a hyphen; ARIC, ANSIB and B
   ## (the ANSI B92 splines SAE took over) keep the ANSI spelling.
-  legacy_type = ("AE4L" / "AMSHHG" / "AMSLP" / "ANSIB" / "ARIC" / "B") as type
+  legacy_type = ("AE4L" / "AMSHHG" / "AMSLP" / "ANSIB" / "ARIC" / "B" / "Z") as type
   ## The number of a legacy form may carry one decimal (ANSIB92.2M,
   ## B-92.1B).
   legacy_number = (1*digit ["." 1*digit]) as number
@@ -76,9 +77,14 @@ grammar PubidSae version "0.3.0" edition 2 {
   ## is read after the amendment, so _A1 keeps its reading. Both runs are
   ## length-bounded: an unbounded run plus a trailing lookahead still
   ## admits a longer one.
-  mark = "_" !(digit) (1*8(letter / digit) ["_" 1*3digit]) as mark !(letter / digit / "_")
-  standard = "SAE" as publisher space doc_type [type_sep] number [material_part] [appendix] [dash] [supplement] [tail] [part] [amendment] [mark] [date]
-  identifier = certified_power / legacy / standard
+  mark = "_" ((!(digit) (1*8(letter / digit) ["_" 1*3digit]) / (1*2digit) "_" (2digit) / (1*2digit) "Q" (4digit)) as mark) !(letter / digit / "_")
+  dot_mark = "." ((1*letter 1*digit) as dot_mark)
+  standard = "SAE" as publisher space doc_type [type_sep] number [material_part] [appendix] [dash] [supplement] [tail] [part] [amendment] [mark] [date] [dot_mark]
+  ## The old EIA/GEIA designations whose code after the family token is
+  ## alphanumeric: EIAAB3D, EIACALS, EIAEDIF1, GEIAGEB0002. The printed
+  ## EIA/GEIA family separator is the hyphen ("SAE EIA-AB3D" canonical).
+  legacy_alpha = "SAE" as publisher space ("EIA" / "GEIA") as type [type_sep] (1*(letter / digit)) as number !(letter / digit)
+  identifier = certified_power / legacy / standard / legacy_alpha
   letter = %x41-5A
   digit = %x30-39
   space = " "
@@ -102,6 +108,7 @@ grammar PubidSae version "0.3.0" edition 2 {
     appendix_revision -> appendix_revision (string)
     section -> section (string)
     mark -> mark (string)
+    dot_mark -> dot_mark (string)
     amendment -> amendment (string)
     year -> year (string)
     month -> month (string)
@@ -144,6 +151,36 @@ grammar PubidSae version "0.3.0" edition 2 {
     accept "SAE ARP4102/5SECT1"
     accept "SAE AS9000-APPNDX1A"
     accept "SAE J3117/2_202209"
+    # relaton-data-sae#5 fourth pass — the wave-4 tracker faces
+    accept "SAE CRB1"
+    accept "SAE EMCB1_1"
+    accept "SAE EIAAB3D"
+    accept "SAE GEIAGEB0002"
+    accept "SAE CS1939_012011"
+    accept "SAE J1939DA_4Q2012"
+    accept "SAE J2012DA_012013"
+    accept "SAE J2534-1_5_00"
+    accept "SAE J2534-2/10_5_00"
+    accept "SAE J3097Z26_201905"
+    accept "SAE ISO/SAE21434.D1"
+    accept "SAE ISO/SAE21434"
+    accept "SAE IEEE/SAEAS6675"
+    accept "SAE IEEEEIA12207_0"
+    accept "SAE I/S12906"
+    accept "SAE HRCS-PRP0001"
+    accept "SAE IAASS-SSI-1700"
+    accept "SAE SS_V2X_001"
+    accept "SAE IA9137_DEDE"
+    accept "SAE TAHB0007_1A"
+    accept "SAE STD0016"
+    accept "SAE Z26.1/96"
+    accept "SAE SAE9990/1"
+    accept "SAE ICS1000_200409"
+    example "SAE EIAAB3D" { type: "EIA", number: "AB3D" }
+    example "SAE CS1939_012011" { type: "CS", number: "1939", month: "01", year: "2011" }
+    example "SAE J2534-1_5_00" { type: "J", number: "2534", dash: "1", mark: "5_00" }
+    example "SAE ISO/SAE21434.D1" { type: "ISO/SAE", number: "21434", dot_mark: "D1" }
+    example "SAE Z26.1/96" { type: "Z", number: "26.1", part: "96" }
     reject "nonsense"
     reject "SAE J3016_2021"
     reject "SAE XYZ1"
