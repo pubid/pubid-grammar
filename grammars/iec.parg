@@ -44,7 +44,7 @@ grammar PubidIec version "0.1.0" edition 2 {
     "IEC" / "ISO" / "IEEE" / "CIW" / "SAE" / "CIE" / "ASME" / "ASTM"
     / "OECD" / "HL7" / "CEI" / "UNDP"
   }
-  copublishers_item = slash [space] organization as copublisher
+  copublishers_item = 1*slash [space] organization as copublisher
   copublishers = *copublishers_item
   prefix_with_copublishers = prefix_sole_publisher [space] [copublishers]
 
@@ -440,8 +440,8 @@ grammar PubidIec version "0.1.0" edition 2 {
   identifier_copublishers_no_third = {
     [ ( guide_prefix as type_with_stage_fr space ) ]
     [prefix_with_copublishers]
+    [1*slash]
     [space]
-    [slash]
     [type_with_stage]
     [space]
     second_part
@@ -926,12 +926,14 @@ grammar PubidIec version "0.1.0" edition 2 {
     accept "IEC TR 63098-5-EDITION 1 ED1"
     example "IEC TR 63098-5-EDITION 1 ED1" { publisher: "IEC", type_with_stage: "TR", number_with_part: "63098-5", edition: "1" }
 
-    # Malformed source records that must stay rejected: the doubled copublisher
-    # separator (an IEC//IEEE//ISO crawl artifact) and a serialized parse tree
-    # printed in the identifier's place.
-    reject "IEC//IEEE// 63195-2 ED2"
-    reject "IEC//IEEE/// PAS 62209-5 ED1"
-    reject "ISO//IEC// 14763-6 ED1"
+    # The doubled copublisher separator the IEC webstore project pages print
+    # (an IEC//IEEE//ISO crawl artifact): read it as the single-slash joint
+    # face (owner ruling 2026-12-18).
+    accept "IEC//IEEE// 63195-2 ED2"
+    accept "IEC//IEEE/// PAS 62209-5 ED1"
+    accept "ISO//IEC// 14763-6 ED1"
+    # A serialized parse tree printed in the identifier's place must stay
+    # rejected.
     reject "IEC [{digit: \"6\"}, {digit: \"0\"}]/FRAG[{digit: \"1\"}] ED4"
   }
 }
