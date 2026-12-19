@@ -483,6 +483,22 @@ RSpec.describe Pubid::Grammar::Pfs::Compiler do
       expect(builder).to include("implicit = AdoptedBase.implicit(self, data)")
     end
 
+    it "emits the printed-face facet for the implicit IEC adoption (pubid#874)" do
+      result = compile_definition(File.read(cen_definition_path), flavor_key: "cen_pfs")
+
+      model = result.ruby_files
+        .find { |path| path.end_with?("cen_pfs/identifiers/adopted_european_norm.rb") }
+        .then { |path| File.read(path) }
+      expect(model).to include("attribute :implicit_adoption, :boolean")
+      expect(model).to include("equality_ignored :implicit_adoption")
+
+      renderer = result.ruby_files
+        .find { |path| path.end_with?("cen_pfs/renderer.rb") }
+        .then { |path| File.read(path) }
+      expect(renderer).to include("def view_adopted(root)")
+      expect(renderer).to include('text.sub(/\AIEC\s+/, "")')
+    end
+
     it "rejects an adopted dispatch on a non-builder-only capture" do
       yaml = File.read(cen_definition_path).sub("  field: adopted\n  hook: coded",
                                                 "  field: number\n  hook: coded")
