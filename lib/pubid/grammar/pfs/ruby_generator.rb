@@ -2128,7 +2128,7 @@ module Pubid
             if field.name == run_name
               next # the run is composed by the walker; set after the view
             elsif field.name == definition.adopted&.field
-              if definition.adopted&.edition
+              if definition.adopted&.edition || implicit_adoption_scheme?
                 lines << "          #{field.name}: view_adopted(root),"
               else
                 lines << "          #{field.name}: root.respond_to?(:#{definition.adopted.attribute}) ? root.#{definition.adopted.attribute} : nil,"
@@ -2219,6 +2219,17 @@ module Pubid
             lines << ""
             lines << "        edition = root.edition"
             lines << "        edition ? \"\#{adopted}#{separator}#{face}\#{edition}\" : adopted.to_s"
+            lines << "      end"
+            lines << ""
+          elsif implicit_adoption_scheme?
+            lines << "      # The adoption face: the implicit IEC adoption prints the"
+            lines << "      # bare EN designation (pubid#874): no \"IEC\" token."
+            lines << "      def view_adopted(root)"
+            lines << "        adopted = root.respond_to?(:adopted) ? root.adopted : nil"
+            lines << "        return nil unless adopted"
+            lines << ""
+            lines << "        text = adopted.to_s"
+            lines << "        root.respond_to?(:implicit_adoption) && root.implicit_adoption ? text.sub(/\\AIEC\\s+/, \"\") : text"
             lines << "      end"
             lines << ""
           end
@@ -2532,6 +2543,16 @@ module Pubid
             lines << "        # slot — the codec's root-first walk and the from_hash"
             lines << "        # key read it)."
             lines << "        attribute :#{adopted_attr}, ::Pubid::Identifier, polymorphic: true"
+            if implicit_adoption_scheme?
+              lines << ""
+              lines << "        # The printed adoption face (pubid#874): the input wrote the"
+              lines << "        # bare EN designation (\"EN 60065:2014\") without the \"IEC\""
+              lines << "        # token the adoption prints. The identifier stays the adoption"
+              lines << "        # of the IEC document; this spelling facet makes to_s render"
+              lines << "        # the printed form (`==` skips it)."
+              lines << "        attribute :implicit_adoption, :boolean"
+              lines << "        equality_ignored :implicit_adoption"
+            end
             if adopted_attr == "base"
               lines << ""
               lines << "        # The column IS the uniform parent accessor: #root and"
@@ -2596,6 +2617,16 @@ module Pubid
         # and the ENV switch.
         def adopted_type?(type)
           type.adopted == true
+        end
+
+        # The schemes whose coded hook owns the implicit IEC-range adoption
+        # (the bare "EN 60xxx" face, pubid#874): the generated adoption
+        # wrapper carries the printed-face spelling facet and the adoption
+        # render drops the "IEC" token when it is set.
+        IMPLICIT_ADOPTION_SCHEMES = %w[cen_cenelec].freeze
+
+        def implicit_adoption_scheme?
+          IMPLICIT_ADOPTION_SCHEMES.include?(definition.scheme.to_s)
         end
 
         def scheme_wrapper_file(wrapper)
