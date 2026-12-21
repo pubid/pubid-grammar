@@ -27,14 +27,24 @@
 #      "cen-clc-etsi"), the adopted MR string with its separators fused
 #      to colons, the stage code, and the declared wrapper chains
 #      (:amd:, :cor:, :frag:, the consolidated :plus: marker).
+#   7. The tail facets and columns (pubid#865, #866): the harmonization
+#      document's sheet and dotted-part columns ("HD 384.7.711 S1:2003"),
+#      the interpretation-sheet suffix ("CLC/TS 50131-2-8:2012/IS1:2014",
+#      with its space and hyphen spellings) and the draft-amendment suffix
+#      ("EN 55013:2013/FprAB:2015", "EN 55013:2013 FprAB") — declared
+#      fields with their defaults and equality-ignored separators, trailing
+#      optionals in the canonical face, word/urn-mapped URN segments.
+#      The declared adopted edition face (#121 feature 4, the bsi shape)
+#      lifts the glued ED ordinal off an adoption ("HD IEC 60364-8-81
+#      ED1") onto the wrapper's edition column.
 #
 # Boundaries (honest, non-corpus): the coded flavor's loose forms ("prEN"
 # bare, "CEN/TR" without a number, "CEN Guide" without a number, the
-# AMD-keyword fragment spelling, the "EN ... ED1" edition face, the GUID
-# spelling) stay outside the declared accept surface — the compiled
-# flavor accepts what its model can represent, and none of these forms
-# occurs in the pinned corpus. The "EN cannot be TR" builder guard is
-# coded-machinery the declaration does not carry.
+# AMD-keyword fragment spelling, the single-identifier "EN ... ED1"
+# edition face, the GUID spelling) stay outside the declared accept
+# surface — the compiled flavor accepts what its model can represent,
+# and none of these forms occurs in the pinned corpus. The "EN cannot be
+# TR" builder guard is coded-machinery the declaration does not carry.
 
 pfs: 1
 
@@ -145,10 +155,17 @@ types:
     publisher_default: "HD"
 
 # The adopted-base dispatch (feature 4): the hook is vendored beside the
-# generated classes (lib/pubid/cen_pfs/adopted_base.rb).
+# generated classes (lib/pubid/cen_pfs/adopted_base.rb). The adopted
+# edition face ("HD IEC 60364-8-81 ED1") is the wrapper's own column: the
+# hook lifts the trailing ED ordinal out of the adopted run onto it, and
+# the adoption face renders it after the adopted document.
 adopted:
   field: adopted
   hook: coded
+  edition:
+    face: "ED"
+    separator: " "
+    kind: edition
 
 # The cen wrapper shapes (feature 3): the slash run folds into the
 # standalone wrapper chain, the plus run into the consolidated bundle;
@@ -222,8 +239,22 @@ fields:
   number:
     pattern: "((1*%x30-39) (*(\" \" (1*%x30-39))))"
     kind: string
+  # The printed part separator ("-" on the EN face, "." on the
+  # harmonization documents' sheet series — "HD 384.7.711 S1:2003"):
+  # a spelling facet with its coded default, so to_hash omits the
+  # defaulted "-" and == skips the separator.
+  part_separator:
+    pattern: '("-" / ".")'
+    kind: string
+    default: "-"
+    equality_ignored: true
   part:
-    pattern: "1*(%x30-39 / \"-\")"
+    pattern: "1*(%x30-39 / \"-\" / \".\")"
+    kind: string
+  # The harmonization document's sheet ordinal ("HD 629.1 S3:2019"):
+  # the ordinal alone; the " S" prefix is the template literal.
+  sheet:
+    pattern: "1*%x30-39"
     kind: string
   version:
     # The capture keeps its leading space (" V2.2.1"), exactly as the
@@ -231,6 +262,49 @@ fields:
     pattern: '" " "V" (1*%x30-39) "." (1*%x30-39) "." (1*%x30-39)'
     kind: string
   year:
+    pattern: "4digit"
+    kind: string
+  # The interpretation-sheet suffix (pubid#865): "CLC/TS 50131-2-8:2012/
+  # IS1:2014" and its space / hyphen spellings (" IS1-2014"). The
+  # separators are spelling facets with their coded defaults; the ordinal
+  # and year are plain columns.
+  interpretation_sheet_separator:
+    pattern: '(" " / "/")'
+    kind: string
+    default: "/"
+    equality_ignored: true
+  interpretation_sheet:
+    pattern: "1*%x30-39"
+    kind: string
+  interpretation_sheet_year_separator:
+    pattern: '(":" / "-")'
+    kind: string
+    default: ":"
+    equality_ignored: true
+  interpretation_sheet_year:
+    pattern: "4digit"
+    kind: string
+  # The draft-amendment suffix (pubid#866): "EN 55013:2013/FprAB:2015"
+  # and the space spelling ("EN 55013:2013 FprAB"). The stage's urn map
+  # carries the official-URN stage code ("Fpr" → "final_proposal").
+  draft_amendment_separator:
+    pattern: '(" " / "/")'
+    kind: string
+    default: "/"
+    equality_ignored: true
+  draft_amendment_stage:
+    pattern: '("Fpr" / "pr")'
+    kind: string
+    urn: { Fpr: final_proposal, pr: proposal }
+  draft_amendment_number:
+    pattern: '("A" (1*(%x30-39 / %x41-5A)))'
+    kind: string
+  draft_amendment_year_separator:
+    pattern: '(":" / "-")'
+    kind: string
+    default: ":"
+    equality_ignored: true
+  draft_amendment_year:
     pattern: "4digit"
     kind: string
   adopted:
@@ -253,12 +327,13 @@ templates:
   # The canonical face: the head alternation picks the first alternative
   # whose direct fields captured — the draft face, the Guide word face,
   # the adopted face, else the publisher face with the optional slash
-  # type. The run and the FRAG face follow.
-  canonical: '({stage} " " {number} ["-" {part}] [{version}] [":" {year}] / {publisher} [{copublishers}] " " {guide} " " {number} ["-" {part}] [":" {year}] / {publisher} [{copublishers}] " " {adopted} / {publisher} [{copublishers}] ["/" {type}] " " {number} ["-" {part}] [{version}] [":" {year}]) [{supplements} [" FRAG" {fragment_number}]]'
+  # type. The run and the FRAG face follow, then the two trailing facet
+  # suffixes (the interpretation sheet, the draft amendment).
+  canonical: '({stage} " " {number} [{part_separator} {part}] [" S" {sheet}] [{version}] [":" {year}] / {publisher} [{copublishers}] " " {guide} " " {number} [{part_separator} {part}] [" S" {sheet}] [":" {year}] / {publisher} [{copublishers}] " " {adopted} / {publisher} [{copublishers}] ["/" {type}] " " {number} [{part_separator} {part}] [" S" {sheet}] [{version}] [":" {year}]) [{supplements} [" FRAG" {fragment_number}]] [{interpretation_sheet_separator} "IS" {interpretation_sheet} [{interpretation_sheet_year_separator} {interpretation_sheet_year}]] [{draft_amendment_separator} {draft_amendment_stage} {draft_amendment_number} [{draft_amendment_year_separator} {draft_amendment_year}]]'
   alternates:
     # The coded grammar also takes the type after a space
     # ("CEN/CLC TR 17161:2019" spellings normalize to the slash face).
-    - '{publisher} [{copublishers}] " " {type} " " {number} ["-" {part}] [{version}] [":" {year}] [{supplements} [" FRAG" {fragment_number}]]'
+    - '{publisher} [{copublishers}] " " {type} " " {number} [{part_separator} {part}] [" S" {sheet}] [{version}] [":" {year}] [{supplements} [" FRAG" {fragment_number}]] [{interpretation_sheet_separator} "IS" {interpretation_sheet} [{interpretation_sheet_year_separator} {interpretation_sheet_year}]] [{draft_amendment_separator} {draft_amendment_stage} {draft_amendment_number} [{draft_amendment_year_separator} {draft_amendment_year}]]'
 
 urn:
   # The scheme's own namespace (RFC 8515): the coded to_urn's urn:cen:
@@ -272,19 +347,42 @@ urn:
     - compose:
         - { field: number }
         - { field: part, glue: "-" }
+    - { word: "sheet", guard: sheet }
+    - { field: sheet }
     - { date: [year] }
     - { stage_code: { field: stage } }
+    - { word: "is", guard: interpretation_sheet }
+    - { field: interpretation_sheet }
+    - { field: interpretation_sheet_year }
+    - { word: "amd", guard: draft_amendment_number }
+    - { field: draft_amendment_number }
+    - { field: draft_amendment_year }
+    - { field: draft_amendment_stage, affix: "stage." }
   schema:
     # The coded schema's atom table (issue #656), in its order.
     atoms:
       - { path: publisher, prefix: pub }
       - { path: copublishers, prefix: co, kind: list }
       - { path: part, prefix: part }
+      - { path: sheet, prefix: sheet }
       - { path: year, prefix: year }
       - { path: version, prefix: v }
       - { path: stage, prefix: stage }
       - { path: adopted, prefix: adopted, kind: id }
       - { path: identifiers, prefix: ids, kind: ids }
+      - { path: edition, prefix: ed }
+      - { path: interpretation_sheet, prefix: is }
+      - { path: interpretation_sheet_year, prefix: isyear }
+      - { path: draft_amendment_stage, prefix: damdstage }
+      - { path: draft_amendment_number, prefix: damdnum }
+      - { path: draft_amendment_year, prefix: damdyear }
+    # The spelling facets the schema places in its trailing facet group.
+    facets:
+      - { path: part_separator, name: partsep }
+      - { path: interpretation_sheet_separator, name: issep }
+      - { path: interpretation_sheet_year_separator, name: isyearsep }
+      - { path: draft_amendment_separator, name: damdsep }
+      - { path: draft_amendment_year_separator, name: damdyearsep }
     types:
       - { type: "pubid:cencenelec:adopted-european-norm", token: aen, core: [] }
       - { type: "pubid:cencenelec:amendment", token: amd, core: [] }
@@ -365,6 +463,24 @@ examples:
       renders: "EN ISO 10077-1:2006+AC:2009+AC2:2009"
     - input: "EN 60038/A1 FRAG2"
       renders: "EN 60038/A1 FRAG2"
+    - input: "EN 285:2015/FprA1"
+      renders: "EN 285:2015/FprA1"
+    - input: "EN 55013:2013 FprAB"
+      renders: "EN 55013:2013 FprAB"
+    - input: "EN 55013:2013/FprAB:2015"
+      renders: "EN 55013:2013/FprAB:2015"
+    - input: "HD 384.7.711 S1:2003"
+      renders: "HD 384.7.711 S1:2003"
+    - input: "HD 629.1 S3:2019"
+      renders: "HD 629.1 S3:2019"
+    - input: "CLC/TS 50131-2-8:2012 IS1-2014"
+      renders: "CLC/TS 50131-2-8:2012 IS1-2014"
+    - input: "CLC/TS 50131-2-8:2012 IS1:2014"
+      renders: "CLC/TS 50131-2-8:2012 IS1:2014"
+    - input: "CLC/TS 50131-2-8:2012/IS1:2014"
+      renders: "CLC/TS 50131-2-8:2012/IS1:2014"
+    - input: "HD IEC 60364-8-81 ED1"
+      renders: "HD IEC 60364-8-81 ED1"
   negatives:
     - "nonsense"
     - "ETSI EN 300 175"
@@ -381,3 +497,8 @@ examples:
     - "EN 285:2015+A1:"
     - "FRAG2"
     - "EN 13250:2000 FRAG2"
+    - "EN 285:2015/Fpr"
+    - "EN 285:2015/FprA"
+    - "HD 384.7.711 S:2003"
+    - "CLC/TS 50131-2-8:2012 IS1-"
+    - "EN 55013:2013FprAB"

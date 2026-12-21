@@ -726,7 +726,7 @@ module Pubid
           unless raw.is_a?(Hash)
             raise InvalidDefinition.new("adopted.edition", "must be a map")
           end
-          check_keys("adopted.edition", raw, %w[face separator])
+          check_keys("adopted.edition", raw, %w[face separator kind])
           face = raw["face"]
           unless face.is_a?(String) && face.match?(/\A[A-Z]+\z/)
             raise InvalidDefinition.new("adopted.edition.face",
@@ -737,8 +737,18 @@ module Pubid
             raise InvalidDefinition.new("adopted.edition.separator",
                                         "must be a non-empty separator string")
           end
+          kind = raw["kind"] || "string"
+          unless %w[string edition].include?(kind)
+            raise InvalidDefinition.new(
+              "adopted.edition.kind",
+              "unsupported edition column kind #{kind.inspect} — known: " \
+              "string (the coded-BSI shape), edition (the shared " \
+              "Components::Edition, the coded CenCenelec shape)",
+            )
+          end
 
-          Definition::AdoptedEdition.new(face: face, separator: separator)
+          Definition::AdoptedEdition.new(face: face, separator: separator,
+                                         kind: kind)
         end
 
         def check_stage(type_name, stage, seen_abbrs)
@@ -813,7 +823,8 @@ module Pubid
               )
             end
             check_keys("fields.#{name}", body,
-                       %w[pattern kind sub_numbering item render fold builder_only map urn])
+                       %w[pattern kind sub_numbering item render fold builder_only map urn
+                          default equality_ignored])
 
             pattern = body["pattern"]
             unless pattern.is_a?(String) && !pattern.empty?
@@ -843,6 +854,7 @@ module Pubid
               )
             end
             check_numeric_kind(name, kind, body)
+            default, equality_ignored = check_field_column_options(name, kind, body)
 
             Definition::Field.new(
               name: name,
@@ -854,6 +866,8 @@ module Pubid
               builder_only: body["builder_only"] || false,
               map: check_value_map(name, body["map"], "captured token"),
               urn: check_value_map(name, body["urn"], "stored value"),
+              default: default,
+              equality_ignored: equality_ignored,
             )
           end
 
@@ -896,6 +910,30 @@ module Pubid
               "string-kind machinery",
             )
           end
+        end
+
+        # The column options: `default` (a plain string field's default
+        # value — the model attribute default the shared canonicalization
+        # drops from to_hash while the value equals it) and
+        # `equality_ignored` (a spelling facet the identity comparison
+        # skips). Both apply to plain string fields only: a list's value
+        # is its items and a numeric column carries no spelling facet.
+        def check_field_column_options(name, kind, body)
+          default = body["default"]
+          unless default.nil?
+            unless kind == "string" && default.is_a?(String)
+              raise InvalidDefinition.new(
+                "fields.#{name}.default",
+                "must be a string default value on a string field, got #{default.inspect}",
+              )
+            end
+          end
+          ignored = body["equality_ignored"] || false
+          unless [true, false].include?(ignored)
+            raise InvalidDefinition.new("fields.#{name}.equality_ignored",
+                                        "must be a boolean")
+          end
+          [default, ignored]
         end
 
         # The list render declaration: REQUIRED on a list field (the render
@@ -1234,7 +1272,7 @@ module Pubid
             raise InvalidDefinition.new("urn", "section is required")
           end
           check_keys("urn", urn, %w[namespace schema official])
-          check_keys("urn.schema", urn["schema"], %w[atoms types])
+          check_keys("urn.schema", urn["schema"], %w[atoms types facets])
 
           namespace = urn["namespace"]
           unless namespace.is_a?(String) && NAME.match?(namespace)
@@ -1289,8 +1327,30 @@ module Pubid
                                         "ambiguity: duplicate URN type declarations")
           end
 
+          facets = (schema["facets"] || []).map.with_index do |facet, i|
+            rule = "urn.schema.facets[#{i}]"
+            check_keys(rule, facet, %w[path name kind])
+            path = facet["path"]
+            root = path.to_s.split(".").first
+            unless columns.include?(root)
+              raise InvalidDefinition.new(rule, "unknown field path #{path.inspect}")
+            end
+            facet_name = facet["name"]
+            unless facet_name.is_a?(String) && NAME.match?(facet_name)
+              raise InvalidDefinition.new(rule, "name must be a lower-case token")
+            end
+            kind = facet["kind"] || "string"
+            unless %w[string list bool bools].include?(kind)
+              raise InvalidDefinition.new(
+                rule,
+                "unsupported facet kind #{kind.inspect} — known: string, list, bool, bools",
+              )
+            end
+            Definition::UrnFacet.new(path: path, name: facet_name, kind: kind)
+          end
+
           Definition::Urn.new(namespace: namespace, atoms: atoms, types: types,
-                              official: official)
+                              official: official, facets: facets)
         end
 
         # The core declaration of a urn.schema.types[] row: bare column
@@ -1822,8 +1882,30 @@ module Pubid
             when Hash
               check_keys(rule, segment,
                          %w[field date compose lower affix edition_affix
-                            pub_group stage_code type_abbr adopted_mr])
-              if segment.key?("type_abbr")
+                            pub_group stage_code type_abbr adopted_mr word guard])
+              if segment.key?("guard") && !segment.key?("word")
+                raise InvalidDefinition.new(
+                  "#{rule}.guard",
+                  "is only declared on a {word:, guard:} segment",
+                )
+              end
+              if segment.key?("word")
+                check_keys(rule, segment, %w[word guard])
+                word = segment["word"]
+                unless word.is_a?(String) && !word.empty?
+                  raise InvalidDefinition.new("#{rule}.word",
+                                              "must be a non-empty literal word")
+                end
+                guard = segment["guard"]
+                unless guard.is_a?(String) && known.include?(guard)
+                  raise InvalidDefinition.new(
+                    "#{rule}.guard",
+                    "must name a declared field — the word emits while it captured, " \
+                    "got #{guard.inspect}",
+                  )
+                end
+                Definition::UrnWord.new(word: word, guard: guard)
+              elsif segment.key?("type_abbr")
                 spec = segment["type_abbr"]
                 unless spec.is_a?(Hash)
                   raise InvalidDefinition.new(

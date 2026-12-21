@@ -1,5 +1,5 @@
 # PFS-generated grammar — DO NOT EDIT BY HAND.
-# Source: definitions/cen.pfs (pfs:1) sha256:b8f2c00e392dbc03c1fddedad141afa7c930c5430738721b7df0ac69a371d028
+# Source: definitions/cen.pfs (pfs:1) sha256:ca09c9ac3aecdb1456a42863d322ae8f1a71848994896278c46ae82cc2711fdc
 # Compiler: pubid/grammar/pfs 2.0.0
 # Flavor key: cen_pfs (grammar PubidCenPfs)
 # Regenerate: ruby scripts/pfs compile definitions/cen.pfs --as cen_pfs
@@ -18,9 +18,20 @@ grammar PubidCenPfs version "2.0.0" edition 2 {
   cen_cenelec_type = (("TR" / "TS")) as type
   cen_cenelec_guide = ("Guide") as guide
   cen_cenelec_number = (((1*%x30-39) (*(" " (1*%x30-39))))) as number
-  cen_cenelec_part = (1*(%x30-39 / "-")) as part
+  cen_cenelec_part_separator = (("-" / ".")) as part_separator
+  cen_cenelec_part = (1*(%x30-39 / "-" / ".")) as part
+  cen_cenelec_sheet = (1*%x30-39) as sheet
   cen_cenelec_version = (" " "V" (1*%x30-39) "." (1*%x30-39) "." (1*%x30-39)) as version
   cen_cenelec_year = (4digit) as year
+  cen_cenelec_interpretation_sheet_separator = ((" " / "/")) as interpretation_sheet_separator
+  cen_cenelec_interpretation_sheet = (1*%x30-39) as interpretation_sheet
+  cen_cenelec_interpretation_sheet_year_separator = ((":" / "-")) as interpretation_sheet_year_separator
+  cen_cenelec_interpretation_sheet_year = (4digit) as interpretation_sheet_year
+  cen_cenelec_draft_amendment_separator = ((" " / "/")) as draft_amendment_separator
+  cen_cenelec_draft_amendment_stage = (("Fpr" / "pr")) as draft_amendment_stage
+  cen_cenelec_draft_amendment_number = (("A" (1*(%x30-39 / %x41-5A)))) as draft_amendment_number
+  cen_cenelec_draft_amendment_year_separator = ((":" / "-")) as draft_amendment_year_separator
+  cen_cenelec_draft_amendment_year = (4digit) as draft_amendment_year
   cen_cenelec_adopted = (((("ISO" / "IEC" / "CISPR")) *((!(cen_cenelec_supplement) !(" FRAG") (%x01-09 / %x0B-10FFFF))))) as adopted
   cen_cenelec_fragment_number = (1*%x30-39) as fragment_number
 
@@ -46,8 +57,8 @@ grammar PubidCenPfs version "2.0.0" edition 2 {
   # declared alternates (parse-in spellings; they normalize to the
   # canonical render face).
   identifier = {
-    ( cen_cenelec_stage " " cen_cenelec_number ["-" cen_cenelec_part] [cen_cenelec_version] [":" cen_cenelec_year] / cen_cenelec_publisher [cen_cenelec_copublishers] " " cen_cenelec_guide " " cen_cenelec_number ["-" cen_cenelec_part] [":" cen_cenelec_year] / cen_cenelec_publisher [cen_cenelec_copublishers] " " cen_cenelec_adopted / cen_cenelec_publisher [cen_cenelec_copublishers] ["/" cen_cenelec_type] " " cen_cenelec_number ["-" cen_cenelec_part] [cen_cenelec_version] [":" cen_cenelec_year] ) [cen_cenelec_supplements [" FRAG" cen_cenelec_fragment_number]]
-    / cen_cenelec_publisher [cen_cenelec_copublishers] " " cen_cenelec_type " " cen_cenelec_number ["-" cen_cenelec_part] [cen_cenelec_version] [":" cen_cenelec_year] [cen_cenelec_supplements [" FRAG" cen_cenelec_fragment_number]]
+    ( cen_cenelec_stage " " cen_cenelec_number [cen_cenelec_part_separator cen_cenelec_part] [" S" cen_cenelec_sheet] [cen_cenelec_version] [":" cen_cenelec_year] / cen_cenelec_publisher [cen_cenelec_copublishers] " " cen_cenelec_guide " " cen_cenelec_number [cen_cenelec_part_separator cen_cenelec_part] [" S" cen_cenelec_sheet] [":" cen_cenelec_year] / cen_cenelec_publisher [cen_cenelec_copublishers] " " cen_cenelec_adopted / cen_cenelec_publisher [cen_cenelec_copublishers] ["/" cen_cenelec_type] " " cen_cenelec_number [cen_cenelec_part_separator cen_cenelec_part] [" S" cen_cenelec_sheet] [cen_cenelec_version] [":" cen_cenelec_year] ) [cen_cenelec_supplements [" FRAG" cen_cenelec_fragment_number]] [cen_cenelec_interpretation_sheet_separator "IS" cen_cenelec_interpretation_sheet [cen_cenelec_interpretation_sheet_year_separator cen_cenelec_interpretation_sheet_year]] [cen_cenelec_draft_amendment_separator cen_cenelec_draft_amendment_stage cen_cenelec_draft_amendment_number [cen_cenelec_draft_amendment_year_separator cen_cenelec_draft_amendment_year]]
+    / cen_cenelec_publisher [cen_cenelec_copublishers] " " cen_cenelec_type " " cen_cenelec_number [cen_cenelec_part_separator cen_cenelec_part] [" S" cen_cenelec_sheet] [cen_cenelec_version] [":" cen_cenelec_year] [cen_cenelec_supplements [" FRAG" cen_cenelec_fragment_number]] [cen_cenelec_interpretation_sheet_separator "IS" cen_cenelec_interpretation_sheet [cen_cenelec_interpretation_sheet_year_separator cen_cenelec_interpretation_sheet_year]] [cen_cenelec_draft_amendment_separator cen_cenelec_draft_amendment_stage cen_cenelec_draft_amendment_number [cen_cenelec_draft_amendment_year_separator cen_cenelec_draft_amendment_year]]
   }
   entry identifier: identifier
 
@@ -61,9 +72,20 @@ grammar PubidCenPfs version "2.0.0" edition 2 {
     type -> type (string)
     guide -> guide (string)
     number -> number (string)
+    part_separator -> part_separator (string)
     part -> part (string)
+    sheet -> sheet (string)
     version -> version (string)
     year -> year (string)
+    interpretation_sheet_separator -> interpretation_sheet_separator (string)
+    interpretation_sheet -> interpretation_sheet (string)
+    interpretation_sheet_year_separator -> interpretation_sheet_year_separator (string)
+    interpretation_sheet_year -> interpretation_sheet_year (string)
+    draft_amendment_separator -> draft_amendment_separator (string)
+    draft_amendment_stage -> draft_amendment_stage (string)
+    draft_amendment_number -> draft_amendment_number (string)
+    draft_amendment_year_separator -> draft_amendment_year_separator (string)
+    draft_amendment_year -> draft_amendment_year (string)
     adopted -> adopted (string)
     fragment_number -> fragment_number (string)
     supplement -> supplements[].supplement (raw)
@@ -97,6 +119,15 @@ grammar PubidCenPfs version "2.0.0" edition 2 {
     accept "EN 285:2015+A1:2021"
     accept "EN ISO 10077-1:2006+AC:2009+AC2:2009"
     accept "EN 60038/A1 FRAG2"
+    accept "EN 285:2015/FprA1"
+    accept "EN 55013:2013 FprAB"
+    accept "EN 55013:2013/FprAB:2015"
+    accept "HD 384.7.711 S1:2003"
+    accept "HD 629.1 S3:2019"
+    accept "CLC/TS 50131-2-8:2012 IS1-2014"
+    accept "CLC/TS 50131-2-8:2012 IS1:2014"
+    accept "CLC/TS 50131-2-8:2012/IS1:2014"
+    accept "HD IEC 60364-8-81 ED1"
     reject "nonsense"
     reject "ETSI EN 300 175"
     reject "CEN/XX 100"
@@ -112,30 +143,44 @@ grammar PubidCenPfs version "2.0.0" edition 2 {
     reject "EN 285:2015+A1:"
     reject "FRAG2"
     reject "EN 13250:2000 FRAG2"
+    reject "EN 285:2015/Fpr"
+    reject "EN 285:2015/FprA"
+    reject "HD 384.7.711 S:2003"
+    reject "CLC/TS 50131-2-8:2012 IS1-"
+    reject "EN 55013:2013FprAB"
     example "EN 1325" { publisher: "EN" number: "1325" }
-    example "EN 12464-1:2011" { publisher: "EN" number: "12464" part: "1" year: "2011" }
-    example "EN 302 326-2 V2.2.1:2026" { publisher: "EN" number: "302 326" part: "2" version: " V2.2.1" year: "2026" }
-    example "prEN 12464-1:2019" { stage: "prEN" number: "12464" part: "1" year: "2019" }
-    example "FprEN 50600-2-4" { stage: "FprEN" number: "50600" part: "2-4" }
-    example "CEN/TR 12101-5:2005" { publisher: "CEN" type: "TR" number: "12101" part: "5" year: "2005" }
+    example "EN 12464-1:2011" { publisher: "EN" number: "12464" part_separator: "-" part: "1" year: "2011" }
+    example "EN 302 326-2 V2.2.1:2026" { publisher: "EN" number: "302 326" part_separator: "-" part: "2" version: " V2.2.1" year: "2026" }
+    example "prEN 12464-1:2019" { stage: "prEN" number: "12464" part_separator: "-" part: "1" year: "2019" }
+    example "FprEN 50600-2-4" { stage: "FprEN" number: "50600" part_separator: "-" part: "2-4" }
+    example "CEN/TR 12101-5:2005" { publisher: "CEN" type: "TR" number: "12101" part_separator: "-" part: "5" year: "2005" }
     example "CEN/CLC/ETSI/TR 101551:2026" { publisher: "CEN" copublisher: "CLC" type: "TR" number: "101551" year: "2026" }
     example "CLC/TS 50701:2021" { publisher: "CLC" type: "TS" number: "50701" year: "2021" }
     example "CR 10313:2000" { publisher: "CR" number: "10313" year: "2000" }
-    example "CWA 14050-21:2000" { publisher: "CWA" number: "14050" part: "21" year: "2000" }
-    example "ES 59008-6-1:1999" { publisher: "ES" number: "59008" part: "6-1" year: "1999" }
+    example "CWA 14050-21:2000" { publisher: "CWA" number: "14050" part_separator: "-" part: "21" year: "2000" }
+    example "ES 59008-6-1:1999" { publisher: "ES" number: "59008" part_separator: "-" part: "6-1" year: "1999" }
     example "ENV 1613:1995" { publisher: "ENV" number: "1613" year: "1995" }
-    example "HD 1215-2:1988" { publisher: "HD" number: "1215" part: "2" year: "1988" }
+    example "HD 1215-2:1988" { publisher: "HD" number: "1215" part_separator: "-" part: "2" year: "1988" }
     example "CEN Guide 414:2017" { publisher: "CEN" guide: "Guide" number: "414" year: "2017" }
     example "CEN/CLC Guide 25:2023" { publisher: "CEN" copublisher: "CLC" guide: "Guide" number: "25" year: "2023" }
     example "EN ISO 12100:2010" { publisher: "EN" adopted: "ISO 12100:2010" }
     example "HD IEC 60364-8-81" { publisher: "HD" adopted: "IEC 60364-8-81" }
     example "EN 13250:2000/A1:2005" { publisher: "EN" number: "13250" year: "2000" }
-    example "EN 60335-1:2012/A1" { publisher: "EN" number: "60335" part: "1" year: "2012" }
+    example "EN 60335-1:2012/A1" { publisher: "EN" number: "60335" part_separator: "-" part: "1" year: "2012" }
     example "EN 13254:2000/AC:2003" { publisher: "EN" number: "13254" year: "2000" }
-    example "EN 61375-2-3:2015/AC:2016-11" { publisher: "EN" number: "61375" part: "2-3" year: "2015" }
+    example "EN 61375-2-3:2015/AC:2016-11" { publisher: "EN" number: "61375" part_separator: "-" part: "2-3" year: "2015" }
     example "EN 285:2015+A1" { publisher: "EN" number: "285" year: "2015" }
     example "EN 285:2015+A1:2021" { publisher: "EN" number: "285" year: "2015" }
     example "EN ISO 10077-1:2006+AC:2009+AC2:2009" { publisher: "EN" adopted: "ISO 10077-1:2006" }
     example "EN 60038/A1 FRAG2" { publisher: "EN" number: "60038" fragment_number: "2" }
+    example "EN 285:2015/FprA1" { publisher: "EN" number: "285" year: "2015" draft_amendment_separator: "/" draft_amendment_stage: "Fpr" draft_amendment_number: "A1" }
+    example "EN 55013:2013 FprAB" { publisher: "EN" number: "55013" year: "2013" draft_amendment_separator: " " draft_amendment_stage: "Fpr" draft_amendment_number: "AB" }
+    example "EN 55013:2013/FprAB:2015" { publisher: "EN" number: "55013" year: "2013" draft_amendment_separator: "/" draft_amendment_stage: "Fpr" draft_amendment_number: "AB" draft_amendment_year_separator: ":" draft_amendment_year: "2015" }
+    example "HD 384.7.711 S1:2003" { publisher: "HD" number: "384" part_separator: "." part: "7.711" sheet: "1" year: "2003" }
+    example "HD 629.1 S3:2019" { publisher: "HD" number: "629" part_separator: "." part: "1" sheet: "3" year: "2019" }
+    example "CLC/TS 50131-2-8:2012 IS1-2014" { publisher: "CLC" type: "TS" number: "50131" part_separator: "-" part: "2-8" year: "2012" interpretation_sheet_separator: " " interpretation_sheet: "1" interpretation_sheet_year_separator: "-" interpretation_sheet_year: "2014" }
+    example "CLC/TS 50131-2-8:2012 IS1:2014" { publisher: "CLC" type: "TS" number: "50131" part_separator: "-" part: "2-8" year: "2012" interpretation_sheet_separator: " " interpretation_sheet: "1" interpretation_sheet_year_separator: ":" interpretation_sheet_year: "2014" }
+    example "CLC/TS 50131-2-8:2012/IS1:2014" { publisher: "CLC" type: "TS" number: "50131" part_separator: "-" part: "2-8" year: "2012" interpretation_sheet_separator: "/" interpretation_sheet: "1" interpretation_sheet_year_separator: ":" interpretation_sheet_year: "2014" }
+    example "HD IEC 60364-8-81 ED1" { publisher: "HD" adopted: "IEC 60364-8-81 ED1" }
   }
 }

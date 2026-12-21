@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/cen_pfs.json (checksum
-//! sha256:39d58964a0f4f5441d14d7c605e70b9b05d9281fb19645a404de40a701de2658, source_hash 2c212f50e0ad2b868c0a786a76fee78ef19c998491b677ac3951bfb53a2036dc,
+//! sha256:3640071f6015663c67ccfe1ad2d20400f092183127cc47dd7adac05672755a45, source_hash 689fae201245b2339b24a571dcaff2944a6541d06f4c396e3ad0acdd2a0dccdd,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod cen_pfs_substrate_tests;` beside
