@@ -883,8 +883,13 @@ module Pubid
               "  segments << type.to_s.downcase if type && type.to_s != #{segment.skip.inspect}",
               "end",
             ].join("\n        ")
+          when Definition::UrnWord
+            "segments << #{segment.word.inspect} if #{urn_field_guard(segment.guard)}"
           when Definition::UrnField
-            if segment.edition_affix
+            field = definition.fields.find { |f| f.name == segment.name }
+            if field&.urn.is_a?(Hash) && !segment.edition_affix
+              mapped_urn_field_source(segment)
+            elsif segment.edition_affix
               edition_affix_source(segment)
             elsif segment.affix
               "segments << #{segment.affix.inspect} + #{urn_field_reader(segment.name)}.to_s#{lower_suffix(segment)} if #{urn_field_guard(segment.name)}"
@@ -900,6 +905,21 @@ module Pubid
           when Definition::UrnCompose
             compose_source(segment)
           end
+        end
+
+        # The urn-mapped field segment: the stored value is mapped through
+        # the field's declared `urn:` map before it renders ("Fpr" →
+        # "final_proposal"); the segment is omitted when the field did not
+        # capture.
+        def mapped_urn_field_source(segment)
+          prefix = segment.affix ? "#{segment.affix.inspect} + " : ""
+          lower = segment.lower ? ".downcase" : ""
+          [
+            "value = #{urn_field_reader(segment.name)}",
+            "if value",
+            "  segments << #{prefix}URN_#{segment.name}.fetch(value.to_s, value).to_s#{lower}",
+            "end",
+          ].join("\n        ")
         end
 
         # The fold-aware version segment: while the fold flag holds the
@@ -1451,6 +1471,25 @@ module Pubid
           end
         end
 
+        # The plain declared model columns of the scheme-mode emission:
+        # the declared string fields beyond the shared ::Pubid::Identifier
+        # columns, the calendar binding's fields, the explicit version
+        # column and the token-dispatch captures (type/guide). Each one is
+        # a real model column of the coded flavor (the sheet, the part
+        # separator, the interpretation-sheet and draft-amendment
+        # columns), declared with its `default:` and `equality_ignored:`
+        # declaration so to_hash and == follow the coded shape.
+        def plain_model_columns
+          return [] unless scheme_mode?
+
+          model_fields.select do |field|
+            field.kind == "string" &&
+              !Definition::SHARED_COLUMNS.include?(field.name) &&
+              !(date_binding && date_binding.fields.include?(field.name)) &&
+              !%w[version type guide].include?(field.name)
+          end
+        end
+
         def scheme_identifier_file
           stages = definition.stages
           stage_table = stages.map do |stage|
@@ -1470,6 +1509,15 @@ module Pubid
           extra_rows = numeric_model_columns
             .map { |field| "\n\n                  attribute :#{field.name}, :#{field.kind}" }
             .join
+          extra_rows += plain_model_columns.map do |field|
+            line = "\n\n                  attribute :#{field.name}, :string"
+            line += ", default: -> { #{field.default.inspect} }" if field.default
+            line
+          end.join
+          ignored_rows = plain_model_columns
+            .select(&:equality_ignored)
+            .map { |field| "\n                  equality_ignored :#{field.name}" }
+            .join
           body(<<~RUBY)
             module Pubid
               module #{module_name}
@@ -1480,7 +1528,7 @@ module Pubid
                 # to its code by the class hooks below.
                 class Identifier < ::Pubid::Identifier
                   # The ETSI-style version suffix ("EN 302 326-2 V2.2.1").
-                  attribute :version, :string#{extra_rows}
+                  attribute :version, :string#{extra_rows}#{ignored_rows}
 
                   # A published document holds no type, stage or typed stage, so
                   # a nil one means "published", not "any stage": `EN 1325` is
@@ -1702,6 +1750,9 @@ module Pubid
             lines << "      ADOPTED_ATTRIBUTE = #{(definition.adopted.attribute || definition.adopted.field).inspect}"
             if definition.adopted&.edition
               lines << "      ADOPTED_EDITION_FACE = #{definition.adopted.edition.face.inspect}"
+              if definition.adopted.edition.kind == "edition"
+                lines << "      ADOPTED_EDITION_KIND = \"edition\""
+              end
             end
           end
           lines << ""
@@ -1773,6 +1824,13 @@ module Pubid
           # whole — a numeric column stores a number, never a string.
           numeric_model_columns.each do |field|
             lines << "        identifier.#{field.name} = data[:#{field.name}] if data[:#{field.name}]"
+          end
+          # The plain declared model columns (the sheet, the part
+          # separator, the trailing-facet columns): the capture lands on
+          # the string column the shared canonicalization reads its
+          # declared default against.
+          plain_model_columns.each do |field|
+            lines << "        identifier.#{field.name} = present_string(data[:#{field.name}]) if data[:#{field.name}]"
           end
           if designation_types.any?
             lines << "        # A designation token selects the class but is not a publisher:"
@@ -2184,6 +2242,16 @@ module Pubid
           end
         end
 
+        # The urn face maps the URN segments read: a field's declared
+        # `urn:` map (the stored value → official-URN value, "Fpr" →
+        # "final_proposal").
+        def scheme_urn_map_lines
+          definition.fields.select { |f| f.urn.is_a?(Hash) }.map do |field|
+            rows = field.urn.map { |k, v| "        #{k.inspect} => #{v.inspect}," }.join("\n")
+            ["      URN_#{field.name} = {", rows, "      }.freeze"].join("\n")
+          end
+        end
+
         def scheme_renderer_file
           lines = []
           lines << "module Pubid"
@@ -2207,29 +2275,34 @@ module Pubid
           lines << ""
           lines << "      private"
           lines << ""
-          if definition.adopted&.edition
-            face = definition.adopted.edition.face
-            separator = definition.adopted.edition.separator
+          if definition.adopted&.edition || implicit_adoption_scheme?
+            attr = definition.adopted&.attribute || "adopted"
             lines << "      # The adoption face: the adopted document, with the"
             lines << "      # wrapper's own edition face after it (the declared glued"
             lines << "      # ED form — the hook lifts the ordinal onto the wrapper)."
+            if implicit_adoption_scheme?
+              lines << "      # The implicit IEC adoption prints the bare EN designation"
+              lines << "      # (pubid#874): no \"IEC\" token."
+            end
             lines << "      def view_adopted(root)"
-            lines << "        adopted = root.respond_to?(:#{definition.adopted.attribute}) ? root.#{definition.adopted.attribute} : nil"
-            lines << "        return nil unless adopted"
-            lines << ""
-            lines << "        edition = root.edition"
-            lines << "        edition ? \"\#{adopted}#{separator}#{face}\#{edition}\" : adopted.to_s"
-            lines << "      end"
-            lines << ""
-          elsif implicit_adoption_scheme?
-            lines << "      # The adoption face: the implicit IEC adoption prints the"
-            lines << "      # bare EN designation (pubid#874): no \"IEC\" token."
-            lines << "      def view_adopted(root)"
-            lines << "        adopted = root.respond_to?(:adopted) ? root.adopted : nil"
+            lines << "        adopted = root.respond_to?(:#{attr}) ? root.#{attr} : nil"
             lines << "        return nil unless adopted"
             lines << ""
             lines << "        text = adopted.to_s"
-            lines << "        root.respond_to?(:implicit_adoption) && root.implicit_adoption ? text.sub(/\\AIEC\\s+/, \"\") : text"
+            if implicit_adoption_scheme?
+              lines << "        text = text.sub(/\\AIEC\\s+/, \"\") if root.respond_to?(:implicit_adoption) && root.implicit_adoption"
+            end
+            if definition.adopted&.edition
+              face = definition.adopted.edition.face
+              separator = definition.adopted.edition.separator
+              lines << "        edition = root.respond_to?(:edition) ? root.edition : nil"
+              lines << "        return text unless edition"
+              lines << ""
+              lines << "        ordinal = edition.respond_to?(:number) ? edition.number.to_s : edition.to_s"
+              lines << "        \"\#{text}#{separator}#{face}\#{ordinal}\""
+            else
+              lines << "        text"
+            end
             lines << "      end"
             lines << ""
           end
@@ -2303,6 +2376,7 @@ module Pubid
             lines << "    # member's chain directly (the coded-BSI shape)."
           end
           lines << "    class UrnGenerator < ::Pubid::UrnGenerator::Base"
+          scheme_urn_map_lines.each { |block| lines << block }
           lines << "      def urn_namespace"
           lines << "        #{definition.urn.namespace.inspect}"
           lines << "      end"
@@ -2415,9 +2489,14 @@ module Pubid
             kind = atom.kind == "string" ? "" : ", kind: :#{atom.kind}"
             "        atom #{atom.path.inspect}, #{atom.prefix.inspect}#{kind}"
           end.join("\n")
+          facets = (definition.urn.facets || []).map do |facet|
+            kind = facet.kind == "string" ? "" : ", kind: :#{facet.kind}"
+            "        facet #{facet.path.inspect}, #{facet.name.inspect}#{kind}"
+          end.join("\n")
           types = definition.urn.types.map do |type|
             "        type #{type.type.inspect}, #{type.token.inspect}, core: #{core_literal(type.core)}"
           end.join("\n")
+          rows = [atoms, facets, types].reject(&:empty?).join("\n")
 
           body(<<~RUBY)
             module Pubid
@@ -2428,8 +2507,7 @@ module Pubid
                 # namespace; identifiers carry the scheme's wire tag, so their
                 # pubid URNs encode through the scheme's own schema.
                 PubidUrnSchema = Pubid::PubidUrn.define("#{key}") do
-          #{atoms.chomp}
-          #{types.chomp}
+          #{rows}
                 end
               end
             end
@@ -2590,11 +2668,16 @@ module Pubid
               lines << "        end"
             end
             if definition.adopted&.edition
+              edition_type = if definition.adopted.edition.kind == "edition"
+                "::Pubid::Components::Edition"
+              else
+                ":string"
+              end
               lines << ""
               lines << "        # The wrapper's own edition face (the declared glued ED"
               lines << "        # form): the hook lifts the trailing face+ordinal out of"
               lines << "        # the adopted run onto this column."
-              lines << "        attribute :edition, :string"
+              lines << "        attribute :edition, #{edition_type}"
             end
           end
           lines << ""

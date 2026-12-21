@@ -565,7 +565,7 @@ RSpec.describe Pubid::Grammar::Pfs::Compiler do
     it "rejects an adopted face with no declared dispatch (the face renders " \
        "the hook-provided adoption — removing the section is a compile error)" do
       yaml = File.read(cen_definition_path)
-        .gsub("adopted:\n  field: adopted\n  hook: coded\n\n", "")
+        .gsub(/^adopted:\n(?:  .*\n)+\n/, "")
 
       expect { validate_definition(yaml) }
         .to raise_error(
@@ -576,7 +576,7 @@ RSpec.describe Pubid::Grammar::Pfs::Compiler do
 
     it "rejects a fused adopted-MR segment without the adopted dispatch" do
       yaml = File.read(cen_definition_path)
-        .gsub("adopted:\n  field: adopted\n  hook: coded\n\n", "")
+        .gsub(/^adopted:\n(?:  .*\n)+\n/, "")
         .gsub(" {adopted}", "")
 
       expect { validate_definition(yaml) }
@@ -711,6 +711,144 @@ RSpec.describe Pubid::Grammar::Pfs::Compiler do
         .to raise_error(
           Pubid::Grammar::Pfs::InvalidDefinition,
           /unsupported field kind "float".*and `integer` \(a numeric kind/,
+        )
+    end
+  end
+
+  describe "the tail-facet declaration (pubid#865, pubid#866)" do
+    let(:cen_definition_path) do
+      File.join(PFS_REPO_ROOT, "definitions/cen.pfs")
+    end
+
+    it "emits the declared plain columns with their defaults and equality-ignored flags" do
+      result = compile_definition(File.read(cen_definition_path), flavor_key: "cen_pfs")
+
+      identifier = result.ruby_files
+        .find { |path| path.end_with?("cen_pfs/identifier.rb") }
+        .then { |path| File.read(path) }
+      expect(identifier).to include("attribute :sheet, :string")
+      expect(identifier).to include('attribute :part_separator, :string, default: -> { "-" }')
+      expect(identifier).to include('attribute :interpretation_sheet_separator, :string, default: -> { "/" }')
+      expect(identifier).to include("equality_ignored :part_separator")
+      expect(identifier).to include("equality_ignored :interpretation_sheet_separator")
+      expect(identifier).to include("equality_ignored :draft_amendment_year_separator")
+
+      builder = result.ruby_files
+        .find { |path| path.end_with?("cen_pfs/builder.rb") }
+        .then { |path| File.read(path) }
+      expect(builder).to include("identifier.sheet = present_string(data[:sheet])")
+      expect(builder).to include("identifier.interpretation_sheet = present_string(data[:interpretation_sheet])")
+    end
+
+    it "emits the urn word segments and the urn-mapped stage code" do
+      result = compile_definition(File.read(cen_definition_path), flavor_key: "cen_pfs")
+
+      urn = result.ruby_files
+        .find { |path| path.end_with?("cen_pfs/urn_generator.rb") }
+        .then { |path| File.read(path) }
+      expect(urn).to include('segments << "sheet" if @identifier.sheet')
+      expect(urn).to include('segments << "is" if @identifier.interpretation_sheet')
+      expect(urn).to include('segments << "amd" if @identifier.draft_amendment_number')
+      expect(urn).to include('URN_draft_amendment_stage')
+      expect(urn).to include('"Fpr" => "final_proposal"')
+    end
+
+    it "emits the declared schema facets and atoms" do
+      result = compile_definition(File.read(cen_definition_path), flavor_key: "cen_pfs")
+
+      schema = result.ruby_files
+        .find { |path| path.end_with?("cen_pfs/pubid_urn_schema.rb") }
+        .then { |path| File.read(path) }
+      expect(schema).to include('facet "part_separator", "partsep"')
+      expect(schema).to include('facet "draft_amendment_year_separator", "damdyearsep"')
+      expect(schema).to include('atom "sheet", "sheet"')
+      expect(schema).to include('atom "draft_amendment_number", "damdnum"')
+    end
+
+    it "types the adopted edition column as the shared Components::Edition" do
+      result = compile_definition(File.read(cen_definition_path), flavor_key: "cen_pfs")
+
+      wrapper = result.ruby_files
+        .find { |path| path.end_with?("cen_pfs/identifiers/adopted_european_norm.rb") }
+        .then { |path| File.read(path) }
+      expect(wrapper).to include("attribute :edition, ::Pubid::Components::Edition")
+
+      builder = result.ruby_files
+        .find { |path| path.end_with?("cen_pfs/builder.rb") }
+        .then { |path| File.read(path) }
+      expect(builder).to include('ADOPTED_EDITION_FACE = "ED"')
+      expect(builder).to include('ADOPTED_EDITION_KIND = "edition"')
+
+      renderer = result.ruby_files
+        .find { |path| path.end_with?("cen_pfs/renderer.rb") }
+        .then { |path| File.read(path) }
+      expect(renderer).to include("edition.respond_to?(:number)")
+    end
+
+    it "rejects a default on a non-string field" do
+      yaml = File.read(doi_definition_path)
+        .sub("    kind: string", "    kind: integer\n    default: \"1\"")
+
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /fields\.prefix\.default: must be a string default value on a string field/,
+        )
+    end
+
+    it "rejects a non-boolean equality_ignored" do
+      yaml = File.read(doi_definition_path)
+        .sub("    kind: string", "    kind: string\n    equality_ignored: \"yes\"")
+
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /fields\.prefix\.equality_ignored: must be a boolean/,
+        )
+    end
+
+    it "rejects a word segment with no guard field" do
+      yaml = File.read(cen_definition_path)
+        .sub('    - { word: "sheet", guard: sheet }', '    - { word: "sheet" }')
+
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /urn\.official\[3\]\.guard: must name a declared field/,
+        )
+    end
+
+    it "rejects a guard on a segment that is not a word segment" do
+      yaml = File.read(cen_definition_path)
+        .sub("    - { field: sheet }", "    - { field: sheet, guard: sheet }")
+
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /urn\.official\[4\]\.guard: is only declared on a \{word:, guard:\} segment/,
+        )
+    end
+
+    it "rejects a schema facet naming an unknown column" do
+      yaml = File.read(cen_definition_path)
+        .sub("      - { path: part_separator, name: partsep }",
+             "      - { path: nope, name: partsep }")
+
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /urn\.schema\.facets\[0\]: unknown field path "nope"/,
+        )
+    end
+
+    it "rejects an unsupported adopted edition column kind" do
+      yaml = File.read(cen_definition_path)
+        .sub("    kind: edition", "    kind: number")
+
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /adopted\.edition\.kind: unsupported edition column kind "number"/,
         )
     end
   end

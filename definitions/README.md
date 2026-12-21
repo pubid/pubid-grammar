@@ -32,9 +32,11 @@ every identity surface since the phase-3 constructs landed).
 [`cen.pfs`](cen.pfs) began as the §4 module-composition port and is now
 the full declared-emission absorption: the nine CEN/CENELEC deliverable
 families declared as types on the six compiler features of
-pubid-grammar#121 (merged as #122), 189/189 corpus rows byte-identical
-with the coded flavor, zero rows pinned (pubid#721); its header
-documents the features and the honest non-corpus boundaries.
+pubid-grammar#121 (merged as #122), plus the #865/#866 tail facets (the
+HD sheet and dotted part, the interpretation-sheet and draft-amendment
+suffixes, the adopted ED edition face), 200/200 corpus rows
+byte-identical with the coded flavor, zero rows pinned (pubid#721); its
+header documents the features and the honest non-corpus boundaries.
 [`bsi.pfs`](bsi.pfs) is the FIRST module-composition proof flavor — the
 BS face composed from the library (national.prefix + en.overlay over
 the adopted iso/iec inners, supplements.core bound for BSI's
@@ -312,6 +314,18 @@ features (pubid-grammar#121, merged as #122). All fail-closed:
   string, its separators fused to colons) and the `stage_code` segment
   ("stage.proposal"), with the wrappers' declared `mr:`/`urn:` chains
   and the consolidated plus marker.
+- **tail facets and columns** (pubid#865, pubid#866) — a plain string
+  field may declare a `default:` (the model attribute default the shared
+  canonicalization drops from to_hash while the value equals it) and
+  `equality_ignored:` (a spelling facet the identity comparison skips).
+  `urn.official` gains the `{word:, guard:}` literal segment — a fixed
+  word emitted as its own segment while the guard field captured
+  ("sheet", "is", "amd") — and a field carrying a `urn:` map maps its
+  stored value in the URN segment ("Fpr" → "final_proposal"); the
+  `urn.schema.facets` declaration adds the pubid-scheme facet rows;
+  `adopted.edition.kind: edition` types the wrapper's edition column as
+  the shared Components::Edition (the coded CenCenelec adopted wrapper;
+  the default `string` is the coded-BSI shape).
 
 ### v1 boundaries (still)
 
@@ -320,9 +334,10 @@ features (pubid-grammar#121, merged as #122). All fail-closed:
 
 Per-scheme boundaries live in the definition's own header: cen documents
 the loose coded forms its declared accept surface does not carry (the
-bare `prEN`, the numberless `CEN/TR`, the `EN ... ED1` edition face, the
-`GUID` spelling — none occurs in the pinned corpus) and the coded
-`EN cannot be TR` builder guard the declaration does not carry.
+bare `prEN`, the numberless `CEN/TR`, the single-identifier `EN ... ED1`
+edition face, the `GUID` spelling — none occurs in the pinned corpus)
+and the coded `EN cannot be TR` builder guard the declaration does not
+carry.
 
 ## What the compiler enforces (all at compile time, all cited)
 

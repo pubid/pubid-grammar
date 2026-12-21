@@ -63,9 +63,14 @@ module Pubid
         # boolean flag); `builder_only` marks a capture the builder consumes
         # but the model does not declare; `map` maps the captured token to
         # the stored column value ("prEN" → "pren"); `urn` maps the stored
-        # value to its official-URN face ("pren" → "proposal").
+        # value to its official-URN face ("pren" → "proposal"). `default`
+        # names the column's default value (the model attribute default
+        # the shared canonicalization drops from to_hash while equal);
+        # `equality_ignored` marks a spelling-facet column the identity
+        # comparison skips.
         Field = Struct.new(:name, :pattern, :kind, :item, :render, :fold,
-                           :builder_only, :map, :urn, keyword_init: true)
+                           :builder_only, :map, :urn, :default,
+                           :equality_ignored, keyword_init: true)
         # fields.<name>.fold: the capture lands on `into` (the model
         # column) with the boolean flag `flag` set — the coded flavors'
         # `ed.N → version + is_edition` shape. Presence of the source
@@ -132,7 +137,10 @@ module Pubid
         # adopted.edition: the wrapper's glued edition face — the token
         # ("ED") and the separator before it (" "); the ordinal glues to
         # the token with no space (there is no edition_space to supply).
-        AdoptedEdition = Struct.new(:face, :separator, keyword_init: true)
+        # `kind: "edition"` types the wrapper column as the shared
+        # Components::Edition (the coded CenCenelec adopted wrapper's
+        # column); the default `string` is the coded-BSI shape.
+        AdoptedEdition = Struct.new(:face, :separator, :kind, keyword_init: true)
         # mr: — the MR-slug hooks. A map of segment name → declaration;
         # each declaration is either {field:} or {join:, glue:}.
         Mr = Struct.new(:segments, keyword_init: true)
@@ -170,14 +178,23 @@ module Pubid
         # rule).
         UrnTypeAbbr = Struct.new(:skip, keyword_init: true)
         UrnAdoptedMr = Struct.new(:marker, keyword_init: true)
+        # The literal word segment: a fixed token emitted as its own
+        # segment while the guard field captured ("is" before the
+        # interpretation-sheet ordinal, "amd" before the draft-amendment
+        # designator, "sheet" before the sheet ordinal).
+        UrnWord = Struct.new(:word, :guard, keyword_init: true)
         # urn.official[] compose slot: one field with the glue that
         # precedes it and the join style (`prefix` per item, `infix`
         # between values).
         UrnSlot = Struct.new(:field, :glue, :style, keyword_init: true)
         UrnCompose = Struct.new(:slots, keyword_init: true)
+        # urn.schema.facets[]: one PubidUrn facet row — a spelling-only
+        # value the pubid-scheme URN places in its trailing facet group.
+        UrnFacet = Struct.new(:path, :name, :kind, keyword_init: true)
         # urn: section. `official` is empty when the definition keeps the
         # shared base URN generator.
-        Urn = Struct.new(:namespace, :atoms, :types, :official, keyword_init: true)
+        Urn = Struct.new(:namespace, :atoms, :types, :official, :facets,
+                         keyword_init: true)
         # date: the calendar binding — the declared fields fold into the
         # shared Components::Date (the coded flavors' own shape), the
         # serialized hash stays flat. `fields` order is the printed order.
