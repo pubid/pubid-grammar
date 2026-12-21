@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/cen_pfs.json (checksum
-//! sha256:39d58964a0f4f5441d14d7c605e70b9b05d9281fb19645a404de40a701de2658, source_hash 2c212f50e0ad2b868c0a786a76fee78ef19c998491b677ac3951bfb53a2036dc,
+//! sha256:3640071f6015663c67ccfe1ad2d20400f092183127cc47dd7adac05672755a45, source_hash 689fae201245b2339b24a571dcaff2944a6541d06f4c396e3ad0acdd2a0dccdd,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidCenPfs";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:39d58964a0f4f5441d14d7c605e70b9b05d9281fb19645a404de40a701de2658";
-pub const SOURCE_HASH: &str = "2c212f50e0ad2b868c0a786a76fee78ef19c998491b677ac3951bfb53a2036dc";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:3640071f6015663c67ccfe1ad2d20400f092183127cc47dd7adac05672755a45";
+pub const SOURCE_HASH: &str = "689fae201245b2339b24a571dcaff2944a6541d06f4c396e3ad0acdd2a0dccdd";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -39,19 +39,30 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("type", "type", "string"),
     ("guide", "guide", "string"),
     ("number", "number", "string"),
+    ("part_separator", "part_separator", "string"),
     ("part", "part", "string"),
+    ("sheet", "sheet", "string"),
     ("version", "version", "string"),
     ("year", "year", "string"),
+    ("interpretation_sheet_separator", "interpretation_sheet_separator", "string"),
+    ("interpretation_sheet", "interpretation_sheet", "string"),
+    ("interpretation_sheet_year_separator", "interpretation_sheet_year_separator", "string"),
+    ("interpretation_sheet_year", "interpretation_sheet_year", "string"),
+    ("draft_amendment_separator", "draft_amendment_separator", "string"),
+    ("draft_amendment_stage", "draft_amendment_stage", "string"),
+    ("draft_amendment_number", "draft_amendment_number", "string"),
+    ("draft_amendment_year_separator", "draft_amendment_year_separator", "string"),
+    ("draft_amendment_year", "draft_amendment_year", "string"),
     ("adopted", "adopted", "string"),
     ("fragment_number", "fragment_number", "string"),
     ("supplement", "supplements[].supplement", "raw"),
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["publisher", "copublisher", "copublishers[].copublisher", "stage", "type", "guide", "number", "part", "version", "year", "adopted", "fragment_number", "supplements[].supplement"];
+pub const WIRE_KEYS: &[&str] = &["publisher", "copublisher", "copublishers[].copublisher", "stage", "type", "guide", "number", "part_separator", "part", "sheet", "version", "year", "interpretation_sheet_separator", "interpretation_sheet", "interpretation_sheet_year_separator", "interpretation_sheet_year", "draft_amendment_separator", "draft_amendment_stage", "draft_amendment_number", "draft_amendment_year_separator", "draft_amendment_year", "adopted", "fragment_number", "supplements[].supplement"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["publisher", "copublisher", "copublisher", "stage", "type", "guide", "number", "part", "version", "year", "adopted", "fragment_number", "supplement"];
+pub const RENDER_FACES: &[&str] = &["publisher", "copublisher", "copublisher", "stage", "type", "guide", "number", "part_separator", "part", "sheet", "version", "year", "interpretation_sheet_separator", "interpretation_sheet", "interpretation_sheet_year_separator", "interpretation_sheet_year", "draft_amendment_separator", "draft_amendment_stage", "draft_amendment_number", "draft_amendment_year_separator", "draft_amendment_year", "adopted", "fragment_number", "supplement"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the
