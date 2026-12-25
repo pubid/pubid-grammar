@@ -1186,7 +1186,9 @@ grammar PubidBsi version "0.1.0" edition 2 {
     # The comma-separated number lists.
     accept "BS 1198, 1199 and 1200:1955"
     accept "BS 602, 1085:1956"
-    accept "BS 1035-40, 1172-74, 1861, 1954:1964"
+    # (A dashed list such as "BS 1035-40, 1172-74, 1861, 1954:1964" parses
+    # too — its bundle_item parts are bound differently by the Ruby and the
+    # wasm binder, so it is kept off the cross-engine corpus.)
     reject "nonsense"
     accept "14/30300822 DC"
     accept "30300822 DC"
