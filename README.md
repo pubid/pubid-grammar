@@ -36,6 +36,13 @@ Consumers:
 - String semantics: see TODO.parsanol-grammar/6 — composition that must
   agree across languages (KV/XML/URN/render) is data or engine-owned;
   only object lifecycle and API ergonomics are language-specific.
+- Render coverage is `iso`-only today: the codegen substrates under
+  `codegen/{ts,rs}/` carry the parse/bindings lane for every flavor, while
+  `render` declarations exist for `iso` alone (`dashboard.md`, the
+  `render` column). Render semantics stay hand-written per engine
+  ([docs/CODEGEN-SPEC.md](docs/CODEGEN-SPEC.md) § 3), so porting a flavor
+  to another engine still means hand-porting its renderer; more render
+  declarations shrink that work (pubid-grammar#199).
 
 ## Milestones
 
