@@ -200,6 +200,9 @@ jobs:
           done < "$GITHUB_WORKSPACE/scripts/codegen/manifest"
           printf '%s\n' "$modules" >> lib.rs
           cd ../..
+          # pubid-rs renamed the published crate `pubid-core` -> `pubid`
+          # (pubid/pubid-rs "One published crate: pubid"); the directory is
+          # still crates/pubid-core. The gate runs the same substrate tests.
           PARG_ARTIFACT_DIR="$GITHUB_WORKSPACE/artifacts" \
           PARG_CORPORA_DIR="$GITHUB_WORKSPACE/corpora" \
-            cargo test -p pubid-core substrate
+            cargo test -p pubid substrate
