@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/bsi.json (checksum
-//! sha256:c99512897740b98dd9766ace18cd4a592d52e891984662a7a124f2b812ad240e, source_hash 583f68ac8945938a1c8e1e80ace1ee853e424b26df2d4686fb4a72e44aba0fdd,
+//! sha256:11cee527488d64fb6967f5715a23f5059f135a13686db1b25d16c48706bad20f, source_hash 98110a83887a990a36bb0a3d676a580f6040d74bd610c80bec80afc9ce84030a,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod bsi_substrate_tests;` beside
