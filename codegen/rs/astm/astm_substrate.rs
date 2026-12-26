@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/astm.json (checksum
-//! sha256:40f66e221cbb36cf46b7359331e7f46e6446a49ec703982f3b9cc0dca2e0cd67, source_hash e9965bd30c3b87c3663c2c78fd143367c8b6db270ba17f2fd194e5353f4ca8f8,
+//! sha256:22e920d33343da6aaa61787aed82486398fdd7e4d7ac09c9c0bc0a92ce9837b2, source_hash a6173b31f03f4f0116217cf051699ef279174e8fefea4503a0c87b155aed5651,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidAstm";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:40f66e221cbb36cf46b7359331e7f46e6446a49ec703982f3b9cc0dca2e0cd67";
-pub const SOURCE_HASH: &str = "e9965bd30c3b87c3663c2c78fd143367c8b6db270ba17f2fd194e5353f4ca8f8";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:22e920d33343da6aaa61787aed82486398fdd7e4d7ac09c9c0bc0a92ce9837b2";
+pub const SOURCE_HASH: &str = "a6173b31f03f4f0116217cf051699ef279174e8fefea4503a0c87b155aed5651";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
