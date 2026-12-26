@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/asme.json (checksum
-//! sha256:b93c96efd685f51aac877a41479c9e8f2874c37d231a1a92d08fc5124f1a803e, source_hash a9f62da268a1557ae31675f1d26d7b1c5b3bdc407e4b9c05c9e26f0a1f7b8d44,
+//! sha256:9bc8a9f54b746bd32b09e93a62246c320e46e6c59f91d513644ccd96c02a7365, source_hash 455fe1f78fff684723bd3ab54a39fc75761fd5a7875f43b5c3735d6f8c63a771,
 //! compiler_version 1.5.1.0).
 //!
 //! The parse lane runs the baked artifact through the
@@ -16,8 +16,8 @@ export const GRAMMAR = "PubidAsme";
 export const ENTRY = "identifier";
 export const SHAPE = "parsanol-tree/v2";
 export const EDITION = 2;
-export const ARTIFACT_CHECKSUM = "sha256:b93c96efd685f51aac877a41479c9e8f2874c37d231a1a92d08fc5124f1a803e";
-export const SOURCE_HASH = "a9f62da268a1557ae31675f1d26d7b1c5b3bdc407e4b9c05c9e26f0a1f7b8d44";
+export const ARTIFACT_CHECKSUM = "sha256:9bc8a9f54b746bd32b09e93a62246c320e46e6c59f91d513644ccd96c02a7365";
+export const SOURCE_HASH = "455fe1f78fff684723bd3ab54a39fc75761fd5a7875f43b5c3735d6f8c63a771";
 export const COMPILER_VERSION = "1.5.1.0";
 
 /** The artifact's entries; ENTRY is the substrate's parse lane. */
