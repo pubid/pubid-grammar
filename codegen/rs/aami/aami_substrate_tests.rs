@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/aami.json (checksum
-//! sha256:4ec946e0fa03a26ca6557ce98984d2f85ed3c3f5c89732f1cb3f7de1d3131888, source_hash d02f6beca05bd838c081ca9c78e93f9e0358279914b5b28129259678b22bd36a,
+//! sha256:99962225fa10bf83e58fa4ad7d29fda531ed43ffedd3b330385b1ea8153eed1a, source_hash b3103ebc1af2d085e3763e6ddfefb3ff30a3a1ceb60be3f7724bdd2621a93fd6,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod aami_substrate_tests;` beside
