@@ -259,7 +259,11 @@ grammar PubidAsme version "0.1.0" edition 2 {
   ## Notice (93)".
   errata_word = "Including Errata" / "w/Errata" / "+ Errata" / "Errata" / "ERRATA" / "Erratum" / "ERRATUM" / "Notice" / "NOTICE"
   errata_tail = [space] (errata_word [annotation_body]) as errata
-  errata_paren = [space] "(" (("+ Errata" / "Including Errata")) as errata ")"
+  ## The parenthesised errata note keeps its parens in the capture: the
+  ## flavour stores the printed face, and the renderer prints it back, so
+  ## "ASME B18.29.1:1993 (+ Errata) (R07)" round-trips without the note
+  ## swallowing the reaffirmation that follows it.
+  errata_paren = [space] ("(" ("+ Errata" / "Including Errata") ")") as errata
   product_tail = [qualifier] [addendum_tail] [errata_tail / errata_paren] [qualifier]
   ## The code-case binders: "ASME BPV CODE CASES-2021", "ASME BPV CODE CASES :
   ## 2021 SUPP3", "ASME NUC CODE CASES:2023 (Header)" and the NC binder's
@@ -476,7 +480,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
     accept "ASME STP/PT-002-2005"
     accept "ASME OM-S/G:2007"
     example "ASME 10:2025 (Digital)" { designator: "10", year: "2025", qualifier: "Digital" }
-    example "ASME B18.29.1:1993 (+ Errata) (R07)" { designator: "B", number: "18.29.1", year: "1993", errata: "+ Errata", reaffirmation: { year: "07" } }
+    example "ASME B18.29.1:1993 (+ Errata) (R07)" { designator: "B", number: "18.29.1", year: "1993", errata: "(+ Errata)", reaffirmation: { year: "07" } }
     example "ASME B31.1 Addenda (06/08)" { designator: "B", number: "31.1", addendum: "Addenda (06/08)" }
     example "ASME B30.14 Addenda A (97)" { designator: "B", number: "30.14", addendum: "Addenda A (97)" }
     example "ASME BPE Addenda A:2004" { designator: "BPE", year: "2004", addendum: "Addenda A" }
