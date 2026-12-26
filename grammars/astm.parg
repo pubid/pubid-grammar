@@ -49,7 +49,9 @@ grammar PubidAstm version "0.1.0" edition 2 {
   ## A sub-year is any single letter of the designation's own revision
   ## sequence: ASTM prints a-c, but also "d" and "e" (ASTM D1655 - 20d,
   ## ASTM E1820 - 25de2) and the upper-case face of the same letters.
-  sub_year = (lower / upper) as sub_year
+  ## A sub-year letter never takes the R of a glued reaffirmation (the R of
+  ## "ASTM A0101-04R14E01" is followed by digits).
+  sub_year = ((lower / upper) !digit) as sub_year
   format_suffix = dash "EB" as format_suffix
   format_suffix_no_dash = "EB" as format_suffix
   supplement = dash "SUP" as supplement dash
@@ -120,7 +122,12 @@ grammar PubidAstm version "0.1.0" edition 2 {
   ## before and after the sub-year letter, because the two share their
   ## letters: "ASTM D1655 - 15DE1" is sub-year D over edition E1, while
   ## "ASTM D4175 - 08e1" is the edition alone.
-  designation_tail = (year_dash year_2digit [edition] [sub_year] [edition] [reapproval] [[space] edition])
+  ## Crossref — the primary catalogue — glues the reaffirmation to the year
+  ## with no parentheses: "ASTM A0001-00R05", "ASTM A0027/A0027M-13R16",
+  ## "ASTM A0111-99AR09" (a sub-year letter first), "ASTM A0101-04R14E01" (an
+  ## edition after it). Two digits, always (pubid#946).
+  glued_reapproval = ("R" 2digit) as reapproval
+  designation_tail = (year_dash year_2digit [edition] [sub_year] [edition] [reapproval] [glued_reapproval] [[space] edition])
   copublished_code = {
     (
       (((1*digit) dash (1*3digit)) as number designation_tail)
@@ -239,6 +246,20 @@ grammar PubidAstm version "0.1.0" edition 2 {
     accept "ASTM B567 - 98(2009a)"
     accept "ASTM D6637/D6637M-15(R2023)"
     accept "ASTM D7878 / D7878M - 13e1"
+    # The Crossref primary catalogue's glued reaffirmation (pubid#946).
+    accept "ASTM A0001-00R05"
+    accept "ASTM A0027/A0027M-13R16"
+    accept "ASTM A0111-99AR09"
+    accept "ASTM A0101-04R14E01"
+    accept "ASTM A0047/A0047M-99R18E01"
+    accept "ASTM A0090/A0090M-95AR99"
+    accept "ASTM A0327M-91R06"
+    example "ASTM A0001-00R05" { letter: "A", number: "0001", year: "00", reapproval: "R05" }
+    example "ASTM A0027/A0027M-13R16" { letter: "A", number: "0027", dual_m: "M", year: "13", reapproval: "R16" }
+    example "ASTM A0111-99AR09" { letter: "A", number: "0111", year: "99", sub_year: "A", reapproval: "R09" }
+    example "ASTM A0101-04R14E01" { letter: "A", number: "0101", year: "04", reapproval: "R14", edition_number: "01" }
+    reject "ASTM A0001-00R0"
+    reject "ASTM A0001-00R000"
     accept "ASTM E587-15(2025)"
     example "ASTM D1655 - 15DE1" { letter: "D", number: "1655", year: "15", sub_year: "D", edition_number: "1" }
     example "ASTM E1820 - 25de2" { letter: "E", number: "1820", year: "25", sub_year: "d", edition_number: "2" }
