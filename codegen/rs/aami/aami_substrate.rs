@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/aami.json (checksum
-//! sha256:320fca24c42a9f204b5ce32253690cfc1eeae5cdd2c72427d7687c9ea210ab9a, source_hash 09ecd7f5514b471d9c38740fb7944d272a7c628f07b2ee7a87b1bf388ebb496a,
+//! sha256:4ec946e0fa03a26ca6557ce98984d2f85ed3c3f5c89732f1cb3f7de1d3131888, source_hash d02f6beca05bd838c081ca9c78e93f9e0358279914b5b28129259678b22bd36a,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidAami";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:320fca24c42a9f204b5ce32253690cfc1eeae5cdd2c72427d7687c9ea210ab9a";
-pub const SOURCE_HASH: &str = "09ecd7f5514b471d9c38740fb7944d272a7c628f07b2ee7a87b1bf388ebb496a";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:4ec946e0fa03a26ca6557ce98984d2f85ed3c3f5c89732f1cb3f7de1d3131888";
+pub const SOURCE_HASH: &str = "d02f6beca05bd838c081ca9c78e93f9e0358279914b5b28129259678b22bd36a";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -40,13 +40,22 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("ps_marker", "ps_marker", "string"),
     ("year", "year", "string"),
     ("reaffirmation", "reaffirmation", "string"),
+    ("amendment_separator", "amendments[].amendment_separator", "string"),
+    ("amendment_number", "amendments[].amendment_number", "string"),
+    ("amendment_year", "amendments[].amendment_year", "string"),
+    ("amendment_reaffirmation", "amendments[].amendment_reaffirmation", "string"),
+    ("variant", "variant", "string"),
+    ("adoption", "adoption", "string"),
+    ("corrigendum", "corrigendum", "string"),
+    ("amendments_note", "amendments_note", "string"),
+    ("historical", "historical", "string"),
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["publisher", "copublishers[].copublisher", "accreditors[].accreditor", "series", "number", "ps_marker", "year", "reaffirmation"];
+pub const WIRE_KEYS: &[&str] = &["publisher", "copublishers[].copublisher", "accreditors[].accreditor", "series", "number", "ps_marker", "year", "reaffirmation", "amendments[].amendment_separator", "amendments[].amendment_number", "amendments[].amendment_year", "amendments[].amendment_reaffirmation", "variant", "adoption", "corrigendum", "amendments_note", "historical"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["publisher", "copublisher", "accreditor", "series", "number", "ps_marker", "year", "reaffirmation"];
+pub const RENDER_FACES: &[&str] = &["publisher", "copublisher", "accreditor", "series", "number", "ps_marker", "year", "reaffirmation", "amendment_separator", "amendment_number", "amendment_year", "amendment_reaffirmation", "variant", "adoption", "corrigendum", "amendments_note", "historical"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the
@@ -64,6 +73,8 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule reaffirmation: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule amendment_kind: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule variant_word: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
 ];
 
 /// M1+M2 — parse and bind through the artifact. `None` on reject.

@@ -13,10 +13,20 @@
 #
 # The publisher mark is AAMI alone or AAMI with its publishing partner(s)
 # after it (AAMI/IEC, AAMI/ISO, AAMI/ISO/IEC). A designation is the series
-# token (TIR, CR, ST, RT, HIT, NS, the small EQ/BE/PC families, and the
-# joint "Guide"), the number — dash-joined where AAMI prints a parts
+# token (TIR, CR, ST, RT, HIT, NS or one of the register's two-letter
+# subject-area codes), the number — dash-joined where AAMI prints a parts
 # designation (80001-2-7) — an optional "(PS)" performance-specification
-# mark, the colon date and the reaffirmation.
+# mark, the colon date and the reaffirmation, then the store's tails: the
+# amendment chain, the printing-variant parenthetical, the adoption note,
+# a corrigendum and the register's "[HISTORICAL]" tag:
+#
+#   ANSI/AAMI/IEC 60601-1-8:2006 & A1:2013 & A2:2021
+#   ANSI/AAMI/ISO 80369-3:2016/A1:2019
+#   ANSI/AAMI/IEC 62366-1:2015/(R)2021+AMD1:2020 (Consolidated Text)
+#   ANSI/AAMI ST15883-2:2013/(R)2023 (ISO 15883-2:2006 MOD)
+#   ANSI/AAMI EQ110:2024 Corrigendum 1
+#   AAMI TIR30:2011/(R)2016 [HISTORICAL]
+#   ANSI/AAMI ES60601-1:2005/(R)2012/A2:2021
 
 grammar PubidAami version "0.1.0" edition 2 {
   upper = %x41-5A
@@ -25,6 +35,11 @@ grammar PubidAami version "0.1.0" edition 2 {
   slash = "/"
   colon = ":"
   dash = "-"
+  amp = "&"
+  plus = "+"
+  comma = ","
+  lparen = "("
+  rparen = ")"
 
   ## Every organisation beside the AAMI mark rides `copublishers`, in printed
   ## order: the ANSI accreditation chain before it ("ANSI/AAMI ST72:2019",
@@ -44,12 +59,15 @@ grammar PubidAami version "0.1.0" edition 2 {
   accreditors = ( accreditor_item *(slash !("AAMI") (1*upper) as accreditor) ) as accreditors
   publisher = "AAMI" as publisher
 
-  ## The series AAMI publishes under: TIR (technical information report), CR
+  ## The series AAMI publishes under: the joint "Guide" of the AAMI/ISO/IEC
+  ## guides and the letter codes — TIR (technical information report), CR
   ## (consensus report), ST (standard), RT, HIT (health information
-  ## technology), NS, and the small equipment / biological-evaluation /
-  ## packaging families (EQ, BE, PC), plus the joint "Guide" of the
-  ## AAMI/ISO/IEC guides.
-  series = ("TIR" / "Guide" / "HIT" / "CR" / "ST" / "RT" / "NS" / "PC" / "EQ" / "BE") as series
+  ## technology), NS, and the register's two-letter subject-area families
+  ## (EQ, BE, PC, EC, SW, RD, PB, HE, CN, CI, BP, the ES/MP/HA-prefixed
+  ## IEC adoptions). The code is an open token: AAMI numbers each new
+  ## subject area under a new code, and the store carries a dozen that no
+  ## closed list anticipates (pubid#921).
+  series = ("Guide" / 1*upper) as series
 
   ## A number, with the dash-joined parts AAMI prints (80001-2-7, TIR124-2).
   number = ( 1*digit *("-" 1*digit) ) as number
@@ -85,9 +103,62 @@ grammar PubidAami version "0.1.0" edition 2 {
     )
   }
 
+  ## The store's amendment tails, in the three spellings it prints: the
+  ## spaced ampersand chain ("…:2006 & A1:2013 & A2:2021"), the slash of a
+  ## consolidated designation ("…:2016/A1:2019") and the IEC-style
+  ## consolidated amendment ("…/(R)2021+AMD1:2020"). An amendment carries
+  ## its own number and date, and its own reaffirmation where the store
+  ## prints one ("… & A1:2013/(R)2017").
+  amendment_separator = ( (space amp space) / slash / plus ) as amendment_separator
+  amendment_kind = "AMD" / "A"
+  amendment = {
+    (
+      amendment_separator
+      (amendment_kind) (1*digit) as amendment_number
+      [ ( colon (4digit) as amendment_year ) ]
+      [ ( slash "(R)" (4digit) as amendment_reaffirmation ) ]
+    ) as amendment
+  }
+  amendments = ( *amendment ) as amendments
+
+  ## The printing-variant parentheticals the store appends: the tracked
+  ## redline, the consolidated text and the print edition. Spelling of the
+  ## same document, not a different one.
+  variant_word = "Redline Version" / "Redline" / "Consolidated Text" / "PRINT"
+  variant = ( space lparen (variant_word) as variant rparen )
+
+  ## The adoption note the store prints in parens after a designation:
+  ## "(ISO 15883-2:2006 MOD)", "(IEC 80601-2-49:2020, MOD)". The adopted
+  ## document is a relation, not part of this designation's identity.
+  adopted_number = ( 1*digit *(dash 1*digit) )
+  adoption = {
+    (
+      space lparen
+      ( ("ISO" / "IEC") space (adopted_number) colon (4digit) [comma] space "MOD" ) as adoption
+      rparen
+    )
+  }
+
+  ## A corrigendum the store names in words ("ANSI/AAMI EQ110:2024
+  ## Corrigendum 1").
+  corrigendum = ( space ("Corrigendum" space 1*digit) as corrigendum )
+
+  ## The register's tag on a withdrawn designation ("AAMI TIR30:2011/(R)2016
+  ## [HISTORICAL]"). It describes the record's currency, not a different
+  ## document.
+  historical = ( space "[" ("HISTORICAL") as historical "]" )
+
+  ## The store's prose annotation naming the amendments a consolidated
+  ## printing carries ("…/(R)2022 w/ AMDs A1:2020, A2:2020, A3:2020,
+  ## A4:2020"; one row opens a paren it never closes). Prose about the
+  ## designation, not identity: captured so the designation still reads.
+  note_char = space / comma / colon / slash / digit / upper
+  amendments_note = ( space [lparen] ("w" slash " AMDs" 1*note_char) as amendments_note )
+
   identifier = {
     [accreditors slash]
     publisher copublishers [space] designation [ps_marker] [date] [reaffirmation]
+    [amendments] [variant] [adoption] [corrigendum] [amendments_note] [historical]
   }
 
   entry identifier: identifier
@@ -101,6 +172,15 @@ grammar PubidAami version "0.1.0" edition 2 {
     ps_marker -> ps_marker (string)
     year -> year (string)
     reaffirmation -> reaffirmation (string)
+    amendment_separator -> amendments[].amendment_separator (string)
+    amendment_number -> amendments[].amendment_number (string)
+    amendment_year -> amendments[].amendment_year (string)
+    amendment_reaffirmation -> amendments[].amendment_reaffirmation (string)
+    variant -> variant (string)
+    adoption -> adoption (string)
+    corrigendum -> corrigendum (string)
+    amendments_note -> amendments_note (string)
+    historical -> historical (string)
   }
 
   test {
@@ -135,6 +215,46 @@ grammar PubidAami version "0.1.0" edition 2 {
     example "ANSI/AAMI/UL 2800-1-3:2022" { accreditors: [{ accreditor: "ANSI" }], publisher: "AAMI", copublishers: [{ copublisher: "UL" }], number: "2800-1-3", year: "2022" }
     example "ANSI/AAMI ST72:2019" { publisher: "AAMI", series: "ST", number: "72", year: "2019" }
     reject "ANSI/AAMI"
+    # The store's amendment chain, in each spelling (pubid#921).
+    accept "ANSI/AAMI/IEC 60601-1-8:2006 & A1:2013 & A2:2021"
+    accept "ANSI/AAMI/ISO 80369-3:2016/A1:2019"
+    accept "ANSI/AAMI/IEC 62366-1:2015/(R)2021+AMD1:2020 (Consolidated Text)"
+    accept "ANSI/AAMI/ISO 13408-1:2008/(R)2017 & A1:2013/(R)2017 [HISTORICAL]"
+    accept "ANSI/AAMI/IEC 60601-2-4:2010/A1:2018 (Redline Version)"
+    accept "ANSI/AAMI ST15883-2:2013/(R)2023 (ISO 15883-2:2006 MOD)"
+    accept "ANSI/AAMI MP80601-2-49:2020 (IEC 80601-2-49:2020, MOD)"
+    accept "ANSI/AAMI EQ110:2024 Corrigendum 1"
+    accept "ANSI/AAMI ST91:2021 (PRINT)"
+    accept "AAMI TIR30:2011/(R)2016 [HISTORICAL]"
+    accept "ANSI/AAMI/ISO 5840-1:2015 [HISTORICAL]"
+    accept "ANSI/AAMI ES60601-1:2005/(R)2012/A2:2021"
+    accept "ANSI/AAMI ST79:2017/(R)2022 (w/ AMDs A1:2020, A2:2020, A3:2020, A4:2020"
+    accept "ANSI/AAMI ST79:2017/(R)2022 w/ AMDs A1:2020, A2:2020, A3:2020, A4:2020"
+    accept "ANSI/AAMI/IEC HA60601-1-11:2015/A1:2021"
+    # The register's two-letter subject-area codes the closed list missed.
+    accept "ANSI/AAMI EC57:2012/(R)2020"
+    accept "ANSI/AAMI SW91:2018"
+    accept "ANSI/AAMI RD47:2020"
+    accept "ANSI/AAMI PB70:2022"
+    accept "ANSI/AAMI HE75:2025"
+    accept "ANSI/AAMI CN27:2021"
+    accept "ANSI/AAMI CI86:2017/(R)2025"
+    accept "ANSI/AAMI BP22:1994/(R)2016"
+    example "ANSI/AAMI/IEC 60601-1-8:2006 & A1:2013 & A2:2021" { accreditors: [{ accreditor: "ANSI" }], publisher: "AAMI", copublishers: [{ copublisher: "IEC" }], number: "60601-1-8", year: "2006", amendments: [{ amendment_separator: " & ", amendment_number: "1", amendment_year: "2013" }, { amendment_separator: " & ", amendment_number: "2", amendment_year: "2021" }] }
+    example "ANSI/AAMI/ISO 80369-3:2016/A1:2019" { accreditors: [{ accreditor: "ANSI" }], copublishers: [{ copublisher: "ISO" }], number: "80369-3", year: "2016", amendments: [{ amendment_separator: "/", amendment_number: "1", amendment_year: "2019" }] }
+    example "ANSI/AAMI/ISO 13408-1:2008/(R)2017 & A1:2013/(R)2017 [HISTORICAL]" { number: "13408-1", year: "2008", reaffirmation: "2017", amendments: [{ amendment_separator: " & ", amendment_number: "1", amendment_year: "2013", amendment_reaffirmation: "2017" }], historical: "HISTORICAL" }
+    example "AAMI TIR30:2011/(R)2016 [HISTORICAL]" { series: "TIR", number: "30", year: "2011", reaffirmation: "2016", historical: "HISTORICAL" }
+    example "ANSI/AAMI ST15883-2:2013/(R)2023 (ISO 15883-2:2006 MOD)" { series: "ST", number: "15883-2", year: "2013", reaffirmation: "2023", adoption: "ISO 15883-2:2006 MOD" }
+    example "ANSI/AAMI EQ110:2024 Corrigendum 1" { series: "EQ", number: "110", year: "2024", corrigendum: "Corrigendum 1" }
+    example "ANSI/AAMI ST91:2021 (PRINT)" { series: "ST", number: "91", year: "2021", variant: "PRINT" }
+    example "ANSI/AAMI/IEC 62304:2006 & A1:2016 (Consolidated Text)" { number: "62304", year: "2006", amendments: [{ amendment_separator: " & ", amendment_number: "1", amendment_year: "2016" }], variant: "Consolidated Text" }
+    example "ANSI/AAMI EC57:2012/(R)2020" { series: "EC", number: "57", year: "2012", reaffirmation: "2020" }
+    example "ANSI/AAMI ES60601-1:2005/(R)2012/A2:2021" { series: "ES", number: "60601-1", year: "2005", reaffirmation: "2012", amendments: [{ amendment_separator: "/", amendment_number: "2", amendment_year: "2021" }] }
+    # The store's non-designation rows stay out.
+    reject "Logo Flat Fee for Bulk PDF Purchases"
+    reject "AAMI/ISO 13485:2016; Medical Devices: A Practical Guide"
+    reject "AAMI ST79:2017 & "
+    reject "AAMI ST79:2017 & A"
     example "AAMI TIR30:2011 (2016)" { publisher: "AAMI", series: "TIR", number: "30", year: "2011", reaffirmation: "2016" }
     example "AAMI TIR24:1999(R)2025" { series: "TIR", number: "24", year: "1999", reaffirmation: "2025" }
     example "AAMI TIR41:2011/(R)2020" { series: "TIR", number: "41", year: "2011", reaffirmation: "2020" }
