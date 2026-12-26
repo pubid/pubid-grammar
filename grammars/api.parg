@@ -1,4 +1,4 @@
-# Port of lib/pubid/api/parser.rb: API MPMS/typed/typeless identifiers
+# Port of lib/pubid/api/parser.rb — API MPMS/typed/typeless identifiers
 # with slash-combined second identifiers. The API MPMP normalization
 # stays binder-side.
 #
@@ -7,57 +7,135 @@
 # bindings cannot nest); the second identifier's fields capture under
 # second_* names so they never collapse onto the first's, mirroring the
 # csa part_* / iec supp_* position-scoped conventions.
+#
+# pubid#917 / pubid#937 — the forms API's own store and prose print:
+# the document-type words in every attested spelling ("API STD 650",
+# "API Std 5L", "API Specification 5L", "API Recommended Practice 14E",
+# "API Publ 4776"); the MPMS chapter keyword in its printed spellings
+# ("CH 11.1", "CH.11.2.5", "Ch. 11.1", "Chapter 5.3", bare "11.1.1")
+# with up to four dotted levels and a letter-suffixed level ("6.4A");
+# the part as ", Part N", ", PART I" or the bare " Part 1"; an edition
+# tail ("ED14", ", 4th edition", " 46th Edition"); and a date-bearing
+# ADDENDUM/ERRATA supplement tail ("ADDENDUM 1 (11/26)", "Errata 1
+# (10/2026)"). The printed year separator is captured so the renderer
+# can give it back (BSI's reseller print "API 510:2014"). Two ordering
+# facts are load-bearing: the longer literal leads its alternation (PEG
+# ordered choice commits to the first success, so "Spec" would shadow
+# "Specification"), and a dash part refuses a four-digit year ("API RP
+# 1632-1987" used to store 1987 as the part and lose the year).
 
 grammar PubidApi version "0.1.0" edition 2 {
+  upper = %x41-5A
+  digit = %x30-39
   num_letter_char = %x30-39 / %x41-5A
-  doc_type = ("MPMS" / "BULL" / "SPEC" / "STD" / "RP" / "TR" / "COS" / "PUBL") as type
-  second_doc_type = ("MPMS" / "BULL" / "SPEC" / "STD" / "RP" / "TR" / "COS" / "PUBL") as second_type
-  chapter_notation = " CH " ( 1*digit ) as chapter
+  dash = "-"
+  slash = "/"
+  colon = ":"
+  dot = "."
+  space = " "
+
+  type_word = {
+      "MPMS"
+    / "Bulletin" / "BULL" / "Bull"
+    / "Specification" / "SPEC" / "Spec"
+    / "Standard" / "STD" / "Std"
+    / "Recommended Practice" / "RP"
+    / "Technical Report" / "TR"
+    / "COS"
+    / "Publication" / "PUBL" / "Publ"
+  }
+  doc_type = (type_word) as type
+  second_doc_type = (type_word) as second_type
+  ## The chapter keyword as printed, joined to the MPMS token by one
+  ## space: " CH 11" (no dot), " CH.11" (dot, glued), " Ch. 11" (dot,
+  ## spaced), " Chapter 5.3". The bare form captures nothing.
+  chapter_keyword = {
+      ("Chapter" space)
+    / ("CH" dot [space])
+    / ("Ch" dot [space])
+    / ("CH" space)
+  }
+  chapter_label = (space chapter_keyword) as chapter_label
+  ## The bare form ("API MPMS 11.1.1") has the one joiner space only.
+  chapter_notation = ( [chapter_label] [space] ( 1*digit ) as chapter )
+  ## One dotted level: "2", "4A", "2M", "1D".
+  level = ( 1*digit [*upper] )
   year = ( 4digit ) as year
   second_year = ( 4digit ) as second_year
-  date_dash = "-" year
-  date_colon = ":" year
-  second_date_dash = "-" second_year
-  second_date_colon = ":" second_year
+  dash_year = dash 4digit
+  date_dash = dash year
+  date_colon = (colon) as year_separator year
+  second_date_dash = dash second_year
+  second_date_colon = colon second_year
   reaffirmation = " (R" year ")"
-  part_notation = ", Part " ( 1*digit ) as part_number
-  second_part_notation = ", Part " ( 1*digit ) as second_part_number
+  ## The part word as printed: ", Part ", ", PART " or the bare " Part "
+  ## of "API STD 520 Part 1". The value may be Roman ("Part I", "PART H").
+  part_word = ((", " / " ") ("Part" / "PART") space)
+  part_notation = (part_word) as part_separator ( ( 1*(%x30-39 / %x41-5A) ) as part_number )
+  second_part_notation = (part_word) ( ( 1*(%x30-39 / %x41-5A) ) as second_part_number )
   number_with_part = {
     (
       ( 1*(%x30-39 / %x41-5A) ) as number
-      [ "-" ( 1*(%x30-39 / %x41-5A) ) as part ]
+      [ (!(dash_year)) ( "-" ( 1*(%x30-39 / %x41-5A) ) as part ) ]
     )
   }
   second_number_with_part = {
     (
       ( 1*(%x30-39 / %x41-5A) ) as second_number
-      [ "-" ( 1*(%x30-39 / %x41-5A) ) as second_part ]
+      [ (!(dash_year)) ( "-" ( 1*(%x30-39 / %x41-5A) ) as second_part ) ]
+    )
+  }
+  ## The edition tail as printed, joiner included: ", 4th edition"
+  ## (combined forms), " 46th Edition" (the store), " ED14" / " Ed8"
+  ## (BSI's reseller print after the year).
+  ordinal_suffix = "st" / "nd" / "rd" / "th"
+  edition_notation = {
+      (
+        ((", " / " ") ( 1*digit ) ordinal_suffix space ("Edition" / "edition"))
+        / ( space ("ED" / "Ed") ( 1*digit ) )
+      ) as edition_text
+  }
+  ## A date-bearing supplement tail: "ADDENDUM 1 (11/26)",
+  ## "Addendum 1 (02/2026)", "ERRATA 1 (09/2026)". The date is MM/YY or
+  ## MM/YYYY as printed.
+  supplement_notation = {
+    (
+      space (("ADDENDUM" / "Addendum" / "ADDENDA" / "Addenda" / "ERRATA" / "Errata")) as supplement_word
+      space ( 1*digit ) as supplement_number
+      [ space "(" (( 1*2digit "/" ((4digit) / (2digit)) ) as supplement_date) ")" ]
     )
   }
   mpms_identifier = {
     "API " "MPMS" as type chapter_notation
-    [ ( "." ( 1*digit [*upper] ) as section ) ]
-    [ ( "." ( 1*digit [*upper] ) as subsection ) ]
+    [ ( dot level as section ) ]
+    [ ( dot level as subsection ) ]
+    [ ( dot level as subsubsection ) ]
+    [part_notation]
     [(date_dash / date_colon)]
+    [edition_notation]
+    [supplement_notation]
   }
   typed_identifier = {
     "API " doc_type " " number_with_part
     [part_notation]
     [(date_dash / date_colon)]
     [reaffirmation]
+    [edition_notation]
+    [supplement_notation]
   }
   typeless_identifier = {
     "API " number_with_part
     [part_notation]
     [(date_dash / date_colon)]
     [reaffirmation]
+    [edition_notation]
+    [supplement_notation]
   }
   second_identifier = {
     second_doc_type " " second_number_with_part
     [second_part_notation]
     [(second_date_dash / second_date_colon)]
   }
-  edition_notation = ", " ( 1*digit ) as edition_number ("st" / "nd" / "rd" / "th") " edition"
   combined_identifier = {
     ( mpms_identifier / typed_identifier / typeless_identifier )
     "/"
@@ -65,36 +143,54 @@ grammar PubidApi version "0.1.0" edition 2 {
     [edition_notation]
   }
   identifier = combined_identifier / mpms_identifier / typed_identifier / typeless_identifier
-  upper = %x41-5A
-  digit = %x30-39
-  dash = "-"
-  slash = "/"
-  colon = ":"
-  dot = "."
-  space = " "
   entry identifier: identifier
 
   bindings identifier {
     type -> type (string)
     second_type -> second_type (string)
     chapter -> chapter (string)
+    chapter_label -> chapter_label (string)
     section -> section (string)
     subsection -> subsection (string)
+    subsubsection -> subsubsection (string)
     year -> year (string)
     second_year -> second_year (string)
+    year_separator -> year_separator (string)
     number -> number (string)
     part -> part (string)
     second_number -> second_number (string)
     second_part -> second_part (string)
     part_number -> part_number (string)
+    part_separator -> part_separator (string)
     second_part_number -> second_part_number (string)
-    edition_number -> edition_number (string)
+    edition_text -> edition_text (string)
+    supplement_word -> supplement_word (string)
+    supplement_number -> supplement_number (string)
+    supplement_date -> supplement_date (string)
   }
 
   test {
     accept "API RP 1632-1987"
     accept "API MPMS CH 11.1"
     accept "API SPEC 5DP/STD 5DP, 1st edition"
+    accept "API Std 5L"
+    accept "API Spec 5L 46th Edition"
+    accept "API Recommended Practice 14E"
+    accept "API MPMS CH.11.2.5:2007"
+    accept "API MPMS Ch. 11.1:2013"
+    accept "API MPMS Chapter 5.3:2026"
+    accept "API MPMS 11.1.1:2013"
+    accept "API MPMS CH 11.3.3.2"
+    accept "API RP 554, PART 1:2007"
+    accept "API STD 520 Part 1"
+    accept "API SPEC 20E:2024 ADDENDUM 1 (11/26)"
+    accept "API Std 594 Errata 1 (10/2026)"
+    accept "API STD 650:2025 ED14"
+    reject "API STD 6AV1:"
     reject "nonsense"
+    example "API RP 1632-1987" { number: "1632", year: "1987" }
+    example "API 510:2014" { number: "510", year: "2014", year_separator: ":" }
+    example "API MPMS CH.11.2.5:2007" { chapter: "11", section: "2", subsection: "5", year: "2007", chapter_label: " CH." }
+    example "API Std 5L" { type: "Std", number: "5L" }
   }
 }
