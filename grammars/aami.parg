@@ -1,0 +1,184 @@
+# AAMI (Association for the Advancement of Medical Instrumentation)
+# designations, as AAMI's own standards register and the BSI storefront print
+# them:
+#
+#   AAMI TIR30:2011/(R)2016
+#   AAMI CR510:2021
+#   AAMI HIT1000-3(PS):2019
+#   AAMI/IEC TIR80001-2-7:2014
+#   AAMI/ISO/IEC Guide 63:2019
+#
+# AAMI is always the publisher; IEC, ISO and UL can follow it as a slash
+# chain of co-publishers. The designation is an optional word ("Guide"), an
+# optional letter code glued to the number ("TIR", "CR", "ST" are AAMI's
+# document families, the rest — "BE", "EQ", "HIT", "RT" — subject-area
+# series), the number with its dashed parts, AAMI's parenthesized status
+# marker ("(PS)" — proposed standard), the colon year, a reaffirmation tail,
+# an amendment chain and the register's "[HISTORICAL]" tag.
+#
+# The ANSI-led chains ("ANSI/AAMI …", "ANSI/AAMI/IEC …") are deliberately
+# NOT accepted here: ANSI is the routing umbrella and keeps them with AAMI as
+# a copublisher (pubid#920). This grammar owns the AAMI-led faces only.
+
+grammar PubidAami version "0.1.0" edition 2 {
+  digit = %x30-39
+  upper = %x41-5A
+  space = " "
+  slash = "/"
+  colon = ":"
+  lparen = "("
+  rparen = ")"
+
+  # The co-publishers after the AAMI mark: AAMI/IEC, AAMI/ISO,
+  # AAMI/ISO/IEC, AAMI/UL.
+  copub_chain = {
+    ( ( (1*upper) as copublisher *( "/" (1*upper) as copublisher ) ) as copublishers )
+  }
+  publisher_group = ("AAMI" as publisher) [ "/" copub_chain ]
+
+  # "Guide" is the only word AAMI prints before a number (AAMI/ISO/IEC
+  # Guide 63:2019); it keeps its space.
+  type_word = ("Guide" as type_word) space
+
+  # The letter code glued to the number. Identity: it names the document
+  # family or the subject-area series.
+  series = (1*upper) as series
+
+  # The number with its dashed parts ("80001-2-7", "15883-1", "94").
+  number = ( 1*digit *( "-" 1*digit ) ) as number
+
+  # AAMI's parenthesized status marker, printed before the year:
+  # "AAMI HIT1000-3(PS):2019" (a proposed standard).
+  status = ( lparen ( 1*upper ) as status rparen )
+
+  year_digits = ( ("19" / "20") 2*digit !digit )
+  date = ( colon ( year_digits ) as year )
+
+  # The reaffirmation tail, in the three spellings the sources print:
+  #   "/(R)2016"  — AAMI's own (the parens wrap the mark);
+  #   " (R2016)"  — the BSI storefront, mark inside the parens;
+  #   " (2016)"   — the BSI storefront, mark omitted.
+  # The separator is spelling only; the mark letter and its year are
+  # identity, as they are on the ANSI flavor (the same attribute names, so
+  # both flavors read the facet the same way).
+  affirmation = {
+    (
+      ( (slash) as affirmation_separator lparen ("R") as affirmation_kind rparen (year_digits) as affirmation_year )
+      / ( (space) as affirmation_separator lparen [("R") as affirmation_kind] (year_digits) as affirmation_year rparen )
+    )
+  }
+
+  # An amendment: "& A1:2013" (the register's spaced ampersand chain) or the
+  # slash form "/A1:2023".
+  amendment = {
+    (
+      ( ( (space "&" space) / slash ) as amendment_separator )
+      "A" ( 1*digit ) as amendment_number
+      [ ( colon ( year_digits ) as amendment_year ) ]
+    ) as amendment
+  }
+  amendments = ( *(amendment) ) as amendments
+
+  # The register's status tag on a withdrawn designation
+  # ("AAMI TIR29:2012/(R)2017 [HISTORICAL]"). Spelling only: it describes
+  # the record's currency, not a different document.
+  historical = ( space "[" "HISTORICAL" as historical "]" )
+
+  identifier = {
+    (
+      publisher_group space
+      [type_word]
+      [series]
+      number
+      [status]
+      [date]
+      [affirmation]
+      [amendments]
+      [historical]
+    )
+  }
+
+  entry identifier: identifier
+
+  test {
+    accept "AAMI TIR30:2011"
+    accept "AAMI TIR30:2011/(R)2016"
+    accept "AAMI TIR30:2011 (R2016)"
+    accept "AAMI TIR30:2011 (2016)"
+    accept "AAMI CR510:2021"
+    accept "AAMI HIT1000-3(PS):2019"
+    accept "AAMI/IEC TIR80001-2-7:2014"
+    accept "AAMI/ISO TIR10993-19:2020/(R)2021"
+    accept "AAMI/ISO/IEC Guide 63:2019"
+    accept "AAMI ST79:2017 & A1:2020 & A2:2020"
+    accept "AAMI/ISO 11607-1:2019/A1:2023"
+
+    example "AAMI TIR30:2011" {
+      publisher: "AAMI" series: "TIR" number: "30" year: "2011"
+    }
+    example "AAMI TIR30:2011/(R)2016" {
+      publisher: "AAMI" series: "TIR" number: "30" year: "2011"
+      affirmation_separator: "/" affirmation_kind: "R" affirmation_year: "2016"
+    }
+    example "AAMI TIR30:2011 (R2016)" {
+      affirmation_separator: " " affirmation_kind: "R" affirmation_year: "2016"
+    }
+    example "AAMI TIR30:2011 (2016)" {
+      affirmation_separator: " " affirmation_year: "2016"
+    }
+    example "AAMI HIT1000-3(PS):2019" {
+      series: "HIT" number: "1000-3" status: "PS" year: "2019"
+    }
+    example "AAMI/IEC TIR80001-2-7:2014" {
+      copublishers: [{copublisher: "IEC"}]
+      series: "TIR" number: "80001-2-7" year: "2014"
+    }
+    example "AAMI/ISO/IEC Guide 63:2019" {
+      copublishers: [{copublisher: "ISO"}, {copublisher: "IEC"}]
+      type_word: "Guide" number: "63" year: "2019"
+    }
+    example "AAMI TIR29:2012/(R)2017 [HISTORICAL]" {
+      series: "TIR" number: "29" year: "2012"
+      affirmation_separator: "/" affirmation_kind: "R" affirmation_year: "2017"
+      historical: "HISTORICAL"
+    }
+    example "AAMI ST79:2017 & A1:2020 & A2:2020" {
+      series: "ST" number: "79" year: "2017"
+      amendments: [
+        {amendment: {amendment_separator: " & ", amendment_number: "1", amendment_year: "2020"}},
+        {amendment: {amendment_separator: " & ", amendment_number: "2", amendment_year: "2020"}}
+      ]
+    }
+    example "AAMI/ISO 11607-1:2019/A1:2023" {
+      copublishers: [{copublisher: "ISO"}]
+      number: "11607-1" year: "2019"
+      amendments: [
+        {amendment: {amendment_separator: "/", amendment_number: "1", amendment_year: "2023"}}
+      ]
+    }
+
+    # ANSI-led chains belong to the ANSI umbrella (pubid#920).
+    reject "ANSI/AAMI ST79:2017"
+    reject "ANSI/AAMI/IEC TIR80001-2-2:2012"
+    # The register glues a title onto this row; a title is not a designator.
+    reject "AAMI/ISO 13485:2016; Medical Devices: A Practical Guide"
+    # Catalogue annotations, not designations.
+    reject "ANSI/AAMI/IEC 62366-1:2015/(R)2021+AMD1:2020 (Consolidated Text)"
+    reject "nonsense"
+  }
+
+  bindings identifier {
+    publisher -> publisher (string)
+    copublisher -> copublishers[].copublisher (string)
+    type_word -> type_word (string)
+    series -> series (string)
+    number -> number (string)
+    status -> status (string)
+    year -> year (string)
+    affirmation_separator -> affirmation_separator (string)
+    affirmation_kind -> affirmation_kind (string)
+    affirmation_year -> affirmation_year (string)
+    amendment -> amendments[].amendment (raw)
+    historical -> historical (string)
+  }
+}
