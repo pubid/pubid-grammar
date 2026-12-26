@@ -21,9 +21,12 @@ grammar PubidAmca version "0.1.0" edition 2 {
   ## certified-ratings forms (CR-210-01) print a code of several dash-joined
   ## segments (pubid#939). A standard's code keeps the older shape: there a
   ## trailing "-YY" is the year ("AMCA Standard 210-16" is number 210 of
-  ## 2016), so this rule is tried first and only for those two marks.
+  ## 2016), so this rule is tried first and only for those two marks — and
+  ## it needs the SECOND dash segment, because the plain 99 standard prints
+  ## its year the same way ("ANSI/AMCA Standard 99-25" is Standard 99 of
+  ## 2025, not a 99-25 special publication).
   special_code = {
-    ( ("99-" / "CR-") 1*%x30-39 *( "-" 1*%x30-39 ) ) as code
+    ( ("99-" / "CR-") 1*%x30-39 1*( "-" 1*%x30-39 ) ) as code
   }
   reaffirmation = "(" "R" (1*%x30-39) as reaffirmed ")"
   revision = "(" "Rev" ["."] " " (1*%x30-39 "-" 1*%x30-39) as revision ")"
@@ -69,6 +72,9 @@ grammar PubidAmca version "0.1.0" edition 2 {
     accept "AMCA 99-0401-01"
     accept "AMCA 99-2401-01"
     accept "AMCA CR-210-01"
+    # The plain 99 standard prints its year the same way (pubid#939).
+    accept "ANSI/AMCA Standard 99-25"
+    example "ANSI/AMCA Standard 99-25" { copublisher: "ANSI/AMCA", code: "99", year: "25" }
     example "AMCA 99-0401-01" { copublisher: "AMCA", code: "99-0401-01" }
     example "AMCA Standard 210-16" { copublisher: "AMCA", type: "Standard", code: "210", year: "16" }
     example "AMCA 210-16" { copublisher: "AMCA", code: "210", year: "16" }
