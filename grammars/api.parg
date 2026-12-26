@@ -15,7 +15,9 @@ grammar PubidApi version "0.1.0" edition 2 {
   ## spelling of its store ("API Std 2000:2026", "API Publ 1612:1996",
   ## "API Bull 75L:2007"). The flavor's builder owns which class a token
   ## selects, so the two spellings of one type stay one document.
-  doc_type = ("MPMS" / "BULL" / "Bull" / "SPEC" / "Spec" / "STD" / "Std" / "PUBL" / "Publ" / "RP" / "TR" / "COS") as type
+  ## "Recommended Practice" is the spelled-out form of RP (API Recommended
+  ## Practice 14E, pubid#937); the builder maps it onto the same class.
+  doc_type = ("Recommended Practice" / "MPMS" / "BULL" / "Bull" / "SPEC" / "Spec" / "STD" / "Std" / "PUBL" / "Publ" / "RP" / "TR" / "COS") as type
   second_doc_type = ("MPMS" / "BULL" / "Bull" / "SPEC" / "Spec" / "STD" / "Std" / "PUBL" / "Publ" / "RP" / "TR" / "COS") as second_type
   ## The MPMS chapter designation in the three faces the catalogue prints:
   ## the spaced "CH 11.1" of API's own corpus, the dotted "CH.11.2.5" of the
@@ -23,7 +25,9 @@ grammar PubidApi version "0.1.0" edition 2 {
   ## word at all ("API MPMS 9.2:2023"). The chapter IS the document number;
   ## the section and the subsection are its part columns.
   chapter_word = "Chapter" / "CH" / "Ch"
-  chapter_notation = " " [chapter_word (" " / ".")] ( 1*digit ) as chapter
+  ## The chapter word is spaced from its number ("CH 11.1"), dotted ("CH.11.1")
+  ## or dotted and spaced ("Ch. 11.1", the apiwebstore's spelling).
+  chapter_notation = " " [chapter_word (" " / "." [space])] ( 1*digit ) as chapter
   ## One level of an MPMS chapter designation: digits with a revision letter
   ## ("2A", "2M", "1D") or a dash-letter part ("2-A1"). The dash part is
   ## letter-led, so it can never take a year's "-2020".
@@ -64,7 +68,7 @@ grammar PubidApi version "0.1.0" edition 2 {
   annotation_body = ( 1*(upper / lower / digit / space / "(" / ")" / "/" / "." / "+" / ":") )
   addendum_tail = [space] ( ["+"] ("ADDENDUM" / "Addendum") [annotation_body] ) as addendum
   errata_tail = [space] ( ("ERRATA" / "Errata" / "Erratum") [annotation_body] ) as errata
-  product_tail = [edition_tail] [addendum_tail] [errata_tail]
+  product_tail = [edition_tail / edition_ordinal_tail] [addendum_tail] [errata_tail]
   mpms_identifier = {
     "API " "MPMS" as type chapter_notation
     [section_notation]
@@ -93,6 +97,9 @@ grammar PubidApi version "0.1.0" edition 2 {
     [(second_date_dash / second_date_colon)]
   }
   edition_notation = ", " ( 1*digit ) as edition_number ("st" / "nd" / "rd" / "th") " edition"
+  ## The store prints an ordinal edition after the designation ("API Spec 5L
+  ## 46th Edition", pubid#937).
+  edition_ordinal_tail = space ( 1*digit ) as edition_number ("st" / "nd" / "rd" / "th") [space] ("Edition" / "edition")
   combined_identifier = {
     ( mpms_identifier / typed_identifier / typeless_identifier )
     "/"
@@ -170,6 +177,16 @@ grammar PubidApi version "0.1.0" edition 2 {
     accept "API SPEC 20E:2024 ADDENDUM 1 (11/26)"
     accept "API SPEC 17J:2024+ADDENDUM 1:2026"
     accept "API Std 594 Errata 1 (10/2026)"
+    # The apiwebstore's own faces (pubid#937): the spaced dotted chapter, the
+    # spelled-out Recommended Practice, the ordinal edition.
+    accept "API MPMS Ch. 11.1:2013"
+    accept "API Recommended Practice 14E"
+    accept "API Spec 5L 46th Edition"
+    example "API MPMS Ch. 11.1:2013" { type: "MPMS", chapter: "11", section: "1", year: "2013" }
+    example "API Recommended Practice 14E" { type: "Recommended Practice", number: "14E" }
+    example "API Spec 5L 46th Edition" { type: "Spec", number: "5L", edition_number: "46" }
+    reject "API Recommended Practice"
+    reject "API Spec 5L 46th"
     accept "API STD 671 ED5 ERRATA 2 (02/2026)"
     example "API RP 591:2026 ED7" { type: "RP", number: "591", year: "2026", edition_number: "7" }
     example "API SPEC 17J:2024+ADDENDUM 1:2026" { type: "SPEC", number: "17J", year: "2024", addendum: "+ADDENDUM 1:2026" }

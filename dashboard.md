@@ -6,7 +6,7 @@
 | aiee | 0.1.0 | 5 | 4 | 6 | 0 | true |
 | amca | 0.1.0 | 11 | 8 | 10 | 0 | true |
 | ansi | 0.1.0 | 24 | 18 | 9 | 0 | true |
-| api | 0.1.0 | 42 | 39 | 16 | 0 | true |
+| api | 0.1.0 | 50 | 45 | 16 | 0 | true |
 | arxiv | 0.1.0 | 11 | 8 | 5 | 0 | true |
 | asd_stan | 0.1.0 | 62 | 49 | 17 | 0 | true |
 | ashrae | 0.1.0 | 9 | 8 | 37 | 0 | true |
@@ -84,4 +84,4 @@
 | wmo_units | 0.1.0 | 71 | 60 | 0 | 0 | true |
 | xsf | 0.1.0 | 3 | 2 | 1 | 0 | true |
 
-flavors: 83; corpus cases: 2763; with render: 1; gates: run scripts/cross-runtime-check.sh
+flavors: 83; corpus cases: 2769; with render: 1; gates: run scripts/cross-runtime-check.sh
