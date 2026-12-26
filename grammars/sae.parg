@@ -42,7 +42,15 @@ grammar PubidSae version "0.3.0" edition 2 {
   part = "/" ((*letter 1*digit) / 1*letter) as part (section / [(1*letter) as part_tail])
   amendment = "_A" (1*digit) as amendment
   month2 = ("01" / "02" / "03" / "04" / "05" / "06" / "07" / "08" / "09" / "10" / "11" / "12") as month
-  date = (":" (4digit) as year) / ("_" month2 (4digit) as year) / ("_" (4digit) as year (2digit) as month)
+  ## SAE's stabilised date: the month a document was stabilised, printed
+  ## after an underscore. Two spellings are in the wild — _YYYYMM
+  ## (J3016_202104) and _MMYYYY (CS1939_012011).
+  stabilised = ("_" month2 (4digit) as year) / ("_" (4digit) as year (2digit) as month)
+  ## The storefront prints the publication year after the stabilised date:
+  ## SAE J3117/2_202209:2022, SAE J1132_197601:1976 (2,131 BSI rows). In
+  ## every one of those rows the two years agree; the builder refuses a
+  ## pair that disagrees rather than dropping a year.
+  date = (":" (4digit) as year) / (stabilised [":" (4digit) as publication_year])
   ## A J1349 certified-power data product: CP, a two-letter manufacturer
   ## (GM, FD, FC, DC, CG, KW, YM, ST, MS, HY), a one-digit level and a
   ## mandatory underscore code of upper-case letters, digits and dots, with
@@ -112,6 +120,7 @@ grammar PubidSae version "0.3.0" edition 2 {
     amendment -> amendment (string)
     year -> year (string)
     month -> month (string)
+    publication_year -> publication_year (string)
   }
 
   test {
@@ -151,6 +160,8 @@ grammar PubidSae version "0.3.0" edition 2 {
     accept "SAE ARP4102/5SECT1"
     accept "SAE AS9000-APPNDX1A"
     accept "SAE J3117/2_202209"
+    accept "SAE J3117/2_202209:2022"
+    accept "SAE J1132_197601:1976"
     # relaton-data-sae#5 fourth pass — the wave-4 tracker faces
     accept "SAE CRB1"
     accept "SAE EMCB1_1"
@@ -199,6 +210,8 @@ grammar PubidSae version "0.3.0" edition 2 {
     example "SAE AMSSTD595" { type: "AMSSTD", number: "595" }
     example "SAE GEIA-STD-0001" { type: "GEIA-STD", number: "0001" }
     example "SAE J3117/2_202209" { type: "J", number: "3117", part: "2", year: "2022", month: "09" }
+    example "SAE J3117/2_202209:2022" { type: "J", number: "3117", part: "2", year: "2022", month: "09", publication_year: "2022" }
+    example "SAE J1132_197601:1976" { type: "J", number: "1132", year: "1976", month: "01", publication_year: "1976" }
     example "SAE AS1339SUP1A" { type: "AS", number: "1339", supplement: "1", supplement_revision: "A" }
     example "SAE CPGM1_07LH6_LC9" { type: "CPGM", number: "1", project_code: "07LH6_LC9" }
     example "SAE CPDC1_082.4LI4" { type: "CPDC", number: "1", project_code: "082.4LI4" }

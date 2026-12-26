@@ -30,6 +30,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
   dot = "."
   slash = "/"
   underscore = "_"
+  colon = ":"
 
   publisher = "ASME" space
 
@@ -165,8 +166,13 @@ grammar PubidAsme version "0.1.0" edition 2 {
   }
   spaced_number_part = [space] number_part
   year_4digit = (4digit) as year
+  ## The printed separator before the year is a dash or a colon:
+  ## "ASME B29.21M:1996 (R03)" (731 BSI rows).
+  year_sep = dash / colon
   draft_year = ("20XX" / "202X" / ("20" digit "X")) as draft_year
-  reaffirmation = space "(R" ((year_4digit)) as reaffirmation ")"
+  ## A reaffirmation is 4-digit (R2021) or 2-digit (R03, R91): 219 BSI
+  ## rows.
+  reaffirmation = space "(R" ((year_4digit / (2digit) as year)) as reaffirmation ")"
   csa_portion = slash "CSA" space (((%x41-5A) 1*((digit / dot))) as csa_number)
   parenthetical_revision = {
     space "(" ("Proposed revision of" / "Revision of")
@@ -185,7 +191,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
     [number_part]
     [((csa_portion / handbook_keyword))]
     [language]
-    [((dash (draft_year / year_4digit)))]
+    [((year_sep (draft_year / year_4digit)))]
     [language]
     [parenthetical_revision]
     [reaffirmation]
@@ -203,7 +209,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
       space
       designator
       [number_part]
-      [((dash (draft_year / year_4digit)))]
+      [((year_sep (draft_year / year_4digit)))]
       [language]
       [reaffirmation]
     )
@@ -219,7 +225,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
       space
       designator
       [number_part]
-      [((dash (draft_year / year_4digit)))]
+      [((year_sep (draft_year / year_4digit)))]
       [language]
       [reaffirmation]
     )
@@ -231,7 +237,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
     (
       iso_asme_publisher
       [number_part]
-      [((dash (draft_year / year_4digit)))]
+      [((year_sep (draft_year / year_4digit)))]
       [language]
       [reaffirmation]
     )
@@ -241,18 +247,18 @@ grammar PubidAsme version "0.1.0" edition 2 {
       asme_ans_publisher
       designator
       [number_part]
-      [((dash (draft_year / year_4digit)))]
+      [((year_sep (draft_year / year_4digit)))]
       [language]
       [reaffirmation]
     )
   }
-  ptc_form = ("PTC" as designator ptc_number [((dash (draft_year / year_4digit)))])
-  tr_form = ("TR" as designator tr_number [((dash (draft_year / year_4digit)))])
+  ptc_form = ("PTC" as designator ptc_number [((year_sep (draft_year / year_4digit)))])
+  tr_form = ("TR" as designator tr_number [((year_sep (draft_year / year_4digit)))])
   standard_body = {
       (
         designator [spaced_number_part]
         [((csa_portion [handbook_keyword]) / handbook_keyword)]
-        [language] [((dash (draft_year / year_4digit)))] [language]
+        [language] [((year_sep (draft_year / year_4digit)))] [language]
       )
     / ptc_form
     / tr_form
@@ -303,6 +309,12 @@ grammar PubidAsme version "0.1.0" edition 2 {
     accept "ASME PTC 19.3"
     accept "ASME Y14.5-2018"
     accept "ISO/ASME 14414-2015"
+    accept "ASME B29.21M:1996 (R03)"
+    accept "ASME B29.300-2015 (R2021)"
+    accept "ASME Y14.38:2007"
+    accept "ASME PTC 30-1991 (R2021)"
+    example "ASME B29.21M:1996 (R03)" { designator: "B", number: "29.21M", year: "1996", reaffirmation: { year: "03" } }
+    example "ASME Y14.38:2007" { designator: "Y", number: "14.38", year: "2007" }
     reject "nonsense"
   }
 }

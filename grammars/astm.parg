@@ -10,14 +10,21 @@ grammar PubidAstm version "0.1.0" edition 2 {
   letters = 1*upper
   digits = 1*digit
   space = " "
-  dash = "-"
+  dash = "-" / "–" / "—" / "−"
   slash = "/"
   colon = ":"
   dot = "."
   publisher = ["ASTM" as publisher [space]]
   standard_letter = %x41-47 as letter
   year_2digit = (2*digit) as year
-  reapproval = "(" (4digit) as reapproval ")"
+  ## The storefront prints the designation dash with spaces around it and
+  ## occasionally a typographic dash: "ASTM D4175 - 23a" (38,000+ BSI
+  ## catalogue rows), "ASTM D396 − 18", "ASTM B941 – 24". The spaced face
+  ## folds to the canonical dash.
+  year_dash = [space] dash [space]
+  ## A reaffirmation may be spaced from the designation: "ASTM A204/A204M-17
+  ## (2022)".
+  reapproval = [space] "(" (4digit) as reapproval ")"
   comment = [[space] "#" *non_hash]
   non_hash = %x01-22 / %x24-10FFFF
   edition = {
@@ -76,7 +83,7 @@ grammar PubidAstm version "0.1.0" edition 2 {
   standard = {
     [publisher]
     (standard_code_with_letter / standard_code_digit_only)
-    [(dash year_2digit [sub_year] [reapproval] [edition])]
+    [(year_dash year_2digit [sub_year] [reapproval] [edition])]
     [comment]
   }
   identifier = {
@@ -120,6 +127,14 @@ grammar PubidAstm version "0.1.0" edition 2 {
     accept "ASTM E11-87(1996)"
     accept "ASTM RR:D04-1001"
     accept "ASTM DS63"
+    accept "ASTM D4175 - 23a"
+    accept "ASTM A204/A204M-17 (2022)"
+    accept "ASTM D4585/D4585M -25"
+    accept "ASTM D396 − 18"
+    example "ASTM D4175 - 23a" { letter: "D", number: "4175", year: "23", sub_year: "a" }
+    example "ASTM A204/A204M-17 (2022)" { letter: "A", number: "204", dual_m: "M", year: "17", reapproval: "2022" }
+    example "ASTM D396 − 18" { letter: "D", number: "396", year: "18" }
     reject "nonsense"
+    reject "ASTM D4175 - "
   }
 }
