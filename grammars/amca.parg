@@ -12,10 +12,14 @@
 
 grammar PubidAmca version "0.1.0" edition 2 {
   copublisher = (("ANSI" "/" "AMCA") / "AMCA") as copublisher
+  ## The code is a digit run with the dash-or-dot joined segments AMCA prints:
+  ## the two-digit edition of a standard (210-16), the lettered revision
+  ## (500-D), and the 99-series special publications whose code carries two
+  ## dash segments (99-0401-01, 99-2401-01 — pubid#939). The certified-ratings
+  ## forms lead with the CR mark (CR-210-01).
   code = {
-    ( 1*%x30-39
-      [("-" (%x41-5A / %x61-7A))]
-      [("." 1*%x30-39)] ) as code
+    ( ["CR-"] 1*%x30-39
+      *( ("-" / ".") (1*%x30-39 / 1*(%x41-5A / %x61-7A)) ) ) as code
   }
   reaffirmation = "(" "R" (1*%x30-39) as reaffirmed ")"
   revision = "(" "Rev" ["."] " " (1*%x30-39 "-" 1*%x30-39) as revision ")"
@@ -56,6 +60,15 @@ grammar PubidAmca version "0.1.0" edition 2 {
 
   test {
     accept "AMCA 500-D"
+    # The 99-series special publications and the certified-ratings forms
+    # (pubid#939).
+    accept "AMCA 99-0401-01"
+    accept "AMCA 99-2401-01"
+    accept "AMCA CR-210-01"
+    example "AMCA 99-0401-01" { copublisher: "AMCA", code: "99-0401-01" }
+    example "AMCA CR-210-01" { copublisher: "AMCA", code: "CR-210-01" }
+    reject "AMCA 99-0401-01-"
+    reject "AMCA CR-"
     accept "AMCA Standard 210"
     accept "ANSI/AMCA 210"
     reject "nonsense"
