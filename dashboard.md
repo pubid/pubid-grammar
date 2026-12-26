@@ -2,11 +2,13 @@
 |---|---|---|---|---|---|---|
 | aami | 0.1.0 | 37 | 32 | 7 | 0 | true |
 | adobe | 0.2.0 | 8 | 7 | 6 | 0 | true |
+| aia | 0.1.0 | 45 | 33 | 10 | 0 | true |
 | aiee | 0.1.0 | 5 | 4 | 6 | 0 | true |
 | amca | 0.1.0 | 4 | 3 | 10 | 0 | true |
 | ansi | 0.1.0 | 24 | 18 | 9 | 0 | true |
 | api | 0.1.0 | 42 | 39 | 16 | 0 | true |
 | arxiv | 0.1.0 | 11 | 8 | 5 | 0 | true |
+| asd_stan | 0.1.0 | 62 | 49 | 17 | 0 | true |
 | ashrae | 0.1.0 | 9 | 8 | 37 | 0 | true |
 | asme | 0.1.0 | 82 | 79 | 19 | 0 | true |
 | astm | 0.1.0 | 65 | 61 | 20 | 0 | true |
@@ -41,7 +43,7 @@
 | iala_units | 0.1.0 | 54 | 43 | 0 | 0 | true |
 | iana | 0.1.0 | 3 | 2 | 2 | 0 | true |
 | idf | 0.1.0 | 48 | 42 | 11 | 0 | true |
-| iec | 0.1.0 | 121 | 112 | 50 | 0 | true |
+| iec | 0.1.0 | 129 | 118 | 50 | 0 | true |
 | iec_units | 0.1.0 | 101 | 91 | 0 | 0 | true |
 | ieee | 0.1.0 | 120 | 111 | 100 | 0 | true |
 | ieee_units | 0.1.0 | 43 | 32 | 0 | 0 | true |
@@ -82,4 +84,4 @@
 | wmo_units | 0.1.0 | 71 | 60 | 0 | 0 | true |
 | xsf | 0.1.0 | 3 | 2 | 1 | 0 | true |
 
-flavors: 81; corpus cases: 2670; with render: 1; gates: run scripts/cross-runtime-check.sh
+flavors: 83; corpus cases: 2758; with render: 1; gates: run scripts/cross-runtime-check.sh
