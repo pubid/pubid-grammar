@@ -1,0 +1,256 @@
+# ASD-STAN — the standards body of the Aerospace, Security and Defence
+# Industries Association of Europe (pubid#935). The designators the
+# ASD-STAN catalogue (api.stan-shop.org) and the asd-europe.org pages
+# print:
+#
+#   ASD-STAN prEN 9100:2018                 proposed European standard, year face
+#   ASD-STAN prEN 4650 P3                   provisional edition P<n>
+#   ASD-STAN prEN 3545-004 P4               designator with a dash part number
+#   ASD-STAN prEN 6128 P3 - Corrigendum     spaced corrigendum, no number
+#   ASD-STAN prEN 3014 P4-Corrigendum 1     glued corrigendum, numbered
+#   ASD-STAN EN 9110:2017                   the published EN face
+#   ASD-STAN TR 9255 P2                     technical report
+#   S1000D / S1000D Issue 7 / S2000M 3.1    the S-Series of IPS specifications
+#   SX000i / SX001G / SX005G                the SX guides of the same series
+#   ASD-STAN S 1000D                        the publisher-prefixed spelling
+#   ASD-STE100 / ASD-STE100 Issue 8         Simplified Technical English
+#   ASD-STE100-Issue 8                      the shop's glued issue marker
+#   SM-0001 Issue C / SM-0001.01            the SMS safety-management series
+#
+# Two boundaries the harvest settled:
+#
+# * The catalogue prints a prEN/TR edition as "P<n>" and never as "Issue";
+#   "Issue" belongs to the S-Series, the STE specification and the SMS
+#   series. Both are one `issue`/`provisional_edition` value plus the marker
+#   the type prints, so the model has one attribute per concept.
+# * The published ENs of the catalogue print as "DIN EN <n>:<YYYY-MM>"
+#   (publisher DIN) and are NOT claimed here — that is a DIN/adoption face,
+#   not an ASD-STAN designation. A bare "EN 9100:2018" stays with the
+#   cen_cenelec flavor: the EN face below requires the ASD-STAN prefix, so
+#   the two spellings of the EN 9100 family coexist additively.
+
+grammar PubidAsdStan version "0.1.0" edition 2 {
+  digit = %x30-39
+  upper = %x41-5A
+  lower = %x61-7A
+  space = " "
+  dash = "-"
+  dot = "."
+  colon = ":"
+
+  # ---- value shapes --------------------------------------------------------
+  # "4650", "3545-004", "2002-002": the designator number with its optional
+  # dash part number.
+  number_value = { (1*digit *(dash 1*digit)) as number }
+  # "2018": the edition year of the EN face. The count is pinned (4*4, not
+  # 4*digit — a bare count is a minimum) so a five-digit run never binds.
+  year_value = { (4*4digit) as year }
+  # The digits of a prEN/TR provisional edition ("P3" → "3"). The "P" is the
+  # marker the type prints, never part of the value.
+  provisional_value = { (1*digit) as provisional_edition }
+  # The issue of an IPS specification, of the STE specification or of an SMS
+  # standard: decimal ("6.0", "3.1"), integral ("7", "8") or the SMS issue
+  # letter ("C").
+  issue_value = { ((1*digit *(dot 1*digit)) / upper) as issue }
+
+  # ---- the prEN / EN / TR faces -------------------------------------------
+  # "prEN" is tried before "EN" (ordered choice), so "ASD-STAN prEN 9100"
+  # never binds the EN type behind a dangling "pr".
+  european_type = { ("prEN" / "EN" / "TR") as european_type }
+  # The EN family prints its year after a colon; the dash is the other
+  # separator the fleet's year faces allow.
+  date_face = { ((colon / dash) as date_separator) year_value }
+  provisional_face = { space "P" provisional_value }
+  # The corrigendum prints both " - Corrigendum" and glued "-Corrigendum 1":
+  # the separator is spelling, the word is the marker, the number is the
+  # corrigendum's own identity.
+  corrigendum_face = {
+    ((" - " / "-") as corrigendum_separator)
+    ("Corrigendum" as corrigendum)
+    [space (1*digit) as corrigendum_number]
+  }
+  european_identifier = {
+    "ASD-STAN" space european_type space number_value
+    [date_face]
+    [provisional_face]
+    [corrigendum_face]
+  }
+
+  # ---- the S-Series of IPS specifications ----------------------------------
+  # "S1000D", "S2000M", "SX000i": the S marker, the optional space of the
+  # "ASD-STAN S 1000D" spelling, the four-character block ("1000", "X000")
+  # and the discipline letter that completes the code ("D", "M", "i"). The
+  # block is pinned to the attested four characters so a bare S-series code
+  # stays a distinctive claim.
+  publisher_prefix = { ("ASD-STAN" space) as publisher_prefix }
+  # The block is exactly four characters ("1000", "X000"): a bare count in
+  # PARG is a MINIMUM, so the pin needs the n*m form — otherwise "S10000D"
+  # would bind a five-digit block and leave the trailing digit to the letter.
+  s_series_block = { ((4*4digit) / ("X" 3*3digit)) as number }
+  s_series_code = {
+    "S"
+    [(space) as code_separator]
+    s_series_block
+    ((upper / lower) as spec_letter)
+  }
+  # " Issue 7", " 3.1", "-Issue 8": the separator before the issue, the
+  # optional "Issue" marker and its mandatory space, then the value.
+  issue_face = {
+    ((space / dash) as issue_separator)
+    [(("Issue" as issue_marker) space)]
+    issue_value
+  }
+  ips_identifier = {
+    [publisher_prefix]
+    s_series_code
+    [issue_face]
+  }
+
+  # ---- Simplified Technical English ---------------------------------------
+  # "ASD-STE100", "ASD-STE100 Issue 8", "ASD-STE100-Issue 8".
+  ste_identifier = {
+    ("ASD-STE" as ste_marker)
+    (1*digit) as number
+    [issue_face]
+  }
+
+  # ---- the SMS safety-management series ------------------------------------
+  # "SM-0001 Issue C" and the dotted acceptance supplement "SM-0001.01".
+  sms_identifier = {
+    ("SM" as sms_marker)
+    dash
+    (1*digit) as number
+    [(dot (1*digit) as supplement)]
+    [issue_face]
+  }
+
+  identifier = european_identifier / ste_identifier / sms_identifier / ips_identifier
+
+  entry identifier: identifier
+
+  bindings identifier {
+    european_type -> european_type (string)
+    number -> number (string)
+    year -> year (string)
+    date_separator -> date_separator (string)
+    provisional_edition -> provisional_edition (string)
+    corrigendum_separator -> corrigendum_separator (string)
+    corrigendum -> corrigendum (string)
+    corrigendum_number -> corrigendum_number (string)
+    publisher_prefix -> publisher_prefix (string)
+    code_separator -> code_separator (string)
+    spec_letter -> spec_letter (string)
+    issue_separator -> issue_separator (string)
+    issue_marker -> issue_marker (string)
+    issue -> issue (string)
+    supplement -> supplement (string)
+    ste_marker -> ste_marker (string)
+    sms_marker -> sms_marker (string)
+  }
+
+  test {
+    accept "ASD-STAN prEN 9100:2018"
+    accept "ASD-STAN prEN 9100-2018"
+    accept "ASD-STAN EN 9110:2017"
+    accept "ASD-STAN EN 9120"
+    accept "ASD-STAN EN 9100:2018"
+    accept "ASD-STAN prEN 4650 P3"
+    accept "ASD-STAN prEN 3545-004 P4"
+    accept "ASD-STAN prEN 2002-002 P4"
+    accept "ASD-STAN prEN 6128 P3 - Corrigendum"
+    accept "ASD-STAN prEN 6059-502 P3 - Corrigendum"
+    accept "ASD-STAN prEN 3014 P4-Corrigendum 1"
+    accept "ASD-STAN TR 9255 P2"
+    accept "ASD-STAN TR 6058 P15"
+    accept "S1000D"
+    accept "S1000D Issue 7"
+    accept "S1000D Issue 6.0"
+    accept "S2000M"
+    accept "S2000M 3.1"
+    accept "S3000L"
+    accept "S4000P"
+    accept "S5000F"
+    accept "S6000T"
+    accept "SX000i"
+    accept "SX001G"
+    accept "SX005G"
+    accept "ASD-STAN S 1000D"
+    accept "ASD-STAN S1000D Issue 7"
+    accept "ASD-STE100"
+    accept "ASD-STE100 Issue 8"
+    accept "ASD-STE100-Issue 8"
+    accept "SM-0001"
+    accept "SM-0001 Issue C"
+    accept "SM-0001 Issue B"
+    accept "SM-0001.01"
+
+    reject "nonsense"
+    reject "ASD-STAN prEN"
+    reject "ASD-STAN prEN P3"
+    reject "EN 9100:2018"
+    reject "DIN EN 9300-210:2026-04"
+    reject "ASD-STE"
+    reject "ASD-STE100 Issue"
+    reject "S1000D Issue"
+    reject "SM-0001."
+    reject "AS 200-9"
+    reject "AGS609-9"
+    reject "S100D"
+    reject "S10000D"
+
+    example "ASD-STAN prEN 9100:2018" {
+      european_type: "prEN", number: "9100",
+      date_separator: ":", year: "2018",
+    }
+    example "ASD-STAN EN 9110:2017" {
+      european_type: "EN", number: "9110",
+      date_separator: ":", year: "2017",
+    }
+    example "ASD-STAN EN 9120" {
+      european_type: "EN", number: "9120",
+    }
+    example "ASD-STAN prEN 3545-004 P4" {
+      european_type: "prEN", number: "3545-004", provisional_edition: "4",
+    }
+    example "ASD-STAN prEN 6128 P3 - Corrigendum" {
+      european_type: "prEN", number: "6128", provisional_edition: "3",
+      corrigendum_separator: " - ", corrigendum: "Corrigendum",
+    }
+    example "ASD-STAN prEN 3014 P4-Corrigendum 1" {
+      european_type: "prEN", number: "3014", provisional_edition: "4",
+      corrigendum_separator: "-", corrigendum: "Corrigendum",
+      corrigendum_number: "1",
+    }
+    example "ASD-STAN TR 9255 P2" {
+      european_type: "TR", number: "9255", provisional_edition: "2",
+    }
+    example "S1000D" {
+      number: "1000", spec_letter: "D",
+    }
+    example "S1000D Issue 6.0" {
+      number: "1000", spec_letter: "D",
+      issue_separator: " ", issue_marker: "Issue", issue: "6.0",
+    }
+    example "S2000M 3.1" {
+      number: "2000", spec_letter: "M", issue_separator: " ", issue: "3.1",
+    }
+    example "SX000i" {
+      number: "X000", spec_letter: "i",
+    }
+    example "ASD-STAN S 1000D" {
+      publisher_prefix: "ASD-STAN ", code_separator: " ",
+      number: "1000", spec_letter: "D",
+    }
+    example "ASD-STE100-Issue 8" {
+      ste_marker: "ASD-STE", number: "100",
+      issue_separator: "-", issue_marker: "Issue", issue: "8",
+    }
+    example "SM-0001 Issue C" {
+      sms_marker: "SM", number: "0001",
+      issue_separator: " ", issue_marker: "Issue", issue: "C",
+    }
+    example "SM-0001.01" {
+      sms_marker: "SM", number: "0001", supplement: "01",
+    }
+  }
+}

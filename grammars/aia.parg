@@ -1,0 +1,204 @@
+# AIA — the Aerospace Industries Association: the National Aerospace
+# Standards (NAS) program and the AIA publications (pubid#936).
+#
+# The designators aia-aerospace.org/standards and the monthly NAS/NASM
+# mailing memoranda print:
+#
+#   NAS 1149 / NAS488                       National Aerospace Standard
+#   NASM 24665 / NASM21143/2                the inch-based converted MIL-specs
+#   NAM …                                   their metric counterparts
+#   NA0132 / NA 0132                        the NA prefix: a metric standard
+#   MS 24665 / MS 24665RevA                 military standards under the NAS program
+#   NAS 1149 Rev 3                          a revision
+#   NAS9300-003                             a dash number (part/configuration)
+#   NAS1121-NAS1128                         a range row of the mailing
+#   SGC-1                                   the NAS development procedures
+#   AIA R-017                               an AIA report
+#   AIA-07500-001                           a numbered AIA specification
+#   AIA/NAS 979                             the joint AIA/NAS face
+#
+# The mailing prints the revision as its own table column, so the printed
+# "Rev" faces here are the ones the issue cites; both spellings ("Rev 3"
+# spaced, "RevA" glued to the number) round-trip.
+#
+# Two boundaries:
+#
+# * The S-Series of IPS specifications the AIA site also lists ("S1000D" …
+#   "SX000i") is the asd_stan flavor's (pubid#935) and is deliberately NOT
+#   claimed here — one designation, one flavor.
+# * The series token is required, so a bare acronym never parses: "UL 94"
+#   is not an AIA designation (that mis-parse is the GB/router half of
+#   pubid#936), and BSI's national annex "NA to BS EN 1996-1-2:2005" fails
+#   here because no number follows the NA token.
+
+grammar PubidAia version "0.1.0" edition 2 {
+  digit = %x30-39
+  upper = %x41-5A
+
+  # ---- the series tokens ---------------------------------------------------
+  # "NASM"/"NAM" are tried before "NAS"/"NA" (ordered choice), so the metric
+  # M is never left to the number. "MS" is the military-standard series the
+  # NAS program administers; "SGC" the development-procedures series.
+  nas_series_token = { ("NASM" / "NAS" / "NAM" / "NA") as series }
+  ms_series_token = { ("MS") as series }
+
+  # ---- value shapes --------------------------------------------------------
+  # "1149", "0132" (the zero-padded metric numbers), "24665".
+  number_value = { (1*8digit) as number }
+  # The dash number of a part standard ("NAS9300-003", "NASM1312-1"): the
+  # configuration inside the standard.
+  dash_number_face = { "-" (1*6digit) as dash_number }
+  # The slash style of a converted MIL-spec ("NASM21143/2").
+  style_face = { "/" (1*4digit) as style }
+  # A range row of the mailing ("NAS1121-NAS1128"): the trailing designator
+  # repeats its series token, kept verbatim. The leading letters are what
+  # separate it from a dash number ("NAS9300-003"), so they are required.
+  range_face = { "-" (1*8upper 1*8digit) as range_end }
+
+  # " Rev 3" (spaced) and "RevA" (glued to the number): the marker carries
+  # both gaps, so the printed face round-trips; the value is the revision.
+  revision_face = {
+    (
+      (" " "Rev" " ")
+      / (" " "Rev" "." " ")
+      / (" " "Rev")
+      / ("Rev" " ")
+      / ("Rev" "." " ")
+      / "Rev"
+    ) as revision_marker
+    ((1*3digit) / upper) as revision
+  }
+
+  # ---- the NAS family ------------------------------------------------------
+  # The series joins its number glued ("NAS488", the catalogue's and the
+  # mailing's own printing) or with a space ("NAS 1149", the issue's).
+  nas_identifier = {
+    [(copublisher_prefix)]
+    nas_series_token
+    [(" ") as series_separator]
+    number_value
+    [range_face / style_face / dash_number_face]
+    [revision_face]
+  }
+  ms_identifier = {
+    [(copublisher_prefix)]
+    ms_series_token
+    [(" ") as series_separator]
+    number_value
+    [range_face / style_face / dash_number_face]
+    [revision_face]
+  }
+  # "AIA/NAS 979": AIA as the co-publisher of a National Aerospace Standard.
+  copublisher_prefix = { ("AIA") as copublisher "/" }
+
+  # ---- the AIA publications ------------------------------------------------
+  # "AIA R-017": the report series letter and the report number.
+  report_identifier = {
+    "AIA" " "
+    (upper) as report_series
+    "-"
+    (1*8digit) as number
+  }
+  # "AIA-07500-001" and "SGC-1": a series token joined to its number by a
+  # dash, with the specification's own part number after a second dash. The
+  # tokens are inlined (edition 2: a captured rule ref would materialize as a
+  # node, and only a raw capture binds a scalar span).
+  specification_identifier = {
+    (("AIA" / "SGC")) as series
+    "-"
+    number_value
+    [dash_number_face]
+  }
+
+  identifier = nas_identifier / ms_identifier / report_identifier / specification_identifier
+
+  entry identifier: identifier
+
+  bindings identifier {
+    series -> series (string)
+    series_separator -> series_separator (string)
+    number -> number (string)
+    dash_number -> dash_number (string)
+    style -> style (string)
+    range_end -> range_end (string)
+    revision_marker -> revision_marker (string)
+    revision -> revision (string)
+    copublisher -> copublisher (string)
+    report_series -> report_series (string)
+  }
+
+  test {
+    accept "NAS 1149"
+    accept "NAS488"
+    accept "NAS 1149 Rev 3"
+    accept "NASM 24665"
+    accept "NASM 1149"
+    accept "NASM21143/2"
+    accept "NASM1312-1"
+    accept "NAM 1113"
+    accept "NA0132"
+    accept "NA 0132"
+    accept "MS 24665"
+    accept "MS 24665RevA"
+    accept "MS 24665 Rev A"
+    accept "NAS9300-003"
+    accept "NAS9400-1"
+    accept "NAS1121-NAS1128"
+    accept "NA0140-NA0144"
+    accept "SGC-1"
+    accept "AIA R-017"
+    accept "AIA-07500-001"
+    accept "AIA/NAS 979"
+    accept "NAS3306"
+
+    reject "nonsense"
+    reject "NAS"
+    reject "NAS Rev 3"
+    reject "UL 94"
+    reject "UL940"
+    reject "NA to BS EN 1996-1-2:2005"
+    reject "S1000D"
+    reject "SX000i"
+    reject "AIA"
+    reject "AIA R-"
+    reject "NAS 1149 Rev"
+    reject "ASD-STAN prEN 4650 P3"
+
+    example "NAS 1149" {
+      series: "NAS", series_separator: " ", number: "1149",
+    }
+    example "NAS 1149 Rev 3" {
+      series: "NAS", series_separator: " ", number: "1149",
+      revision_marker: " Rev ", revision: "3",
+    }
+    example "MS 24665RevA" {
+      series: "MS", series_separator: " ", number: "24665",
+      revision_marker: "Rev", revision: "A",
+    }
+    example "NAS9300-003" {
+      series: "NAS", number: "9300", dash_number: "003",
+    }
+    example "NASM21143/2" {
+      series: "NASM", number: "21143", style: "2",
+    }
+    example "NAS1121-NAS1128" {
+      series: "NAS", number: "1121", range_end: "NAS1128",
+    }
+    example "NA0132" {
+      series: "NA", number: "0132",
+    }
+    example "SGC-1" {
+      series: "SGC", number: "1",
+    }
+    example "AIA R-017" {
+      report_series: "R", number: "017",
+    }
+    example "AIA-07500-001" {
+      series: "AIA", number: "07500", dash_number: "001",
+    }
+    example "AIA/NAS 979" {
+      copublisher: "AIA",
+      series: "NAS", series_separator: " ", number: "979",
+    }
+  }
+}
