@@ -12,14 +12,18 @@
 
 grammar PubidAmca version "0.1.0" edition 2 {
   copublisher = (("ANSI" "/" "AMCA") / "AMCA") as copublisher
-  ## The code is a digit run with the dash-or-dot joined segments AMCA prints:
-  ## the two-digit edition of a standard (210-16), the lettered revision
-  ## (500-D), and the 99-series special publications whose code carries two
-  ## dash segments (99-0401-01, 99-2401-01 — pubid#939). The certified-ratings
-  ## forms lead with the CR mark (CR-210-01).
   code = {
-    ( ["CR-"] 1*%x30-39
-      *( ("-" / ".") (1*%x30-39 / 1*(%x41-5A / %x61-7A)) ) ) as code
+    ( 1*%x30-39
+      [("-" (%x41-5A / %x61-7A))]
+      [("." 1*%x30-39)] ) as code
+  }
+  ## The 99-series special publications (99-0401-01, 99-2401-01) and the
+  ## certified-ratings forms (CR-210-01) print a code of several dash-joined
+  ## segments (pubid#939). A standard's code keeps the older shape: there a
+  ## trailing "-YY" is the year ("AMCA Standard 210-16" is number 210 of
+  ## 2016), so this rule is tried first and only for those two marks.
+  special_code = {
+    ( ("99-" / "CR-") 1*%x30-39 *( "-" 1*%x30-39 ) ) as code
   }
   reaffirmation = "(" "R" (1*%x30-39) as reaffirmed ")"
   revision = "(" "Rev" ["."] " " (1*%x30-39 "-" 1*%x30-39) as revision ")"
@@ -47,7 +51,7 @@ grammar PubidAmca version "0.1.0" edition 2 {
   }
   standard_identifier = {
     (
-      ( [copublisher] " " [("Standard" / "Publication") as type] [" "] code
+      ( [copublisher] " " [("Standard" / "Publication") as type] [" "] (special_code / code)
         [("-" ((("19" / "20") 2*%x30-39) / (2*%x30-39)) as year)]
         [(" " "/" 2*10(%x41-5A / %x61-7A) " " 1*%x30-39 [("-" 1*%x30-39)])]
         [("R" / "P")]
@@ -66,6 +70,8 @@ grammar PubidAmca version "0.1.0" edition 2 {
     accept "AMCA 99-2401-01"
     accept "AMCA CR-210-01"
     example "AMCA 99-0401-01" { copublisher: "AMCA", code: "99-0401-01" }
+    example "AMCA Standard 210-16" { copublisher: "AMCA", type: "Standard", code: "210", year: "16" }
+    example "AMCA 210-16" { copublisher: "AMCA", code: "210", year: "16" }
     example "AMCA CR-210-01" { copublisher: "AMCA", code: "CR-210-01" }
     reject "AMCA 99-0401-01-"
     reject "AMCA CR-"
