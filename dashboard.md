@@ -11,7 +11,7 @@
 | asd_stan | 0.1.0 | 62 | 49 | 17 | 0 | true |
 | ashrae | 0.1.0 | 9 | 8 | 37 | 0 | true |
 | asme | 0.1.0 | 82 | 79 | 19 | 0 | true |
-| astm | 0.1.0 | 65 | 61 | 20 | 0 | true |
+| astm | 0.1.0 | 78 | 72 | 20 | 0 | true |
 | bipm | 0.1.0 | 26 | 25 | 35 | 0 | true |
 | bipm_units | 0.1.0 | 67 | 57 | 0 | 0 | true |
 | bsi | 0.1.0 | 96 | 95 | 110 | 0 | true |
@@ -84,4 +84,4 @@
 | wmo_units | 0.1.0 | 71 | 60 | 0 | 0 | true |
 | xsf | 0.1.0 | 3 | 2 | 1 | 0 | true |
 
-flavors: 83; corpus cases: 2771; with render: 1; gates: run scripts/cross-runtime-check.sh
+flavors: 83; corpus cases: 2782; with render: 1; gates: run scripts/cross-runtime-check.sh
