@@ -14,8 +14,17 @@ grammar PubidAstm version "0.1.0" edition 2 {
   slash = "/"
   colon = ":"
   dot = "."
-  publisher = ["ASTM" as publisher [space]]
+  ## The storefront sets one designation with a no-break space between the
+  ## publisher mark and the code ("ASTM\u00A0E587-15(2025)"); both spaces are
+  ## the same separator.
+  publisher = ["ASTM" as publisher [space / %xA0]]
   standard_letter = %x41-47 as letter
+  ## The designation families ASTM prints with a multi-letter code instead of
+  ## the single A-G material letter: "UOP" (the Universal Oil Products
+  ## laboratory methods ASTM took over — 121 BSI rows) and "SI" (IEEE/ASTM SI
+  ## 10, the metric practice guide). They bind the same `letter` capture, so
+  ## the code carries them exactly as it carries "D".
+  letter_family = ("UOP" / "SI") as letter
   year_2digit = (2*digit) as year
   ## The storefront prints the designation dash with spaces around it and
   ## occasionally a typographic dash: "ASTM D4175 - 23a" (38,000+ BSI
@@ -23,8 +32,12 @@ grammar PubidAstm version "0.1.0" edition 2 {
   ## folds to the canonical dash.
   year_dash = [space] dash [space]
   ## A reaffirmation may be spaced from the designation: "ASTM A204/A204M-17
-  ## (2022)".
-  reapproval = [space] "(" (4digit) as reapproval ")"
+  ## (2022)". The mark is spelled three ways in the wild — a bare year
+  ## "(2022)", the reapproval letter "(R2022)" (ASTM's own print) and its
+  ## two-digit form "(R03)" — and may carry its own sub-year
+  ## ("ASTM B567 - 98(2009a)"). The whole spelling rides the one capture so
+  ## the printed face round-trips.
+  reapproval = [space] "(" (("R" (4digit / 2digit)) / (4digit / 2digit)) as reapproval [sub_year] ")"
   comment = [[space] "#" *non_hash]
   non_hash = %x01-22 / %x24-10FFFF
   edition = {
@@ -33,7 +46,10 @@ grammar PubidAstm version "0.1.0" edition 2 {
       / ("9TH" / "8TH" / "7TH" / "6TH" / "5TH" / "4TH" / "3RD" / "2ND" / "1ST") as edition_ordinal
     )
   }
-  sub_year = (%x61-63 / %x41-43) as sub_year
+  ## A sub-year is any single letter of the designation's own revision
+  ## sequence: ASTM prints a-c, but also "d" and "e" (ASTM D1655 - 20d,
+  ## ASTM E1820 - 25de2) and the upper-case face of the same letters.
+  sub_year = (lower / upper) as sub_year
   format_suffix = dash "EB" as format_suffix
   format_suffix_no_dash = "EB" as format_suffix
   supplement = dash "SUP" as supplement dash
@@ -79,20 +95,56 @@ grammar PubidAstm version "0.1.0" edition 2 {
   technical_report = technical_report_iso_astm / technical_report_simple
   ## A dual-unit designation is printed slash-joined (A204/A204M) or
   ## underscore-joined (D5982_D5982M); a metric-only designation
-  ## carries the M on the number (C1433M).
-  dual_unit = (slash / "_") standard_letter digits "M" as dual_m
+  ## carries the M on the number (C1433M). The storefront spaces the slash
+  ## of some dual designations ("ASTM D7878 / D7878M - 13e1").
+  dual_unit = ([space] (slash / "_") [space]) standard_letter digits "M" as dual_m
   metric_m = "M" as dual_m
-  standard_code_with_letter = standard_letter 1*digit as number [dual_unit / metric_m]
+  standard_code_with_letter = (standard_letter / letter_family) 1*digit as number [dual_unit / metric_m]
   standard_code_digit_only = 1*digit as number
+  ## The standards ASTM publishes jointly with another body carry that body's
+  ## mark instead of a material letter: the ISO/ASTM 5xxxx radiation-testing
+  ## family (ASTM ISO/ASTM52900 - 21, spaced "ASTM ISO/ASTM 51205 - 17"),
+  ## IEC/ASTM 62885, NACE/ASTM (which keeps its G letter), and the ANSI
+  ## adoption chains (ANSI/ASTM/ISO55000, ANSI/ISO/IEC 17011). The mark binds
+  ## the `publisher` capture, exactly as the ISO/ASTMTR rule already does, so
+  ## the joint publication is one publisher and not an ASTM standard with a
+  ## prefix.
+  copublisher = ("ANSI/ASTM/ISO" / "ANSI/ISO/IEC" / "NACE/ASTM" / "IEC/ASTM" / "ISO/ASTM" / "ISO/IEC") as publisher
+  ## The ISO-style designations of the joint families take a dash part before
+  ## the year (ISO/ASTM52903-1 - 20, ISO/ASTM52943-2-24). The part rides the
+  ## number capture — it is the designation, not a separate facet — and is
+  ## read only where a year follows it, so a compact designation's own "-21"
+  ## stays the year it is.
+  ## The designation tail every ASTM standard shares: the year with its
+  ## sub-year letter, its reapproval and its edition. `edition` is offered
+  ## before and after the sub-year letter, because the two share their
+  ## letters: "ASTM D1655 - 15DE1" is sub-year D over edition E1, while
+  ## "ASTM D4175 - 08e1" is the edition alone.
+  designation_tail = (year_dash year_2digit [edition] [sub_year] [edition] [reapproval] [[space] edition])
+  copublished_code = {
+    (
+      (((1*digit) dash (1*3digit)) as number designation_tail)
+      / (1*digit) as number
+    )
+  }
+  copublished_standard = {
+    ["ASTM" space]
+    copublisher [space]
+    [(standard_letter / letter_family)]
+    copublished_code
+    [designation_tail]
+    [comment]
+  }
   standard = {
     [publisher]
     (standard_code_with_letter / standard_code_digit_only)
-    [(year_dash year_2digit [sub_year] [reapproval] [[space] edition])]
+    [designation_tail]
     [comment]
   }
   identifier = {
     research_report
     / technical_report
+    / copublished_standard
     / manual
     / monograph
     / data_series
@@ -146,7 +198,61 @@ grammar PubidAstm version "0.1.0" edition 2 {
     example "ASTM A706/A706M - 08A" { letter: "A", number: "706", dual_m: "M", year: "08", sub_year: "A" }
     example "ASTM D4175 - 08bE1" { letter: "D", number: "4175", year: "08", sub_year: "b", edition_number: "1" }
     example "ASTM C1433M - 22" { letter: "C", number: "1433", dual_m: "M", year: "22" }
+    # The multi-letter designation families (pubid#914): the UOP laboratory
+    # methods and the IEEE/ASTM SI metric guide.
+    accept "ASTM UOP1000 - 13"
+    accept "ASTM UOP864-12"
+    accept "ASTM UOP712 - 71(2006)"
+    accept "ASTM SI10 - 10"
+    example "ASTM UOP1000 - 13" { letter: "UOP", number: "1000", year: "13" }
+    example "ASTM SI10 - 10" { letter: "SI", number: "10", year: "10" }
+    # The jointly published families (pubid#914): the ISO/ASTM 5xxxx
+    # radiation series in its glued, spaced and dash-part faces, IEC/ASTM,
+    # NACE/ASTM with its own letter, and the ANSI adoption chains.
+    accept "ASTM ISO/ASTM52900 - 21"
+    accept "ASTM ISO/ASTM 51205 - 17"
+    accept "ASTM ISO/ASTM52903-1 - 20"
+    accept "ASTM ISO/ASTM52943-2-24"
+    accept "ASTM ISO/ASTM52911-2 - 19(2025)"
+    accept "ASTM ISO/ASTM51539 - 23e1"
+    accept "ASTM IEC/ASTM 62885-6 - 18"
+    accept "ASTM NACE/ASTMG193 - 12d"
+    accept "ASTM ANSI/ASTM/ISO55000 - 24"
+    accept "ASTM ANSI/ISO/IEC 17011 - 05"
+    accept "ASTM ISO/IEC 17020 - 12"
+    example "ASTM ISO/ASTM52903-1 - 20" { publisher: "ISO/ASTM", number: "52903-1", year: "20" }
+    example "ASTM ISO/ASTM52943-2-24" { publisher: "ISO/ASTM", number: "52943-2", year: "24" }
+    example "ASTM ISO/ASTM 51205 - 17" { publisher: "ISO/ASTM", number: "51205", year: "17" }
+    example "ASTM ISO/ASTM52911-2 - 19(2025)" { publisher: "ISO/ASTM", number: "52911-2", year: "19", reapproval: "2025" }
+    example "ASTM ISO/ASTM51539 - 23e1" { publisher: "ISO/ASTM", number: "51539", year: "23", edition_number: "1" }
+    example "ASTM IEC/ASTM 62885-6 - 18" { publisher: "IEC/ASTM", number: "62885-6", year: "18" }
+    example "ASTM NACE/ASTMG193 - 12d" { publisher: "NACE/ASTM", letter: "G", number: "193", year: "12", sub_year: "d" }
+    example "ASTM ANSI/ASTM/ISO55000 - 24" { publisher: "ANSI/ASTM/ISO", number: "55000", year: "24" }
+    # The sub-year letters past "c" and the reapproval's other spellings
+    # (pubid#914): "d"/"e" sub-years, the (Rnn)/(Rnnnn) reapproval mark, the
+    # reapproval's own sub-year, and the spaced dual-unit slash.
+    accept "ASTM D1655 - 15DE1"
+    accept "ASTM E1820 - 25de2"
+    accept "ASTM D4814 - 16E"
+    accept "ASTM A459 - 97 (R03)"
+    accept "ASTM D5075 - 01(R2022)"
+    accept "ASTM B567 - 98(2009a)"
+    accept "ASTM D6637/D6637M-15(R2023)"
+    accept "ASTM D7878 / D7878M - 13e1"
+    accept "ASTM E587-15(2025)"
+    example "ASTM D1655 - 15DE1" { letter: "D", number: "1655", year: "15", sub_year: "D", edition_number: "1" }
+    example "ASTM E1820 - 25de2" { letter: "E", number: "1820", year: "25", sub_year: "d", edition_number: "2" }
+    example "ASTM D4814 - 16E" { letter: "D", number: "4814", year: "16", sub_year: "E" }
+    example "ASTM A459 - 97 (R03)" { letter: "A", number: "459", year: "97", reapproval: "R03" }
+    example "ASTM B567 - 98(2009a)" { letter: "B", number: "567", year: "98", reapproval: "2009", sub_year: "a" }
+    example "ASTM D6637/D6637M-15(R2023)" { letter: "D", number: "6637", dual_m: "M", year: "15", reapproval: "R2023" }
+    example "ASTM D7878 / D7878M - 13e1" { letter: "D", number: "7878", dual_m: "M", year: "13", edition_number: "1" }
+    # The storefront sets one designation with a no-break space (the second
+    # space below is U+00A0).
+    example "ASTM E587-15(2025)" { letter: "E", number: "587", year: "15", reapproval: "2025" }
     reject "nonsense"
     reject "ASTM D4175 - "
+    reject "ASTM UOP - 13"
+    reject "ASTM ISO/ASTM - 21"
   }
 }

@@ -1,0 +1,78 @@
+# UL (Underwriters Laboratories) standards designations, as UL's own
+# catalogue and the API grammar-miss feed print them (pubid#930):
+#
+#   UL 62368-1
+#   UL 62368-1:2020
+#   UL 94
+#   UL 746C
+#   UL 486A-486B
+#   UL 60335-2-40
+#
+# The publisher mark is UL and the designation is the standard's number: a
+# digit run with UL's own letter suffix, joined by dashes where the standard
+# is a part of a larger document. A dash-joined segment that is a year is not
+# a part — "UL 508A-2020" is the 2020 edition of UL 508A — so the part rule
+# refuses a 19xx/20xx segment and the date rule reads it instead. UL's product
+# URLs spell the mark glued to the number (productId=UL8802); the space is
+# optional so both faces parse.
+#
+# The ANSI/UL joint designations ("ANSI/UL 4600", "ANSI/UL 746C") stay on the
+# ansi grammar, which reads the UL mark as a co-publisher (pubid#930).
+
+grammar PubidUl version "0.1.0" edition 2 {
+  upper = %x41-5A
+  digit = %x30-39
+  space = " "
+  dash = "-"
+  colon = ":"
+
+  publisher = "UL" as publisher
+
+  ## One segment of a UL number: a digit run with UL's letter suffix
+  ## (746C, 486B).
+  number_segment = ( 1*digit [1*upper] )
+
+  ## A dash-joined part of the same standard (62368-1, 60335-2-40,
+  ## 486A-486B). A 19xx/20xx segment is the edition year, not a part.
+  part_segment = dash !(("19" / "20") 2digit) (number_segment)
+
+  number = ( number_segment *(part_segment) ) as number
+
+  year = (4digit) as year
+  ## UL prints the edition year after a colon; the dash face is read for the
+  ## catalogues that set it off that way.
+  date = (colon / dash) year
+
+  identifier = {
+    publisher [space] number [date]
+  }
+
+  entry identifier: identifier
+
+  bindings identifier {
+    publisher -> publisher (string)
+    number -> number (string)
+    year -> year (string)
+  }
+
+  test {
+    accept "UL 62368-1"
+    accept "UL 62368-1:2020"
+    accept "UL 94"
+    accept "UL 746C"
+    accept "UL 486A-486B"
+    accept "UL 60335-2-40"
+    accept "UL 508A-2020"
+    accept "UL8802"
+    example "UL 62368-1" { publisher: "UL", number: "62368-1" }
+    example "UL 62368-1:2020" { publisher: "UL", number: "62368-1", year: "2020" }
+    example "UL 746C" { publisher: "UL", number: "746C" }
+    example "UL 486A-486B" { publisher: "UL", number: "486A-486B" }
+    example "UL 60335-2-40" { publisher: "UL", number: "60335-2-40" }
+    example "UL 508A-2020" { publisher: "UL", number: "508A", year: "2020" }
+    reject "nonsense"
+    reject "UL"
+    reject "UL 62368-1:"
+    reject "ANSI/UL 4600"
+  }
+}

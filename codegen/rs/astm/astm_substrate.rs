@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/astm.json (checksum
-//! sha256:4ab71f07b29df905296027e6ea2062acd291eba5c93f849f1ab24cefbb83b866, source_hash 80473ac661275a7ef3c07df14db00d823963430478ddf6c5e92a6ad05a07602e,
+//! sha256:40f66e221cbb36cf46b7359331e7f46e6446a49ec703982f3b9cc0dca2e0cd67, source_hash e9965bd30c3b87c3663c2c78fd143367c8b6db270ba17f2fd194e5353f4ca8f8,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidAstm";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:4ab71f07b29df905296027e6ea2062acd291eba5c93f849f1ab24cefbb83b866";
-pub const SOURCE_HASH: &str = "80473ac661275a7ef3c07df14db00d823963430478ddf6c5e92a6ad05a07602e";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:40f66e221cbb36cf46b7359331e7f46e6446a49ec703982f3b9cc0dca2e0cd67";
+pub const SOURCE_HASH: &str = "e9965bd30c3b87c3663c2c78fd143367c8b6db270ba17f2fd194e5353f4ca8f8";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -74,6 +74,7 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule dash: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule dash: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule non_hash: branches 1 and 2 are order-dependent (first set not statically known)",
+    "rule copublished_code: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
@@ -81,27 +82,35 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule identifier: branches 1 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 1 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 2 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 3 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 4 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 4 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 4 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 4 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 4 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 5 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 5 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 5 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 5 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 6 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 6 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 6 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 7 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 7 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 8 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
 ];
 
 /// M1+M2 — parse and bind through the artifact. `None` on reject.

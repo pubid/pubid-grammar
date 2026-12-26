@@ -10,9 +10,26 @@
 
 grammar PubidApi version "0.1.0" edition 2 {
   num_letter_char = %x30-39 / %x41-5A
-  doc_type = ("MPMS" / "BULL" / "SPEC" / "STD" / "RP" / "TR" / "COS" / "PUBL") as type
-  second_doc_type = ("MPMS" / "BULL" / "SPEC" / "STD" / "RP" / "TR" / "COS" / "PUBL") as second_type
-  chapter_notation = " CH " ( 1*digit ) as chapter
+  ## The type tokens in both faces the catalogue prints them: API's own
+  ## upper-case mark ("API STD 650", "API PUBL 4776") and the mixed-case
+  ## spelling of its store ("API Std 2000:2026", "API Publ 1612:1996",
+  ## "API Bull 75L:2007"). The flavor's builder owns which class a token
+  ## selects, so the two spellings of one type stay one document.
+  doc_type = ("MPMS" / "BULL" / "Bull" / "SPEC" / "Spec" / "STD" / "Std" / "PUBL" / "Publ" / "RP" / "TR" / "COS") as type
+  second_doc_type = ("MPMS" / "BULL" / "Bull" / "SPEC" / "Spec" / "STD" / "Std" / "PUBL" / "Publ" / "RP" / "TR" / "COS") as second_type
+  ## The MPMS chapter designation in the three faces the catalogue prints:
+  ## the spaced "CH 11.1" of API's own corpus, the dotted "CH.11.2.5" of the
+  ## storefront (182 BSI rows), the spelled-out "Chapter 5.3", and no chapter
+  ## word at all ("API MPMS 9.2:2023"). The chapter IS the document number;
+  ## the section and the subsection are its part columns.
+  chapter_word = "Chapter" / "CH" / "Ch"
+  chapter_notation = " " [chapter_word (" " / ".")] ( 1*digit ) as chapter
+  ## One level of an MPMS chapter designation: digits with a revision letter
+  ## ("2A", "2M", "1D") or a dash-letter part ("2-A1"). The dash part is
+  ## letter-led, so it can never take a year's "-2020".
+  mpms_level = ( 1*(digit / upper) ) [ "-" 1*upper 1*digit ]
+  section_notation = ( "." ( mpms_level ) as section )
+  subsection_notation = ( "." (mpms_level *( "." mpms_level )) as subsection )
   year = ( 4digit ) as year
   second_year = ( 4digit ) as second_year
   date_dash = "-" year
@@ -20,8 +37,12 @@ grammar PubidApi version "0.1.0" edition 2 {
   second_date_dash = "-" second_year
   second_date_colon = ":" second_year
   reaffirmation = " (R" year ")"
-  part_notation = ", Part " ( 1*digit ) as part_number
-  second_part_notation = ", Part " ( 1*digit ) as second_part_number
+  ## The part is printed "Part 1" on API's own documents and "PART 1" /
+  ## "PART II" / "PART A" on the MPMS chapter products ("API MPMS CH.19.3,
+  ## PART A:1997", "API STD 520, PART II:2015").
+  part_word = "Part" / "PART"
+  part_notation = ", " part_word " " ( 1*digit / 1*upper ) as part_number
+  second_part_notation = ", " part_word " " ( 1*digit / 1*upper ) as second_part_number
   number_with_part = {
     (
       ( 1*(%x30-39 / %x41-5A) ) as number
@@ -34,23 +55,37 @@ grammar PubidApi version "0.1.0" edition 2 {
       [ "-" ( 1*(%x30-39 / %x41-5A) ) as second_part ]
     )
   }
+  ## The edition, addendum and errata tails the storefront prints after the
+  ## date: "API RP 591:2026 ED7", "API SPEC 20E:2024 ADDENDUM 1 (11/26)",
+  ## "API SPEC 17J:2024+ADDENDUM 1:2026" (the addendum carries its own year),
+  ## "API Std 594 Errata 1 (10/2026)". The grammar segments them; which of
+  ## their facets reach the model is the flavor's own decision (pubid#937).
+  edition_tail = space ("ED" / "Ed") ( 1*digit ) as edition_number
+  annotation_body = ( 1*(upper / lower / digit / space / "(" / ")" / "/" / "." / "+" / ":") )
+  addendum_tail = [space] ( ["+"] ("ADDENDUM" / "Addendum") [annotation_body] ) as addendum
+  errata_tail = [space] ( ("ERRATA" / "Errata" / "Erratum") [annotation_body] ) as errata
+  product_tail = [edition_tail] [addendum_tail] [errata_tail]
   mpms_identifier = {
     "API " "MPMS" as type chapter_notation
-    [ ( "." ( 1*digit [*upper] ) as section ) ]
-    [ ( "." ( 1*digit [*upper] ) as subsection ) ]
+    [section_notation]
+    [subsection_notation]
+    [part_notation]
     [(date_dash / date_colon)]
+    product_tail
   }
   typed_identifier = {
     "API " doc_type " " number_with_part
     [part_notation]
     [(date_dash / date_colon)]
     [reaffirmation]
+    product_tail
   }
   typeless_identifier = {
     "API " number_with_part
     [part_notation]
     [(date_dash / date_colon)]
     [reaffirmation]
+    product_tail
   }
   second_identifier = {
     second_doc_type " " second_number_with_part
@@ -66,6 +101,7 @@ grammar PubidApi version "0.1.0" edition 2 {
   }
   identifier = combined_identifier / mpms_identifier / typed_identifier / typeless_identifier
   upper = %x41-5A
+  lower = %x61-7A
   digit = %x30-39
   dash = "-"
   slash = "/"
@@ -89,12 +125,57 @@ grammar PubidApi version "0.1.0" edition 2 {
     part_number -> part_number (string)
     second_part_number -> second_part_number (string)
     edition_number -> edition_number (string)
+    addendum -> addendum (string)
+    errata -> errata (string)
   }
 
   test {
     accept "API RP 1632-1987"
     accept "API MPMS CH 11.1"
     accept "API SPEC 5DP/STD 5DP, 1st edition"
+    # The dotted MPMS chapter face of the BSI storefront (pubid#912): chapter,
+    # section, subsection, the deeper four-level form and the revision letter.
+    accept "API MPMS CH.10.4:2020"
+    accept "API MPMS CH.11.2.5:2007"
+    accept "API MPMS CH.11.3.3.2:1974"
+    accept "API MPMS CH.2.2A:1995"
+    accept "API MPMS CH.11.2.2M:1986"
+    accept "API MPMS CH.21.2-A1:2000"
+    accept "API MPMS Ch.14.3.4:2019"
+    accept "API MPMS Chapter 5.3:2026"
+    accept "API MPMS 9.2:2023"
+    accept "API MPMS CH.19.3, PART A:1997"
+    accept "API MPMS CH 12.4.1"
+    example "API MPMS CH.11.2.5:2007" { type: "MPMS", chapter: "11", section: "2", subsection: "5", year: "2007" }
+    example "API MPMS CH.11.3.3.2:1974" { type: "MPMS", chapter: "11", section: "3", subsection: "3.2", year: "1974" }
+    example "API MPMS CH.2.2A:1995" { type: "MPMS", chapter: "2", section: "2A", year: "1995" }
+    example "API MPMS CH.21.2-A1:2000" { type: "MPMS", chapter: "21", section: "2-A1", year: "2000" }
+    example "API MPMS Chapter 5.3:2026" { type: "MPMS", chapter: "5", section: "3", year: "2026" }
+    example "API MPMS 9.2:2023" { type: "MPMS", chapter: "9", section: "2", year: "2023" }
+    example "API MPMS CH.19.3, PART A:1997" { type: "MPMS", chapter: "19", section: "3", part_number: "A", year: "1997" }
+    example "API MPMS CH 11.1" { type: "MPMS", chapter: "11", section: "1" }
+    # The mixed-case type spellings of API's store and the upper-case part
+    # word (pubid#912).
+    accept "API Publ 1612:1996"
+    accept "API Std 2000:2026"
+    accept "API Spec 17J:2024"
+    accept "API Bull 75L:2007"
+    accept "API RP 554, PART 1:2007"
+    accept "API STD 520, PART II:2015"
+    accept "API TR 934-F, PART 1:2017"
+    example "API Publ 1612:1996" { type: "Publ", number: "1612", year: "1996" }
+    example "API Std 520, PART II:2015" { type: "Std", number: "520", part_number: "II", year: "2015" }
+    # The edition / addendum / errata tails (pubid#912, modelled in #937).
+    accept "API RP 591:2026 ED7"
+    accept "API SPEC 20E:2024 ADDENDUM 1 (11/26)"
+    accept "API SPEC 17J:2024+ADDENDUM 1:2026"
+    accept "API Std 594 Errata 1 (10/2026)"
+    accept "API STD 671 ED5 ERRATA 2 (02/2026)"
+    example "API RP 591:2026 ED7" { type: "RP", number: "591", year: "2026", edition_number: "7" }
+    example "API SPEC 17J:2024+ADDENDUM 1:2026" { type: "SPEC", number: "17J", year: "2024", addendum: "+ADDENDUM 1:2026" }
+    example "API Std 594 Errata 1 (10/2026)" { type: "Std", number: "594", errata: "Errata 1 (10/2026)" }
     reject "nonsense"
+    reject "API MPMS CH."
+    reject "API STD 520, PART"
   }
 }
