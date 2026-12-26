@@ -4,7 +4,7 @@
 | adobe | 0.2.0 | 8 | 7 | 6 | 0 | true |
 | aia | 0.1.0 | 45 | 33 | 10 | 0 | true |
 | aiee | 0.1.0 | 5 | 4 | 6 | 0 | true |
-| amca | 0.1.0 | 11 | 8 | 10 | 0 | true |
+| amca | 0.1.0 | 13 | 10 | 10 | 0 | true |
 | ansi | 0.1.0 | 24 | 18 | 9 | 0 | true |
 | api | 0.1.0 | 50 | 45 | 16 | 0 | true |
 | arxiv | 0.1.0 | 11 | 8 | 5 | 0 | true |
@@ -84,4 +84,4 @@
 | wmo_units | 0.1.0 | 71 | 60 | 0 | 0 | true |
 | xsf | 0.1.0 | 3 | 2 | 1 | 0 | true |
 
-flavors: 83; corpus cases: 2769; with render: 1; gates: run scripts/cross-runtime-check.sh
+flavors: 83; corpus cases: 2771; with render: 1; gates: run scripts/cross-runtime-check.sh
