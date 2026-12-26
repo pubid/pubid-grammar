@@ -26,9 +26,23 @@ grammar PubidAami version "0.1.0" edition 2 {
   colon = ":"
   dash = "-"
 
-  publisher = "AAMI" as publisher
+  ## Every organisation beside the AAMI mark rides `copublishers`, in printed
+  ## order: the ANSI accreditation chain before it ("ANSI/AAMI ST72:2019",
+  ## "ANSI/AAMI/IEC TIR80001-2-2:2012") and AAMI's publishing partners after
+  ## it ("AAMI/IEC TIR80001-2-7:2014", "AAMI/ISO/IEC Guide 63:2019",
+  ## "ANSI/AAMI/UL 2800-1-3:2022"). relaton's AAMI flavour parses its text
+  ## straight through this grammar, so the ANSI chain reads here and not only
+  ## on the ansi flavour (pubid#921).
   copublisher_item = slash (1*upper) as copublisher
   copublishers = ( *copublisher_item ) as copublishers
+  ## The ANSI accreditation chain before the mark ("ANSI/AAMI ...",
+  ## "ANSI/AAMI/IEC ...", "ANSI/AAMI/UL ..."): a list of its own, because a
+  ## wrapper that also holds the publisher capture pads the repeated group
+  ## with an empty row. The flavour joins it onto `copublishers`, in printed
+  ## order (pubid#921).
+  accreditor_item = (1*upper) as accreditor
+  accreditors = ( accreditor_item *(slash !("AAMI") (1*upper) as accreditor) ) as accreditors
+  publisher = "AAMI" as publisher
 
   ## The series AAMI publishes under: TIR (technical information report), CR
   ## (consensus report), ST (standard), RT, HIT (health information
@@ -72,6 +86,7 @@ grammar PubidAami version "0.1.0" edition 2 {
   }
 
   identifier = {
+    [accreditors slash]
     publisher copublishers [space] designation [ps_marker] [date] [reaffirmation]
   }
 
@@ -80,6 +95,7 @@ grammar PubidAami version "0.1.0" edition 2 {
   bindings identifier {
     publisher -> publisher (string)
     copublisher -> copublishers[].copublisher (string)
+    accreditor -> accreditors[].accreditor (string)
     series -> series (string)
     number -> number (string)
     ps_marker -> ps_marker (string)
@@ -109,6 +125,16 @@ grammar PubidAami version "0.1.0" edition 2 {
     accept "AAMI/IEC 80001-1:2010"
     accept "AAMI TIR34971:2023"
     accept "AAMI CR34971:2022"
+    # The ANSI accreditation chain (pubid#921).
+    accept "ANSI/AAMI ST72:2019"
+    accept "ANSI/AAMI/IEC TIR80001-2-2:2012"
+    accept "ANSI/AAMI/ISO 14117:2019"
+    accept "ANSI/AAMI/ISO 27185:2012/(R)2017"
+    accept "ANSI/AAMI/UL 2800-1-3:2022"
+    example "ANSI/AAMI/IEC TIR80001-2-2:2012" { publisher: "AAMI", series: "TIR", number: "80001-2-2", year: "2012" }
+    example "ANSI/AAMI/UL 2800-1-3:2022" { accreditors: [{ accreditor: "ANSI" }], publisher: "AAMI", copublishers: [{ copublisher: "UL" }], number: "2800-1-3", year: "2022" }
+    example "ANSI/AAMI ST72:2019" { publisher: "AAMI", series: "ST", number: "72", year: "2019" }
+    reject "ANSI/AAMI"
     example "AAMI TIR30:2011 (2016)" { publisher: "AAMI", series: "TIR", number: "30", year: "2011", reaffirmation: "2016" }
     example "AAMI TIR24:1999(R)2025" { series: "TIR", number: "24", year: "1999", reaffirmation: "2025" }
     example "AAMI TIR41:2011/(R)2020" { series: "TIR", number: "41", year: "2011", reaffirmation: "2020" }
