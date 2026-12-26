@@ -205,9 +205,13 @@ grammar PubidIec version "0.1.0" edition 2 {
     )
   }
   database_suffix = space "DB" as database
+  ## The consolidated-edition tail prints the supplement type in full
+  ## ("IEC 61000-4-2:2004+AMD1:2009") or abbreviated ("+A1:2009") — the IEC
+  ## webstore's and BSI's catalogue's spelling. Both read as one supplement
+  ## type token; the flavour decides which class each spelling builds.
   consolidated_supplement = {
     "+"
-    ("AMD" / "COR") as supplement_type
+    ("AMD" / "COR" / "A") as supplement_type
     (
       # Refs adjacent to a capture must be parenthesized: a bare ref's
       # named node makes the neighbouring capture drop from the tree.
@@ -788,6 +792,16 @@ grammar PubidIec version "0.1.0" edition 2 {
     accept "ISO/IEC PDAM 2 10646:2012"
     accept "ISO/IEC FPDAM 9075/1"
     accept "ISO/IEC FDAM 1 14496-12:2004"
+    # The abbreviated consolidated-edition tail of the IEC webstore and
+    # BSI's catalogue (pubid#933).
+    accept "IEC 61000-4-2:2004+A1:2009"
+    accept "IEC 61000-4-2:2004+AMD1:2009"
+    accept "CISPR 14-1:2020+A1:2021"
+    accept "CISPR 10:2009+A1:2010"
+    example "IEC 61000-4-2:2004+A1:2009" { consolidated_supplements: [{ supplement_type: "A", supplement_number: "1", supplement_year: "2009" }] }
+    example "CISPR 14-1:2020+A1:2021" { consolidated_supplements: [{ supplement_type: "A", supplement_number: "1", supplement_year: "2021" }] }
+    reject "IEC 61000-4-2:2004+1:2009"
+    reject "IEC 61000-4-2:2004+A:2009"
     accept "IEC DCOR 60038-1"
     accept "IEC 60038-1/FDAM 1"
     accept "ISO/IEC 19772:2009(en)/DAM1:2019"
