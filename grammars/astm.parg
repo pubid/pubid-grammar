@@ -29,11 +29,11 @@ grammar PubidAstm version "0.1.0" edition 2 {
   non_hash = %x01-22 / %x24-10FFFF
   edition = {
     (
-      ("e" (1*digit) as edition_number)
+      (("e" / "E") (1*digit) as edition_number)
       / ("9TH" / "8TH" / "7TH" / "6TH" / "5TH" / "4TH" / "3RD" / "2ND" / "1ST") as edition_ordinal
     )
   }
-  sub_year = %x61-63 as sub_year
+  sub_year = (%x61-63 / %x41-43) as sub_year
   format_suffix = dash "EB" as format_suffix
   format_suffix_no_dash = "EB" as format_suffix
   supplement = dash "SUP" as supplement dash
@@ -77,13 +77,17 @@ grammar PubidAstm version "0.1.0" edition 2 {
   technical_report_iso_astm = "ISO/ASTMTR" as type 1*digit as number [format_suffix] [comment]
   technical_report_simple = [publisher] "TR" as type 1*digit as number [format_suffix] [comment]
   technical_report = technical_report_iso_astm / technical_report_simple
-  dual_unit = slash standard_letter digits "M" as dual_m
-  standard_code_with_letter = standard_letter 1*digit as number [dual_unit]
+  ## A dual-unit designation is printed slash-joined (A204/A204M) or
+  ## underscore-joined (D5982_D5982M); a metric-only designation
+  ## carries the M on the number (C1433M).
+  dual_unit = (slash / "_") standard_letter digits "M" as dual_m
+  metric_m = "M" as dual_m
+  standard_code_with_letter = standard_letter 1*digit as number [dual_unit / metric_m]
   standard_code_digit_only = 1*digit as number
   standard = {
     [publisher]
     (standard_code_with_letter / standard_code_digit_only)
-    [(year_dash year_2digit [sub_year] [reapproval] [edition])]
+    [(year_dash year_2digit [sub_year] [reapproval] [[space] edition])]
     [comment]
   }
   identifier = {
@@ -131,9 +135,17 @@ grammar PubidAstm version "0.1.0" edition 2 {
     accept "ASTM A204/A204M-17 (2022)"
     accept "ASTM D4585/D4585M -25"
     accept "ASTM D396 − 18"
+    accept "ASTM A706/A706M - 08A"
+    accept "ASTM D4175 - 08bE1"
+    accept "ASTM A842 - 11A (2022) e1"
+    accept "ASTM C1433M - 22"
+    accept "ASTM D5982_D5982M - 24"
     example "ASTM D4175 - 23a" { letter: "D", number: "4175", year: "23", sub_year: "a" }
     example "ASTM A204/A204M-17 (2022)" { letter: "A", number: "204", dual_m: "M", year: "17", reapproval: "2022" }
     example "ASTM D396 − 18" { letter: "D", number: "396", year: "18" }
+    example "ASTM A706/A706M - 08A" { letter: "A", number: "706", dual_m: "M", year: "08", sub_year: "A" }
+    example "ASTM D4175 - 08bE1" { letter: "D", number: "4175", year: "08", sub_year: "b", edition_number: "1" }
+    example "ASTM C1433M - 22" { letter: "C", number: "1433", dual_m: "M", year: "22" }
     reject "nonsense"
     reject "ASTM D4175 - "
   }
