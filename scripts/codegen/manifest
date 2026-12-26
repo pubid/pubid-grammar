@@ -95,3 +95,12 @@ un
 # NEMA joins with its grammar (pubid#863): NEMA MG/MW series, the
 # ANSI/NEMA joint prefix, the confirmation marks.
 nema
+
+# ASD-STAN joins with its grammar (pubid#935): the prEN/EN/TR faces with
+# their P<n> provisional editions, the S-Series IPS specifications, the STE
+# specification and the SMS series.
+asd_stan
+
+# AIA joins with its grammar (pubid#936): the NAS/NASM/NAM/NA part standards,
+# the MS military standards, the AIA reports and specifications.
+aia
