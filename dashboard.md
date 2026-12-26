@@ -1,6 +1,6 @@
 | flavor | version | tests | corpus | bindings | render | schema |
 |---|---|---|---|---|---|---|
-| aami | 0.1.0 | 34 | 29 | 7 | 0 | true |
+| aami | 0.1.0 | 37 | 32 | 7 | 0 | true |
 | adobe | 0.2.0 | 8 | 7 | 6 | 0 | true |
 | aiee | 0.1.0 | 5 | 4 | 6 | 0 | true |
 | amca | 0.1.0 | 4 | 3 | 10 | 0 | true |
@@ -82,4 +82,4 @@
 | wmo_units | 0.1.0 | 71 | 60 | 0 | 0 | true |
 | xsf | 0.1.0 | 3 | 2 | 1 | 0 | true |
 
-flavors: 81; corpus cases: 2667; with render: 1; gates: run scripts/cross-runtime-check.sh
+flavors: 81; corpus cases: 2670; with render: 1; gates: run scripts/cross-runtime-check.sh
