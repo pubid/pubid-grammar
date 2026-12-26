@@ -29,11 +29,40 @@
 grammar PubidSae version "0.3.0" edition 2 {
   doc_type = ("AMS-QQ-A" / "AMS-QQ-C" / "AMS-QQ-N" / "AMS-QQ-P" / "AMS-QQ-S" / "AMS-QQ-W" / "AMS-WW-T" / "GEIA-STD" / "AMS-DTL" / "AMS-PRF" / "AMS-STD" / "EIA-STD" / "GEIA-HB" / "GEIA-OP" / "GEIA-TB" / "GEIASTD" / "AMSDTL" / "AMSPRF" / "AMSQQA" / "AMSQQC" / "AMSQQN" / "AMSQQP" / "AMSQQS" / "AMSQQW" / "AMSSTD" / "AMSWWT" / "EIA-IS" / "EIASTD" / "GEIAHB" / "GEIAOP" / "GEIATB" / "AMS-A" / "AMS-B" / "AMS-C" / "AMS-D" / "AMS-F" / "AMS-G" / "AMS-H" / "AMS-I" / "AMS-L" / "AMS-M" / "AMS-P" / "AMS-R" / "AMS-S" / "AMS-T" / "AMS-W" / "EIAIS" / "USCAR" / "AMSA" / "AMSB" / "AMSC" / "AMSD" / "AMSF" / "AMSG" / "AMSH" / "AMSI" / "AMSL" / "AMSM" / "AMSP" / "AMSR" / "AMSS" / "AMST" / "AMSW" / "GEIA" / "AIR" / "AMS" / "ARD" / "ARP" / "CMB" / "CRP" / "EIA" / "MAM" / "MAP" / "SSB" / "TSB" / "AS" / "JA" / "MA" / "MS" / "J" / "IAASS-SSI" / "IAASSSSI" / "HRCS-PRP" / "HRCSPRP" / "IEEEEIA" / "IEEE/SAEAS" / "ISO/SAE" / "I/S" / "SS_V2X" / "SMSOLUTIONS" / "TASTD" / "TAHB" / "STD" / "SYSB" / "EMCB" / "EDIB" / "CTI" / "CRB" / "DMG" / "EQB" / "GEB" / "HEB" / "ICS" / "IA" / "RB" / "RS" / "SAE" / "TB" / "CS") as type
   type_sep = space / "-" / "_"
+  ## AMS, MA and the GEIA families print their sub-family after the family
+  ## token, with the same separators as the number: "SAE AMS DTL 22499B",
+  ## "SAE AMS QQA 250/29A", "SAE AMS A21180C", "SAE MA P21600B", and the
+  ## storefront's "SAE AMS -STD-32239" / "SAE GEIAS TD0004A" (GEIA-STD with
+  ## its family hyphen lost and a space inside the token). The builder joins
+  ## the family and the class into the type table's spelling (AMS + DTL ->
+  ## AMS-DTL), so both printings of one family stay one document. The class
+  ## alternatives are longest first, so DTL is read before D and STD before S.
+  classed_family = ("GEIAS" / "EIAS" / "TAS" / "AMS" / "MA") as type
+  class_token = ("WW-T" / "WWT" / "QQ-A" / "QQA" / "QQ-C" / "QQC" / "QQ-N" / "QQN" / "QQ-P" / "QQP" / "QQ-S" / "QQS" / "QQ-W" / "QQW" / "DTL" / "PRF" / "STD" / "TD" / "HHG" / "LP" / "A" / "B" / "C" / "D" / "F" / "G" / "H" / "I" / "L" / "M" / "P" / "R" / "S" / "T" / "W") as type_class
+  classed_type = classed_family [type_sep] ["-"] class_token
+  ## The type table's own spelling is read first, so the glued and
+  ## hyphenated faces keep the captures they always had (AMSSTD595,
+  ## AMS-QQ-A-250); the classed form is reached only where that reading finds
+  ## no number (AMS DTL 22499B). PEG does not backtrack into a choice whose
+  ## tail failed, so the number rides inside both alternatives.
+  family_number = {
+    (
+      (doc_type [type_sep] number)
+      / (classed_type [type_sep] number)
+    )
+  }
+  ## A reaffirmation: "SAE AMS 4676F:2017 (R2022)", "SAE AIR 1569A:1993
+  ## (R07)" (37 BSI rows). The marker names the reaffirmed edition, so it is
+  ## identity, not spelling.
+  reaffirmation = " (R" ((4digit) / (2digit)) as reaffirmation ")"
+  ## A supersession mark: "SAE AS7222B:1998(S2024)" names the edition that
+  ## replaced the document, glued to the designation.
+  supersession = "(S" (4digit) as supersession ")"
   number = (1*digit) as number
   # A dash number: J1939-71, EIA649-2, and the DOI's EIA649_1. At most three
   # digits and no digit after, so "_202104" stays a date.
   dash = ("-" / "_") (1*3digit) as dash !digit
-  tail = ((1*letter 1*digit) / (1*letter)) as tail
+  tail = [space] ((1*letter 1*digit) / (1*letter)) as tail
   ## A section of a slash part: ARP4102/5SECT1 is Section 1 of part 5. It is
   ## an alternative of the part's letter tail, not a suffix after it: the
   ## tail is letters, so a part rule that succeeded with part_tail "SECT"
@@ -50,14 +79,17 @@ grammar PubidSae version "0.3.0" edition 2 {
   ## SAE J3117/2_202209:2022, SAE J1132_197601:1976 (2,131 BSI rows). In
   ## every one of those rows the two years agree; the builder refuses a
   ## pair that disagrees rather than dropping a year.
-  date = (":" (4digit) as year) / (stabilised [":" (4digit) as publication_year])
+  ## The storefront sets the date off with spaces — "SAE AMS2771F : 2017",
+  ## "SAE ARP699E: 2003", "SAE J2945/AS _202410:2024" — so both faces of the
+  ## date allow the spacing; it is spelling, not a different date.
+  date = [space] ((":" [space] (4digit) as year) / (stabilised [":" [space] (4digit) as publication_year]))
   ## A J1349 certified-power data product: CP, a two-letter manufacturer
   ## (GM, FD, FC, DC, CG, KW, YM, ST, MS, HY), a one-digit level and a
   ## mandatory underscore code of upper-case letters, digits and dots, with
   ## at most one inner underscore: CPGM1_07LH6_LC9, CPDC1_082.4LI4,
   ## CPGM1_HHR. The leading underscore is inlined; a bare "_" rule ref
   ## materializes a key the dash's tree already holds.
-  certified_power = "SAE" as publisher space ("CP" 2*2letter) as type (1*1digit) as number "_" (1*12(letter / digit / ".") ["_" 1*12(letter / digit / ".")]) as project_code !(letter / digit / "." / "_")
+  certified_power = "SAE" as publisher space ("CP" 2*2letter) as type (1*1digit) as number "_" (1*12(letter / digit / ".") ["_" 1*12(letter / digit / ".")]) as project_code !(letter / digit / "." / "_") [date] [reaffirmation] [supersession]
   ## A lettered legacy family that is not in the type table. AE4L, AMSHHG
   ## and AMSLP print the number glued or after a hyphen; ARIC, ANSIB and B
   ## (the ANSI B92 splines SAE took over) keep the ANSI spelling.
@@ -65,7 +97,7 @@ grammar PubidSae version "0.3.0" edition 2 {
   ## The number of a legacy form may carry one decimal (ANSIB92.2M,
   ## B-92.1B).
   legacy_number = (1*digit ["." 1*digit]) as number
-  legacy = "SAE" as publisher space legacy_type [type_sep] legacy_number [dash] [tail] [part]
+  legacy = "SAE" as publisher space legacy_type [type_sep] legacy_number [dash] [tail] [part] [date] [reaffirmation] [supersession]
   ## A supplement keyed on its parent: AS1339SUP1, ARP4737SUP1A, MA620SUP1.
   ## The revision letter is captured apart from the number. It is read
   ## before the letter tail, which would else take the SUP; a bare SUP with
@@ -87,11 +119,11 @@ grammar PubidSae version "0.3.0" edition 2 {
   ## admits a longer one.
   mark = "_" ((!(digit) (1*8(letter / digit) ["_" 1*3digit]) / (1*2digit) "_" (2digit) / (1*2digit) "Q" (4digit)) as mark) !(letter / digit / "_")
   dot_mark = "." ((1*letter 1*digit) as dot_mark)
-  standard = "SAE" as publisher space doc_type [type_sep] number [material_part] [appendix] [dash] [supplement] [tail] [part] [amendment] [mark] [date] [dot_mark]
+  standard = "SAE" as publisher space family_number [material_part] [appendix] [dash] [supplement] [tail] [part] [amendment] [mark] [date] [reaffirmation] [supersession] [dot_mark]
   ## The old EIA/GEIA designations whose code after the family token is
   ## alphanumeric: EIAAB3D, EIACALS, EIAEDIF1, GEIAGEB0002. The printed
   ## EIA/GEIA family separator is the hyphen ("SAE EIA-AB3D" canonical).
-  legacy_alpha = "SAE" as publisher space ("EIA" / "GEIA") as type [type_sep] (1*(letter / digit)) as number !(letter / digit)
+  legacy_alpha = "SAE" as publisher space ("EIA" / "GEIA") as type [type_sep] (1*(letter / digit)) as number !(letter / digit) [date] [reaffirmation] [supersession]
   identifier = certified_power / legacy / standard / legacy_alpha
   letter = %x41-5A
   digit = %x30-39
@@ -121,6 +153,9 @@ grammar PubidSae version "0.3.0" edition 2 {
     year -> year (string)
     month -> month (string)
     publication_year -> publication_year (string)
+    reaffirmation -> reaffirmation (string)
+    supersession -> supersession (string)
+    type_class -> type_class (string)
   }
 
   test {
@@ -223,5 +258,45 @@ grammar PubidSae version "0.3.0" edition 2 {
     example "SAE ARP4102/7_APXA" { type: "ARP", number: "4102", part: "7", mark: "APXA" }
     example "SAE ARP4102/5SECT1" { type: "ARP", number: "4102", part: "5", section: "1" }
     example "SAE AS9000-APPNDX1A" { type: "AS", number: "9000", appendix: "1", appendix_revision: "A" }
+    # The classed families of the BSI storefront (pubid#915): AMS and MA print
+    # their sub-family after the family token, and the GEIA/EIA/TA families
+    # reach it with the family hyphen lost and a space inside the token.
+    accept "SAE AMS DTL 22499B:2018"
+    accept "SAE AMS QQA 250/29A:2013"
+    accept "SAE AMS A21180C:2017"
+    accept "SAE AMS C 7438A:2014 (R22)"
+    accept "SAE AMS -STD-32239:2025"
+    accept "SAE MA P21600B:2019"
+    accept "SAE MA M2203:2002"
+    accept "SAE GEIAS TD0006C:2021"
+    accept "SAE TAS TD0017A:2022"
+    accept "SAE EIAS TD4899D:2025"
+    example "SAE AMS DTL 22499B:2018" { type: "AMS", type_class: "DTL", number: "22499", tail: "B", year: "2018" }
+    example "SAE AMS QQA 250/29A:2013" { type: "AMS", type_class: "QQA", number: "250", part: "29", part_tail: "A", year: "2013" }
+    example "SAE AMS A21180C:2017" { type: "AMS", type_class: "A", number: "21180", tail: "C", year: "2017" }
+    example "SAE MA P21600B:2019" { type: "MA", type_class: "P", number: "21600", tail: "B", year: "2019" }
+    example "SAE GEIAS TD0006C:2021" { type: "GEIAS", type_class: "TD", number: "0006", tail: "C", year: "2021" }
+    # The reaffirmation mark, the supersession mark and the storefront's
+    # spaced date separator (pubid#915).
+    accept "SAE AMS 4676F:2017 (R2022)"
+    accept "SAE AIR 1569A:1993 (R07)"
+    accept "SAE AS7222B:1998(S2024)"
+    accept "SAE AMS2771F : 2017"
+    accept "SAE ARP699E: 2003"
+    accept "SAE MA2012 B:2007"
+    accept "SAE AE4L-78:1978"
+    accept "SAE EIAEDIF1:2016"
+    accept "SAE CPGM1_19LT5CORV:2018"
+    example "SAE AMS 4676F:2017 (R2022)" { type: "AMS", number: "4676", tail: "F", year: "2017", reaffirmation: "2022" }
+    example "SAE AIR 1569A:1993 (R07)" { type: "AIR", number: "1569", tail: "A", year: "1993", reaffirmation: "07" }
+    example "SAE AS7222B:1998(S2024)" { type: "AS", number: "7222", tail: "B", year: "1998", supersession: "2024" }
+    example "SAE AMS2771F : 2017" { type: "AMS", number: "2771", tail: "F", year: "2017" }
+    example "SAE MA2012 B:2007" { type: "MA", number: "2012", tail: "B", year: "2007" }
+    example "SAE AE4L-78:1978" { type: "AE4L", number: "78", year: "1978" }
+    example "SAE EIAEDIF1:2016" { type: "EIA", number: "EDIF1", year: "2016" }
+    example "SAE CPGM1_19LT5CORV:2018" { type: "CPGM", number: "1", project_code: "19LT5CORV", year: "2018" }
+    reject "SAE AMS DTL"
+    reject "SAE AMS 1376B:1992 (R)"
+    reject "SAE GEIAS E0001"
   }
 }

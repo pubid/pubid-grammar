@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/asme.json (checksum
-//! sha256:f8379d0c089db0c7ad8900a5dbc8a6675d317fd02ed5070a785bd1820e0c0a8b, source_hash 7eb78c75802b5e2eacd7a9c80778ada6ccad39a760cc9bdbe68b6a09fec26a68,
+//! sha256:b93c96efd685f51aac877a41479c9e8f2874c37d231a1a92d08fc5124f1a803e, source_hash a9f62da268a1557ae31675f1d26d7b1c5b3bdc407e4b9c05c9e26f0a1f7b8d44,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidAsme";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:f8379d0c089db0c7ad8900a5dbc8a6675d317fd02ed5070a785bd1820e0c0a8b";
-pub const SOURCE_HASH: &str = "7eb78c75802b5e2eacd7a9c80778ada6ccad39a760cc9bdbe68b6a09fec26a68";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:b93c96efd685f51aac877a41479c9e8f2874c37d231a1a92d08fc5124f1a803e";
+pub const SOURCE_HASH: &str = "a9f62da268a1557ae31675f1d26d7b1c5b3bdc407e4b9c05c9e26f0a1f7b8d44";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -44,6 +44,9 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("revision_note", "revision_note", "string"),
     ("language", "language", "string"),
     ("handbook", "handbook", "string"),
+    ("qualifier", "qualifier", "string"),
+    ("addendum", "addendum", "string"),
+    ("errata", "errata", "string"),
     ("first_publisher", "first_publisher", "string"),
     ("first_code", "first_code", "string"),
     ("second_publisher", "second_publisher", "string"),
@@ -51,10 +54,10 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["designator", "designator_code", "reaffirmation", "number", "ptc_suffix", "year", "draft_year", "csa_number", "ref_standard", "revision_note", "language", "handbook", "first_publisher", "first_code", "second_publisher", "joint_publisher"];
+pub const WIRE_KEYS: &[&str] = &["designator", "designator_code", "reaffirmation", "number", "ptc_suffix", "year", "draft_year", "csa_number", "ref_standard", "revision_note", "language", "handbook", "qualifier", "addendum", "errata", "first_publisher", "first_code", "second_publisher", "joint_publisher"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["designator", "designator_code", "reaffirmation", "number", "ptc_suffix", "year", "draft_year", "csa_number", "ref_standard", "revision_note", "language", "handbook", "first_publisher", "first_code", "second_publisher", "joint_publisher"];
+pub const RENDER_FACES: &[&str] = &["designator", "designator_code", "reaffirmation", "number", "ptc_suffix", "year", "draft_year", "csa_number", "ref_standard", "revision_note", "language", "handbook", "qualifier", "addendum", "errata", "first_publisher", "first_code", "second_publisher", "joint_publisher"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the
@@ -137,55 +140,114 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule bpvc_letter: branches 10 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule bpvc_letter: branches 11 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 1 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 1 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 1 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 2 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 2 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 1 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 1 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 1 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 1 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 1 and 15 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 2 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 2 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 2 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 2 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 2 and 15 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 3 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 3 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 3 and 36 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 4 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 4 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 4 and 36 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 5 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 7 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 7 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 5 and 36 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 6 and 36 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 7 and 20 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 7 and 21 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 7 and 22 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 7 and 23 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 8 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 10 and 25 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 10 and 26 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 8 and 10 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 8 and 30 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 9 and 10 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 9 and 30 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 10 and 30 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 11 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 11 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 11 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 11 and 15 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 12 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 12 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 12 and 15 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 13 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 15 and 16 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 15 and 17 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 13 and 15 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 14 and 15 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 16 and 17 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 18 and 19 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 18 and 20 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 18 and 35 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 19 and 20 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 16 and 18 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 17 and 18 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 19 and 34 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 19 and 35 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 20 and 35 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 20 and 21 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 20 and 22 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 20 and 23 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 21 and 22 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 21 and 23 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 22 and 23 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 24 and 25 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 24 and 26 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 25 and 26 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 27 and 28 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 27 and 29 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 27 and 44 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule multi_char_code: branches 28 and 29 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 30 and 31 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 32 and 33 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 32 and 34 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule multi_char_code: branches 33 and 34 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 28 and 44 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 29 and 44 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 31 and 32 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 34 and 35 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 37 and 38 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 39 and 40 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 41 and 42 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 41 and 43 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule multi_char_code: branches 42 and 43 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule numeric_designator: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule designator: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule year_sep: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule non_rparen: branches 1 and 2 are order-dependent (first set not statically known)",
     "rule non_rbracket: branches 1 and 2 are order-dependent (first set not statically known)",
+    "rule addenda_word: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule addenda_word: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule addenda_word: branches 1 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule addenda_word: branches 1 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule addenda_word: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule addenda_word: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule addenda_word: branches 2 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule addenda_word: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule addenda_word: branches 3 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule addenda_word: branches 4 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule supplement_word: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule supplement_word: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule supplement_word: branches 1 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule supplement_word: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule supplement_word: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule supplement_word: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule errata_word: branches 4 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule errata_word: branches 4 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule errata_word: branches 4 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule errata_word: branches 5 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule errata_word: branches 5 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule errata_word: branches 6 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule errata_word: branches 8 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule code_cases_designator: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule standard_body: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule standard_body: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 2 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 2 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 4 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 4 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 4 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 5 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 5 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 6 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
 ];
 
 /// M1+M2 — parse and bind through the artifact. `None` on reject.

@@ -1,0 +1,124 @@
+# AAMI (Association for the Advancement of Medical Instrumentation)
+# designations, as the AAMI store and the BSI storefront print them
+# (pubid#921):
+#
+#   AAMI TIR30:2011 (2016)
+#   AAMI TIR24:1999(R)2025
+#   AAMI TIR41:2011/(R)2020
+#   AAMI/IEC TIR80001-2-7:2014
+#   AAMI/ISO TIR 10974:2018
+#   AAMI/ISO/IEC Guide 63:2019
+#   AAMI CR510:2021
+#   AAMI HIT1000-4(PS):2020
+#
+# The publisher mark is AAMI alone or AAMI with its publishing partner(s)
+# after it (AAMI/IEC, AAMI/ISO, AAMI/ISO/IEC). A designation is the series
+# token (TIR, CR, ST, RT, HIT, NS, the small EQ/BE/PC families, and the
+# joint "Guide"), the number — dash-joined where AAMI prints a parts
+# designation (80001-2-7) — an optional "(PS)" performance-specification
+# mark, the colon date and the reaffirmation.
+
+grammar PubidAami version "0.1.0" edition 2 {
+  upper = %x41-5A
+  digit = %x30-39
+  space = " "
+  slash = "/"
+  colon = ":"
+  dash = "-"
+
+  publisher = "AAMI" as publisher
+  copublisher_item = slash (1*upper) as copublisher
+  copublishers = ( *copublisher_item ) as copublishers
+
+  ## The series AAMI publishes under: TIR (technical information report), CR
+  ## (consensus report), ST (standard), RT, HIT (health information
+  ## technology), NS, and the small equipment / biological-evaluation /
+  ## packaging families (EQ, BE, PC), plus the joint "Guide" of the
+  ## AAMI/ISO/IEC guides.
+  series = ("TIR" / "Guide" / "HIT" / "CR" / "ST" / "RT" / "NS" / "PC" / "EQ" / "BE") as series
+
+  ## A number, with the dash-joined parts AAMI prints (80001-2-7, TIR124-2).
+  number = ( 1*digit *("-" 1*digit) ) as number
+
+  ## "(PS)" marks the performance-specification printing of a document:
+  ## AAMI HIT1000-4(PS):2020.
+  ps_marker = "(PS)" as ps_marker
+
+  ## The designation: the series with its number, or the bare number the
+  ## joint IEC/ISO documents carry (AAMI/IEC 80001-1:2010).
+  designation = {
+    ( (series [space] number) / number )
+  }
+
+  ## The date separator is a colon, spaced in some storefront rows
+  ## ("AAMI/ISO TIR23810: 2012").
+  year = ( 4digit ) as year
+  date = colon [space] year
+
+  ## The reaffirmation in the four faces AAMI prints it: a parenthesised
+  ## year after the date ("AAMI TIR30:2011 (2016)"), the "(R)" mark before
+  ## the year ("AAMI TIR24:1999(R)2025"), the same after a slash
+  ## ("AAMI TIR41:2011/(R)2020", "AAMI/ISO TIR23810: 2012/(R)2015"), and
+  ## the "R" before a parenthesised year ("AAMI TIR97:2019 R(2023)").
+  reaff_sep = space / slash
+  reaffirmation = {
+    (
+      ( [reaff_sep] "(R)" (4digit) as reaffirmation )
+      / ( [reaff_sep] "R" "(" (4digit) as reaffirmation ")" )
+      / ( [reaff_sep] "(" (4digit) as reaffirmation ")" )
+    )
+  }
+
+  identifier = {
+    publisher copublishers [space] designation [ps_marker] [date] [reaffirmation]
+  }
+
+  entry identifier: identifier
+
+  bindings identifier {
+    publisher -> publisher (string)
+    copublisher -> copublishers[].copublisher (string)
+    series -> series (string)
+    number -> number (string)
+    ps_marker -> ps_marker (string)
+    year -> year (string)
+    reaffirmation -> reaffirmation (string)
+  }
+
+  test {
+    accept "AAMI TIR30:2011 (2016)"
+    accept "AAMI TIR24:1999(R)2025"
+    accept "AAMI TIR41:2011/(R)2020"
+    accept "AAMI/IEC TIR80001-2-7:2014"
+    accept "AAMI/ISO TIR80001-2-6:2014"
+    accept "AAMI/ISO TIR 10974:2018"
+    accept "AAMI/ISO TIR23810: 2012/(R)2015"
+    accept "AAMI/ISO/IEC Guide 63:2019"
+    accept "AAMI CR510:2021"
+    accept "AAMI ST58:2024"
+    accept "AAMI RT3:2020"
+    accept "AAMI NS4:2013/(R)2017"
+    accept "AAMI HIT1000-4(PS):2020"
+    accept "AAMI TIR97:2019 R(2023)"
+    accept "AAMI TIR124-2:2026"
+    accept "AAMI TIR23:1999 (R)2019"
+    accept "AAMI/IEC 80001-1:2010"
+    accept "AAMI TIR34971:2023"
+    accept "AAMI CR34971:2022"
+    example "AAMI TIR30:2011 (2016)" { publisher: "AAMI", series: "TIR", number: "30", year: "2011", reaffirmation: "2016" }
+    example "AAMI TIR24:1999(R)2025" { series: "TIR", number: "24", year: "1999", reaffirmation: "2025" }
+    example "AAMI TIR41:2011/(R)2020" { series: "TIR", number: "41", year: "2011", reaffirmation: "2020" }
+    example "AAMI/IEC TIR80001-2-7:2014" { copublishers: [{ copublisher: "IEC" }], series: "TIR", number: "80001-2-7", year: "2014" }
+    example "AAMI/ISO TIR 10974:2018" { copublishers: [{ copublisher: "ISO" }], series: "TIR", number: "10974", year: "2018" }
+    example "AAMI/ISO/IEC Guide 63:2019" { copublishers: [{ copublisher: "ISO" }, { copublisher: "IEC" }], series: "Guide", number: "63", year: "2019" }
+    example "AAMI HIT1000-4(PS):2020" { series: "HIT", number: "1000-4", ps_marker: "(PS)", year: "2020" }
+    example "AAMI TIR97:2019 R(2023)" { series: "TIR", number: "97", year: "2019", reaffirmation: "2023" }
+    example "AAMI/IEC 80001-1:2010" { copublishers: [{ copublisher: "IEC" }], number: "80001-1", year: "2010" }
+    example "AAMI/ISO TIR23810: 2012/(R)2015" { copublishers: [{ copublisher: "ISO" }], series: "TIR", number: "23810", year: "2012", reaffirmation: "2015" }
+    reject "nonsense"
+    reject "AAMI"
+    reject "AAMI TIR"
+    reject "AAMI TIR30:"
+    reject "AAMI TIR30:2011 (R"
+  }
+}

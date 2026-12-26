@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/sae.json (checksum
-//! sha256:276b4bfdf465ae48dad3db2d8e8fe2222cbf5b68d1bbcf4bc83a5e19a83b1263, source_hash 3efc89bf0553f2333d4e928aaaadbdb01f2ab9d6cb5e88098b716870c13641d4,
+//! sha256:17c743a8add0105d0cb03028d24cfcef9ff365b69b4e6ed9abb3b9739dc768ab, source_hash e4dcbab205047a278d934476939192bffd3a06098460ddcf88302eaccd1e52c9,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidSae";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:276b4bfdf465ae48dad3db2d8e8fe2222cbf5b68d1bbcf4bc83a5e19a83b1263";
-pub const SOURCE_HASH: &str = "3efc89bf0553f2333d4e928aaaadbdb01f2ab9d6cb5e88098b716870c13641d4";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:17c743a8add0105d0cb03028d24cfcef9ff365b69b4e6ed9abb3b9739dc768ab";
+pub const SOURCE_HASH: &str = "e4dcbab205047a278d934476939192bffd3a06098460ddcf88302eaccd1e52c9";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -54,13 +54,16 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("year", "year", "string"),
     ("month", "month", "string"),
     ("publication_year", "publication_year", "string"),
+    ("reaffirmation", "reaffirmation", "string"),
+    ("supersession", "supersession", "string"),
+    ("type_class", "type_class", "string"),
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["publisher", "type", "number", "project_code", "dash", "tail", "part", "part_tail", "supplement", "supplement_revision", "material_number", "material_part", "material_part_revision", "appendix", "appendix_revision", "section", "mark", "dot_mark", "amendment", "year", "month", "publication_year"];
+pub const WIRE_KEYS: &[&str] = &["publisher", "type", "number", "project_code", "dash", "tail", "part", "part_tail", "supplement", "supplement_revision", "material_number", "material_part", "material_part_revision", "appendix", "appendix_revision", "section", "mark", "dot_mark", "amendment", "year", "month", "publication_year", "reaffirmation", "supersession", "type_class"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["publisher", "type", "number", "project_code", "dash", "tail", "part", "part_tail", "supplement", "supplement_revision", "material_number", "material_part", "material_part_revision", "appendix", "appendix_revision", "section", "mark", "dot_mark", "amendment", "year", "month", "publication_year"];
+pub const RENDER_FACES: &[&str] = &["publisher", "type", "number", "project_code", "dash", "tail", "part", "part_tail", "supplement", "supplement_revision", "material_number", "material_part", "material_part_revision", "appendix", "appendix_revision", "section", "mark", "dot_mark", "amendment", "year", "month", "publication_year", "reaffirmation", "supersession", "type_class"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the
@@ -72,6 +75,7 @@ pub const DERIVE_DECLARED: &[&str] = &[];
 /// The artifact's ordered-choice advisories (lint), verbatim —
 /// ordering is semantic in an ordered-choice grammar.
 pub const ORDER_WARNINGS: &[&str] = &[
+    "rule family_number: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule stabilised: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",

@@ -68,7 +68,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
   cc_case = {
     (
       "CC" dot bpvc_letter as case_code
-      [("." [dot] (roman_numeral / bpvc_letter) as case_sub)]
+      [("." [dot] (roman_numeral / (bpvc_letter 1*digit) / bpvc_letter) as case_sub)]
     )
   }
   subdivision_code = {
@@ -87,6 +87,15 @@ grammar PubidAsme version "0.1.0" edition 2 {
   bpvc_subdivision = "BPVC" ((bpvc_tail)) as bpvc_code
   multi_char_code = {
     "PVHO"
+    / "PvHO"
+    / "STP-PT"
+    / "STP-NU"
+    / "STP-SA"
+    / "STP/PT"
+    / "RAM"
+    / "OMA-S/G"
+    / "OMB-S/G"
+    / "OM-S/G"
     / "PASE"
     / "PTC"
     / "PTB"
@@ -123,6 +132,24 @@ grammar PubidAsme version "0.1.0" edition 2 {
     / "NM"
     / "EA"
   }
+  ## ASME's BPVC section products print a bare numeric designator instead of a
+  ## letter code, with the division, the volume and the appendices word after
+  ## it: "ASME 1", "ASME 10", "ASME 2A", "ASME 3NB", "ASME 11 DIV1:2023",
+  ## "ASME 3NCA, Div 1 and Div 2-2019", "ASME 2A VOL. 1:2017", "ASME 3A
+  ## Appendices-2019", "ASME 3977-1:2000". The whole face is the designation,
+  ## exactly as the BPVC composite designators are. It starts with a digit,
+  ## so it can never take a lettered code.
+  numeric_code = ( 1*digit [1*upper] )
+  division = ("DIV" / "Div") [space] ( 1*digit )
+  division_list = division [space "and" space division]
+  numeric_designator = {
+    (
+      ((numeric_code dash (1*3digit)) as designator (year_sep (draft_year / year_4digit)))
+      / (
+        (numeric_code [((" " / ", ") division_list)] [(space "VOL." space (1*digit))] [(space "Appendices")]) as designator
+      )
+    )
+  }
   designator = {
     (
       # The BPVC composite forms keep the v1 nested shape (the builder
@@ -134,7 +161,9 @@ grammar PubidAsme version "0.1.0" edition 2 {
       # bindings agree across engines.
       ( ((bpvc_subdivision)) ) as designator_code
       / (
-        "PVHO" / "PASE" / "PTC" / "PTB" / "PDS" / "PCC" / "V&V" / "V V"
+        "PVHO" / "PvHO" / "STP-PT" / "STP-NU" / "STP-SA" / "STP/PT"
+        / "RAM" / "OMA-S/G" / "OMB-S/G" / "OM-S/G"
+        / "PASE" / "PTC" / "PTB" / "PDS" / "PCC" / "V&V" / "V V"
         / "VVUQ" / "TDP" / "RTP" / "RT" / "RA-S" / "RA" / "QME" / "QAI"
         / "QEI" / "NUM" / "NQA" / "NML" / "OM" / "HST" / "HRT" / "FFS"
         / "TES" / "TR" / "STS" / "CSD" / "CA" / "BTH" / "BPE" / "ANDE"
@@ -151,12 +180,21 @@ grammar PubidAsme version "0.1.0" edition 2 {
     (
       (dot (1*(digit / upper)) *((dot 1*(digit / upper))))
       / (
-        ((!trailing_year) dash (1*(digit / upper)) *((dot 1*(digit / upper))))
-        / ((1*(digit / upper)) *((dot 1*(digit / upper))))
+        ## A number segment may be letter-led (B31.G, PTC PM, AS P) and may
+        ## carry its own trailing letter — the revision of NQA-1b, the metric M
+        ## of B29.21M. The dash-separated segments are BPVC's own numbering
+        ## (B18-6-3, STP-PT-096-1).
+        [(!trailing_year) dash]
+        (1*(digit / upper) [1*lower])
+        *((dot / ((!trailing_year) dash)) (1*(digit / upper) [1*lower]))
       )
     ) as number
   }
-  ptc_number = [space] ((1*digit) *((dot 1*digit))) as number [(space (1*upper) as ptc_suffix)]
+  ## A PTC number may carry its own letter (PTC 6S, PTC 6a) as well as the
+  ## dotted decimal (PTC 19.3).
+  ## The PTC suffix is a whole word (PTC 19.3 TW), never the first letter of
+  ## the annotation word that may follow it (PTC4 Errata).
+  ptc_number = [space] ((1*digit [1*(upper / lower)]) *((dot 1*digit))) as number [(space (1*upper !lower) as ptc_suffix)]
   tr_number = {
     [space]
     (
@@ -164,16 +202,26 @@ grammar PubidAsme version "0.1.0" edition 2 {
       [(dash (1*digit) *((dot 1*digit)))]
     ) as number
   }
-  spaced_number_part = [space] number_part
-  year_4digit = (4digit) as year
+  ## The spaced number of a lettered code. A trailing word that names a
+  ## supplemental edition (BPE Addenda A:2004) is not a number, so the
+  ## annotation words are refused here and left to the tail rules.
+  spaced_number_part = { ( [space] !(addenda_word / errata_word / supplement_word) number_part ) }
+  ## The catalogue prints the year with four digits (2019) and, on the
+  ## standards it has sold since the 1970s, with two (ASME PTC31:72(R91),
+  ## ASME Y32.18:72(R08), ASME B18.10:96(R00)).
+  year_4digit = ((4digit) / (2digit)) as year
   ## The printed separator before the year is a dash or a colon:
   ## "ASME B29.21M:1996 (R03)" (731 BSI rows).
-  year_sep = ([space] dash [space]) / colon
+  year_sep = ([space] dash [space]) / ([space] colon [space])
   draft_year = ("20XX" / "202X" / ("20" digit "X")) as draft_year
   ## A reaffirmation is 4-digit (R2021) or 2-digit (R03, R91): 219 BSI
   ## rows.
   reaffirmation = [space] "(R" ((year_4digit / (2digit) as year)) as reaffirmation ")"
-  csa_portion = slash "CSA" space (((%x41-5A) 1*((digit / dot))) as csa_number)
+  ## The dual designation carries the CSA member's own number and year:
+  ## "ASME A112.1002:2015/CSA B125.12:2015", "ASME A112.19.5/CSA B45.15-11",
+  ## "ASME A17.1 : 2016/CSA B44 : 2016", "ASME A17.1/CSA B44 HANDBOOK-2022".
+  csa_year = [space] (":" / "-") [space] ((4digit) / (2digit))
+  csa_portion = slash "CSA" space (((1*(%x41-5A)) 1*((digit / dot / "-" / %x41-5A)) [csa_year]) as csa_number) [space ("HANDBOOK" / "Handbook") as handbook]
   parenthetical_revision = {
     space "(" ("Proposed revision of" / "Revision of")
     space ((1*non_rparen)) as ref_standard
@@ -185,16 +233,76 @@ grammar PubidAsme version "0.1.0" edition 2 {
   non_rparen = %x01-28 / %x2A-10FFFF
   non_rbracket = %x01-5C / %x5E-10FFFF
 
+  ## A parenthesised product qualifier, before or after the year: the file
+  ## format "(Digital)" / "(Hardcopy)" / "(TEXT)" / "(Header)" / "(KIT)", the
+  ## unit system "(Customary)" / "(Metric)", "(Supplement)", "(Including
+  ## Errata)" and the date of an errata print "(06/08)". The rule refuses the
+  ## parens that hold a reaffirmation year, so "(R2021)" and the bare "(R)"
+  ## keep their own readings.
+  qualifier = [space] "(" !("R" [(4digit / 2digit)] ")") !(("+ Errata" / "Including Errata") ")") ((1*non_rparen)) as qualifier ")"
+  ## A supplemental edition of the standard: the addenda word with its
+  ## letter, number, edition year or print date ("ASME B30.14 Addenda A (97)",
+  ## "ASME A17.2.1 ADD A:1997", "ASME BPE Addenda A:2004", "ASME A17.1A:2002
+  ## Addenda + Inter.24") and the supplement of a code-case binder ("ASME BPV
+  ## CODE CASES : 2021 SUPP3", "ASME A112.19.4M:1994 Supp2"). The whole face
+  ## rides one capture: the printed word is part of the designation, so the
+  ## flavour stores it rather than rebuilding it.
+  addenda_word = "ADDENDUM" / "Addendum" / "Addenda" / "ADDENDA" / "ADD"
+  supplement_word = "Supplement" / "SUPPLEMENT" / "Supp" / "SUPP" / "supp"
+  ## The body of the tail: everything of the printed face up to the next
+  ## annotation or the year separator (which is why the colon is not in it —
+  ## "ASME B18.18.2M Supp:1994" keeps its year).
+  annotation_body = (1*(upper / lower / digit / space / "(" / ")" / "/" / "." / "+" / "," / "-"))
+  addendum_tail = [space] ( (addenda_word / supplement_word) [annotation_body] ) as addendum
+  ## An errata print: "ASME B5.35:1983 (R02) (+ Errata)", "ASME B18.2.1:2012
+  ## (Including Errata)", "ASME B1.3M:1992 Errata (07/94)", "ASME B56.11.4
+  ## Notice (93)".
+  errata_word = "Including Errata" / "w/Errata" / "+ Errata" / "Errata" / "ERRATA" / "Erratum" / "ERRATUM" / "Notice" / "NOTICE"
+  errata_tail = [space] (errata_word [annotation_body]) as errata
+  errata_paren = [space] "(" (("+ Errata" / "Including Errata")) as errata ")"
+  product_tail = [qualifier] [addendum_tail] [errata_tail / errata_paren] [qualifier]
+  ## The code-case binders: "ASME BPV CODE CASES-2021", "ASME BPV CODE CASES :
+  ## 2021 SUPP3", "ASME NUC CODE CASES:2023 (Header)" and the NC binder's
+  ## "ASME NC (Code Cases)-2021 Supp1". The binder is the designation.
+  code_cases_designator = {
+    (
+      ((("BPV" / "NUC") [space] ("CODE CASES" / "Code Cases")) as designator)
+      / ((("NC" / "ND" / "NB" / "NF") [space] "(" "Code Cases" ")") as designator)
+    )
+  }
   standard_components = {
     publisher
     designator
     [number_part]
     [((csa_portion / handbook_keyword))]
+    [qualifier]
     [language]
+    [addendum_tail]
     [((year_sep (draft_year / year_4digit)))]
     [language]
+    [csa_portion] [handbook_keyword]
     [parenthetical_revision]
+    [qualifier]
+    [errata_paren]
     [reaffirmation]
+    [product_tail]
+    [revision_note]
+  }
+  code_cases = {
+    publisher
+    code_cases_designator
+    [([space] ":" [space] (4digit) as year)]
+    [(("-" / ":") (4digit) as year)]
+    [addendum_tail]
+    [qualifier]
+  }
+  numeric_standard = {
+    publisher
+    numeric_designator
+    [qualifier]
+    [((year_sep (draft_year / year_4digit)))]
+    [reaffirmation]
+    [product_tail]
     [revision_note]
   }
   csa_first_char = %x41-5A / %x30-39 / %x2E
@@ -258,7 +366,8 @@ grammar PubidAsme version "0.1.0" edition 2 {
       (
         designator [spaced_number_part]
         [((csa_portion [handbook_keyword]) / handbook_keyword)]
-        [language] [((year_sep (draft_year / year_4digit)))] [language]
+        [qualifier] [language] [addendum_tail] [((year_sep (draft_year / year_4digit)))] [language]
+        [csa_portion] [handbook_keyword]
       )
     / ptc_form
     / tr_form
@@ -267,7 +376,10 @@ grammar PubidAsme version "0.1.0" edition 2 {
     publisher
     ((ptc_form / tr_form / standard_body))
     [parenthetical_revision]
+    [qualifier]
+    [errata_paren]
     [reaffirmation]
+    [product_tail]
     [revision_note]
   }
 
@@ -276,7 +388,9 @@ grammar PubidAsme version "0.1.0" edition 2 {
     / api_asme_identifier
     / iso_asme_identifier
     / asme_ans_identifier
+    / code_cases
     / standard
+    / numeric_standard
   }
 
   entry identifier: identifier
@@ -294,6 +408,9 @@ grammar PubidAsme version "0.1.0" edition 2 {
     revision_note -> revision_note (string)
     language -> language (string)
     handbook -> handbook (string)
+    qualifier -> qualifier (string)
+    addendum -> addendum (string)
+    errata -> errata (string)
     first_publisher -> first_publisher (string)
     first_code -> first_code (string)
     second_publisher -> second_publisher (string)
@@ -317,6 +434,76 @@ grammar PubidAsme version "0.1.0" edition 2 {
     accept "ASME Y14.8 - 2022"
     example "ASME B29.21M:1996 (R03)" { designator: "B", number: "29.21M", year: "1996", reaffirmation: { year: "03" } }
     example "ASME Y14.38:2007" { designator: "Y", number: "14.38", year: "2007" }
+    # The numeric BPVC section products of the BSI storefront (pubid#916):
+    # the bare designator, the division, the volume and the appendices word.
+    accept "ASME 1-2019"
+    accept "ASME 10:2023"
+    accept "ASME 2A:2025 (Digital)"
+    accept "ASME 11 DIV1:2023"
+    accept "ASME 3 Div2-2019"
+    accept "ASME 3NCA, Div 1 and Div 2-2019"
+    accept "ASME 2A VOL. 1:2017"
+    accept "ASME 3A Appendices-2019"
+    accept "ASME 3977-1:2000"
+    example "ASME 11 DIV1:2023" { designator: "11 DIV1", year: "2023" }
+    example "ASME 3NCA, Div 1 and Div 2-2019" { designator: "3NCA, Div 1 and Div 2", year: "2019" }
+    example "ASME 2A VOL. 1:2017" { designator: "2A VOL. 1", year: "2017" }
+    example "ASME 2D (Customary)-2019" { designator: "2D", qualifier: "Customary", year: "2019" }
+    # The product qualifier and the supplemental/errata tails.
+    accept "ASME 10:2025 (Digital)"
+    accept "ASME 10:2025 (Hardcopy)"
+    accept "ASME 2:2025 (KIT)"
+    accept "ASME B18.29.1:1993 (+ Errata) (R07)"
+    accept "ASME B31.1 Addenda (06/08)"
+    accept "ASME B30.14 Addenda A (97)"
+    accept "ASME A17.2.1 ADD A:1997"
+    accept "ASME BPE Addenda A:2004"
+    accept "ASME A112.19.1M Supp 1:1998"
+    accept "ASME B56.11.4 Notice (93)"
+    accept "ASME B1.3M:1992 Errata (07/94)"
+    accept "ASME BTH -1:2014 w/Errata1"
+    accept "ASME A17.1A:2002 Addenda + Inter.24"
+    example "ASME A17.1A:2002 Addenda + Inter.24" { designator: "A", number: "17.1A", year: "2002", addendum: "Addenda + Inter.24" }
+    accept "ASME A17.1-2019 Handbook"
+    accept "ASME NQA-1b:2011 (Addenda)"
+    accept "ASME PTC 6a-2000 (R2026)"
+    accept "ASME PTC31:72(R91)"
+    accept "ASME B18-6-3:2003"
+    accept "ASME STP-PT-096-1 - 2024"
+    accept "ASME PvHO-1:2007"
+    accept "ASME RAM-1-2020"
+    accept "ASME STP-NU-061:2013"
+    accept "ASME STP/PT-002-2005"
+    accept "ASME OM-S/G:2007"
+    example "ASME 10:2025 (Digital)" { designator: "10", year: "2025", qualifier: "Digital" }
+    example "ASME B18.29.1:1993 (+ Errata) (R07)" { designator: "B", number: "18.29.1", year: "1993", errata: "+ Errata", reaffirmation: { year: "07" } }
+    example "ASME B31.1 Addenda (06/08)" { designator: "B", number: "31.1", addendum: "Addenda (06/08)" }
+    example "ASME B30.14 Addenda A (97)" { designator: "B", number: "30.14", addendum: "Addenda A (97)" }
+    example "ASME BPE Addenda A:2004" { designator: "BPE", year: "2004", addendum: "Addenda A" }
+    example "ASME A112.19.1M Supp 1:1998" { designator: "A", number: "112.19.1M", year: "1998", addendum: "Supp 1" }
+    example "ASME B56.11.4 Notice (93)" { designator: "B", number: "56.11.4", errata: "Notice (93)" }
+    example "ASME BTH -1:2014 w/Errata1" { designator: "BTH", number: "-1", year: "2014", errata: "w/Errata1" }
+    example "ASME PTC31:72(R91)" { designator: "PTC", number: "31", year: "72", reaffirmation: { year: "91" } }
+    example "ASME STP-PT-096-1 - 2024" { designator: "STP-PT", number: "-096-1", year: "2024" }
+    # The dual CSA designation carries the CSA member's own number and year,
+    # and the code-case binders are designations of their own.
+    accept "ASME A112.1002:2015/CSA B125.12:2015"
+    accept "ASME A112.19.5/CSA B45.15-11:2011"
+    accept "ASME A17.1 : 2016/CSA B44 : 2016"
+    accept "ASME A17.1/CSA B44 HANDBOOK-2022"
+    accept "ASME BPVC.CC.BPV.S1:2025 (Digital)"
+    accept "ASME BPV CODE CASES-2021"
+    accept "ASME BPV CODE CASES : 2021 SUPP3"
+    accept "ASME NUC CODE CASES:2023 (Header)"
+    accept "ASME NC (Code Cases)-2021 Supp1"
+    accept "ASME NUC Code Cases:2019"
+    example "ASME A112.1002:2015/CSA B125.12:2015" { designator: "A", number: "112.1002", year: "2015", csa_number: "B125.12:2015" }
+    example "ASME A17.1/CSA B44 HANDBOOK-2022" { designator: "A", number: "17.1", csa_number: "B44", handbook: "HANDBOOK", year: "2022" }
+    example "ASME BPVC.CC.BPV.S1:2025 (Digital)" { designator_code: { bpvc_code: { subdivision: { case_code: "BPV", case_sub: "S1" } } }, year: "2025", qualifier: "Digital" }
+    example "ASME BPV CODE CASES : 2021 SUPP3" { designator: "BPV CODE CASES", year: "2021", addendum: "SUPP3" }
+    example "ASME NC (Code Cases)-2021 Supp1" { designator: "NC (Code Cases)", year: "2021", addendum: "Supp1" }
     reject "nonsense"
+    reject "ASME 1 DIV"
+    reject "ASME B31.1 (R2021) (R2022)"
   }
 }
