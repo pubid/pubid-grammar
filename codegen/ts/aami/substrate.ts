@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/aami.json (checksum
-//! sha256:f4606e71b77f171ac600362f0e85546cbfa00a43e4cafa894d48bc3ae34f5c43, source_hash 7bf673168193ed16b6d44c17eac9dc9fee6668c5f7fb747f5f2f18aa8ca668a5,
+//! sha256:320fca24c42a9f204b5ce32253690cfc1eeae5cdd2c72427d7687c9ea210ab9a, source_hash 09ecd7f5514b471d9c38740fb7944d272a7c628f07b2ee7a87b1bf388ebb496a,
 //! compiler_version 1.5.1.0).
 //!
 //! The parse lane runs the baked artifact through the
@@ -16,8 +16,8 @@ export const GRAMMAR = "PubidAami";
 export const ENTRY = "identifier";
 export const SHAPE = "parsanol-tree/v2";
 export const EDITION = 2;
-export const ARTIFACT_CHECKSUM = "sha256:f4606e71b77f171ac600362f0e85546cbfa00a43e4cafa894d48bc3ae34f5c43";
-export const SOURCE_HASH = "7bf673168193ed16b6d44c17eac9dc9fee6668c5f7fb747f5f2f18aa8ca668a5";
+export const ARTIFACT_CHECKSUM = "sha256:320fca24c42a9f204b5ce32253690cfc1eeae5cdd2c72427d7687c9ea210ab9a";
+export const SOURCE_HASH = "09ecd7f5514b471d9c38740fb7944d272a7c628f07b2ee7a87b1bf388ebb496a";
 export const COMPILER_VERSION = "1.5.1.0";
 
 /** The artifact's entries; ENTRY is the substrate's parse lane. */
@@ -33,13 +33,13 @@ export interface BindingRow {
 }
 
 /** M2 — the declared binding table, in artifact declaration order. */
-export const BINDINGS: readonly BindingRow[] = [{"capture":"publisher","path":"publisher","type":"string","card":null,"preprocess":null},{"capture":"copublisher","path":"copublishers[].copublisher","type":"string","card":null,"preprocess":null},{"capture":"series","path":"series","type":"string","card":null,"preprocess":null},{"capture":"number","path":"number","type":"string","card":null,"preprocess":null},{"capture":"ps_marker","path":"ps_marker","type":"string","card":null,"preprocess":null},{"capture":"year","path":"year","type":"string","card":null,"preprocess":null},{"capture":"reaffirmation","path":"reaffirmation","type":"string","card":null,"preprocess":null}];
+export const BINDINGS: readonly BindingRow[] = [{"capture":"publisher","path":"publisher","type":"string","card":null,"preprocess":null},{"capture":"copublisher","path":"copublishers[].copublisher","type":"string","card":null,"preprocess":null},{"capture":"accreditor","path":"accreditors[].accreditor","type":"string","card":null,"preprocess":null},{"capture":"series","path":"series","type":"string","card":null,"preprocess":null},{"capture":"number","path":"number","type":"string","card":null,"preprocess":null},{"capture":"ps_marker","path":"ps_marker","type":"string","card":null,"preprocess":null},{"capture":"year","path":"year","type":"string","card":null,"preprocess":null},{"capture":"reaffirmation","path":"reaffirmation","type":"string","card":null,"preprocess":null}];
 
 /** M2 — the wire keys (the declared paths), declaration order. */
-export const WIRE_KEYS = ["publisher","copublishers[].copublisher","series","number","ps_marker","year","reaffirmation"] as const;
+export const WIRE_KEYS = ["publisher","copublishers[].copublisher","accreditors[].accreditor","series","number","ps_marker","year","reaffirmation"] as const;
 
 /** M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side. */
-export const RENDER_FACES = ["publisher","copublisher","series","number","ps_marker","year","reaffirmation"] as const;
+export const RENDER_FACES = ["publisher","copublisher","accreditor","series","number","ps_marker","year","reaffirmation"] as const;
 /** The declared render spec variants, executable via renderBound(). */
 export const RENDER_FACES_DECLARED = [] as const;
 /** M4 — the declared derive (URN) template, or null when the

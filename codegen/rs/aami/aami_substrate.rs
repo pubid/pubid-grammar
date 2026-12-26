@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/aami.json (checksum
-//! sha256:f4606e71b77f171ac600362f0e85546cbfa00a43e4cafa894d48bc3ae34f5c43, source_hash 7bf673168193ed16b6d44c17eac9dc9fee6668c5f7fb747f5f2f18aa8ca668a5,
+//! sha256:320fca24c42a9f204b5ce32253690cfc1eeae5cdd2c72427d7687c9ea210ab9a, source_hash 09ecd7f5514b471d9c38740fb7944d272a7c628f07b2ee7a87b1bf388ebb496a,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidAami";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:f4606e71b77f171ac600362f0e85546cbfa00a43e4cafa894d48bc3ae34f5c43";
-pub const SOURCE_HASH: &str = "7bf673168193ed16b6d44c17eac9dc9fee6668c5f7fb747f5f2f18aa8ca668a5";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:320fca24c42a9f204b5ce32253690cfc1eeae5cdd2c72427d7687c9ea210ab9a";
+pub const SOURCE_HASH: &str = "09ecd7f5514b471d9c38740fb7944d272a7c628f07b2ee7a87b1bf388ebb496a";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -34,6 +34,7 @@ pub const ENTRY_NAMES: &[&str] = &["identifier"];
 pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("publisher", "publisher", "string"),
     ("copublisher", "copublishers[].copublisher", "string"),
+    ("accreditor", "accreditors[].accreditor", "string"),
     ("series", "series", "string"),
     ("number", "number", "string"),
     ("ps_marker", "ps_marker", "string"),
@@ -42,10 +43,10 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["publisher", "copublishers[].copublisher", "series", "number", "ps_marker", "year", "reaffirmation"];
+pub const WIRE_KEYS: &[&str] = &["publisher", "copublishers[].copublisher", "accreditors[].accreditor", "series", "number", "ps_marker", "year", "reaffirmation"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["publisher", "copublisher", "series", "number", "ps_marker", "year", "reaffirmation"];
+pub const RENDER_FACES: &[&str] = &["publisher", "copublisher", "accreditor", "series", "number", "ps_marker", "year", "reaffirmation"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the
