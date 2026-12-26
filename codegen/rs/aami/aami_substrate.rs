@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/aami.json (checksum
-//! sha256:4ec946e0fa03a26ca6557ce98984d2f85ed3c3f5c89732f1cb3f7de1d3131888, source_hash d02f6beca05bd838c081ca9c78e93f9e0358279914b5b28129259678b22bd36a,
+//! sha256:99962225fa10bf83e58fa4ad7d29fda531ed43ffedd3b330385b1ea8153eed1a, source_hash b3103ebc1af2d085e3763e6ddfefb3ff30a3a1ceb60be3f7724bdd2621a93fd6,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidAami";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:4ec946e0fa03a26ca6557ce98984d2f85ed3c3f5c89732f1cb3f7de1d3131888";
-pub const SOURCE_HASH: &str = "d02f6beca05bd838c081ca9c78e93f9e0358279914b5b28129259678b22bd36a";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:99962225fa10bf83e58fa4ad7d29fda531ed43ffedd3b330385b1ea8153eed1a";
+pub const SOURCE_HASH: &str = "b3103ebc1af2d085e3763e6ddfefb3ff30a3a1ceb60be3f7724bdd2621a93fd6";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -41,6 +41,7 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("year", "year", "string"),
     ("reaffirmation", "reaffirmation", "string"),
     ("amendment_separator", "amendments[].amendment_separator", "string"),
+    ("amendment_kind", "amendments[].amendment_kind", "string"),
     ("amendment_number", "amendments[].amendment_number", "string"),
     ("amendment_year", "amendments[].amendment_year", "string"),
     ("amendment_reaffirmation", "amendments[].amendment_reaffirmation", "string"),
@@ -52,10 +53,10 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["publisher", "copublishers[].copublisher", "accreditors[].accreditor", "series", "number", "ps_marker", "year", "reaffirmation", "amendments[].amendment_separator", "amendments[].amendment_number", "amendments[].amendment_year", "amendments[].amendment_reaffirmation", "variant", "adoption", "corrigendum", "amendments_note", "historical"];
+pub const WIRE_KEYS: &[&str] = &["publisher", "copublishers[].copublisher", "accreditors[].accreditor", "series", "number", "ps_marker", "year", "reaffirmation", "amendments[].amendment_separator", "amendments[].amendment_kind", "amendments[].amendment_number", "amendments[].amendment_year", "amendments[].amendment_reaffirmation", "variant", "adoption", "corrigendum", "amendments_note", "historical"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["publisher", "copublisher", "accreditor", "series", "number", "ps_marker", "year", "reaffirmation", "amendment_separator", "amendment_number", "amendment_year", "amendment_reaffirmation", "variant", "adoption", "corrigendum", "amendments_note", "historical"];
+pub const RENDER_FACES: &[&str] = &["publisher", "copublisher", "accreditor", "series", "number", "ps_marker", "year", "reaffirmation", "amendment_separator", "amendment_kind", "amendment_number", "amendment_year", "amendment_reaffirmation", "variant", "adoption", "corrigendum", "amendments_note", "historical"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the
@@ -73,7 +74,6 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule reaffirmation: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule amendment_kind: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule variant_word: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
 ];
 

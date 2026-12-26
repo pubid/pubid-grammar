@@ -110,7 +110,7 @@ grammar PubidAami version "0.1.0" edition 2 {
   ## its own number and date, and its own reaffirmation where the store
   ## prints one ("… & A1:2013/(R)2017").
   amendment_separator = ( (space amp space) / slash / plus ) as amendment_separator
-  amendment_kind = "AMD" / "A"
+  amendment_kind = ("AMD" / "A") as amendment_kind
   amendment = {
     (
       amendment_separator
@@ -173,6 +173,7 @@ grammar PubidAami version "0.1.0" edition 2 {
     year -> year (string)
     reaffirmation -> reaffirmation (string)
     amendment_separator -> amendments[].amendment_separator (string)
+    amendment_kind -> amendments[].amendment_kind (string)
     amendment_number -> amendments[].amendment_number (string)
     amendment_year -> amendments[].amendment_year (string)
     amendment_reaffirmation -> amendments[].amendment_reaffirmation (string)
@@ -240,16 +241,17 @@ grammar PubidAami version "0.1.0" edition 2 {
     accept "ANSI/AAMI CN27:2021"
     accept "ANSI/AAMI CI86:2017/(R)2025"
     accept "ANSI/AAMI BP22:1994/(R)2016"
-    example "ANSI/AAMI/IEC 60601-1-8:2006 & A1:2013 & A2:2021" { accreditors: [{ accreditor: "ANSI" }], publisher: "AAMI", copublishers: [{ copublisher: "IEC" }], number: "60601-1-8", year: "2006", amendments: [{ amendment_separator: " & ", amendment_number: "1", amendment_year: "2013" }, { amendment_separator: " & ", amendment_number: "2", amendment_year: "2021" }] }
-    example "ANSI/AAMI/ISO 80369-3:2016/A1:2019" { accreditors: [{ accreditor: "ANSI" }], copublishers: [{ copublisher: "ISO" }], number: "80369-3", year: "2016", amendments: [{ amendment_separator: "/", amendment_number: "1", amendment_year: "2019" }] }
-    example "ANSI/AAMI/ISO 13408-1:2008/(R)2017 & A1:2013/(R)2017 [HISTORICAL]" { number: "13408-1", year: "2008", reaffirmation: "2017", amendments: [{ amendment_separator: " & ", amendment_number: "1", amendment_year: "2013", amendment_reaffirmation: "2017" }], historical: "HISTORICAL" }
+    example "ANSI/AAMI/IEC 60601-1-8:2006 & A1:2013 & A2:2021" { accreditors: [{ accreditor: "ANSI" }], publisher: "AAMI", copublishers: [{ copublisher: "IEC" }], number: "60601-1-8", year: "2006", amendments: [{ amendment_separator: " & ", amendment_kind: "A", amendment_number: "1", amendment_year: "2013" }, { amendment_separator: " & ", amendment_kind: "A", amendment_number: "2", amendment_year: "2021" }] }
+    example "ANSI/AAMI/ISO 80369-3:2016/A1:2019" { accreditors: [{ accreditor: "ANSI" }], copublishers: [{ copublisher: "ISO" }], number: "80369-3", year: "2016", amendments: [{ amendment_separator: "/", amendment_kind: "A", amendment_number: "1", amendment_year: "2019" }] }
+    example "ANSI/AAMI/ISO 13408-1:2008/(R)2017 & A1:2013/(R)2017 [HISTORICAL]" { number: "13408-1", year: "2008", reaffirmation: "2017", amendments: [{ amendment_separator: " & ", amendment_kind: "A", amendment_number: "1", amendment_year: "2013", amendment_reaffirmation: "2017" }], historical: "HISTORICAL" }
     example "AAMI TIR30:2011/(R)2016 [HISTORICAL]" { series: "TIR", number: "30", year: "2011", reaffirmation: "2016", historical: "HISTORICAL" }
     example "ANSI/AAMI ST15883-2:2013/(R)2023 (ISO 15883-2:2006 MOD)" { series: "ST", number: "15883-2", year: "2013", reaffirmation: "2023", adoption: "ISO 15883-2:2006 MOD" }
     example "ANSI/AAMI EQ110:2024 Corrigendum 1" { series: "EQ", number: "110", year: "2024", corrigendum: "Corrigendum 1" }
+    example "ANSI/AAMI/IEC 62366-1:2015/(R)2021+AMD1:2020 (Consolidated Text)" { number: "62366-1", year: "2015", reaffirmation: "2021", amendments: [{ amendment_separator: "+", amendment_kind: "AMD", amendment_number: "1", amendment_year: "2020" }], variant: "Consolidated Text" }
     example "ANSI/AAMI ST91:2021 (PRINT)" { series: "ST", number: "91", year: "2021", variant: "PRINT" }
-    example "ANSI/AAMI/IEC 62304:2006 & A1:2016 (Consolidated Text)" { number: "62304", year: "2006", amendments: [{ amendment_separator: " & ", amendment_number: "1", amendment_year: "2016" }], variant: "Consolidated Text" }
+    example "ANSI/AAMI/IEC 62304:2006 & A1:2016 (Consolidated Text)" { number: "62304", year: "2006", amendments: [{ amendment_separator: " & ", amendment_kind: "A", amendment_number: "1", amendment_year: "2016" }], variant: "Consolidated Text" }
     example "ANSI/AAMI EC57:2012/(R)2020" { series: "EC", number: "57", year: "2012", reaffirmation: "2020" }
-    example "ANSI/AAMI ES60601-1:2005/(R)2012/A2:2021" { series: "ES", number: "60601-1", year: "2005", reaffirmation: "2012", amendments: [{ amendment_separator: "/", amendment_number: "2", amendment_year: "2021" }] }
+    example "ANSI/AAMI ES60601-1:2005/(R)2012/A2:2021" { series: "ES", number: "60601-1", year: "2005", reaffirmation: "2012", amendments: [{ amendment_separator: "/", amendment_kind: "A", amendment_number: "2", amendment_year: "2021" }] }
     # The store's non-designation rows stay out.
     reject "Logo Flat Fee for Bulk PDF Purchases"
     reject "AAMI/ISO 13485:2016; Medical Devices: A Practical Guide"
