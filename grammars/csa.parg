@@ -12,7 +12,11 @@ grammar PubidCsa version "0.1.0" edition 2 {
   letters = 1*upper
   space = " "
 
-  publisher = ("CSA" space) as has_publisher
+  ## The CSA Store prints the designator after a space ("CSA C22.2 No.
+  ## 0.1-15") and glued behind a hyphen, with or without the CAN/ national
+  ## mark ("CSA-C22.2 No. 0.1-15", "CAN/CSA-C22.2 No. 0.1-15" — pubid#940).
+  ## The separator and the national mark are spelling: the publisher is CSA.
+  publisher = ["CAN/"] ("CSA" (space / "-")) as has_publisher
 
   # code_pattern: four alternatives, source order
   code_a = (1*digit dot 1*digit *1(dash 1*digit) [2*6upper])
@@ -131,7 +135,7 @@ grammar PubidCsa version "0.1.0" edition 2 {
   # the binding-path validator sees it repeated.
   csa_code_first = publisher_first 1*(code_pattern_part) [trailing_block_part]
   csa_code_part = [publisher_first] 1*(code_pattern_part) [trailing_block_part] [amendment_slash]
-  publisher_first = 1*(("CSA" space) as part_has_publisher)
+  publisher_first = 1*(["CAN/"] (("CSA" (space / "-")) as part_has_publisher))
   code_pattern_part = {
     1*(
       (1*digit dot 1*digit *1(dash 1*digit) [2*6upper])
