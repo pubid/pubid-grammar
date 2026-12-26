@@ -104,3 +104,9 @@ asd_stan
 # AIA joins with its grammar (pubid#936): the NAS/NASM/NAM/NA part standards,
 # the MS military standards, the AIA reports and specifications.
 aia
+
+# AAMI and UL join with their grammars (pubid#921, pubid#930): the BSI
+# storefront's AAMI designations and UL's own bare designations, landed with
+# their corpus rounds. Their substrates are the first parse lane for both.
+aami
+ul
