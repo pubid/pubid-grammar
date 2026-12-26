@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/astm.json (checksum
-//! sha256:fc1b012c1b2ec482f5f000bf1a6990e9ee0c422581f10bafb0189d46fbc1f72f, source_hash 57fc39c71609a4d36d2c65e85c30e52815acd950af8f1bac65e018ce1dc555e7,
+//! sha256:558e656ffbefb7b9eb4344e8ad95b318eb0850670010f2dd9646e2e9d13ca79e, source_hash 5ffd48594a39f6b0141011b8b16a863a9558715c69aaa54dbac23d857424a414,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidAstm";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:fc1b012c1b2ec482f5f000bf1a6990e9ee0c422581f10bafb0189d46fbc1f72f";
-pub const SOURCE_HASH: &str = "57fc39c71609a4d36d2c65e85c30e52815acd950af8f1bac65e018ce1dc555e7";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:558e656ffbefb7b9eb4344e8ad95b318eb0850670010f2dd9646e2e9d13ca79e";
+pub const SOURCE_HASH: &str = "5ffd48594a39f6b0141011b8b16a863a9558715c69aaa54dbac23d857424a414";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -70,6 +70,9 @@ pub const DERIVE_DECLARED: &[&str] = &[];
 /// The artifact's ordered-choice advisories (lint), verbatim —
 /// ordering is semantic in an ordered-choice grammar.
 pub const ORDER_WARNINGS: &[&str] = &[
+    "rule dash: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule dash: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule dash: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule non_hash: branches 1 and 2 are order-dependent (first set not statically known)",
     "rule identifier: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",

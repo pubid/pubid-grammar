@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/astm.json (checksum
-//! sha256:fc1b012c1b2ec482f5f000bf1a6990e9ee0c422581f10bafb0189d46fbc1f72f, source_hash 57fc39c71609a4d36d2c65e85c30e52815acd950af8f1bac65e018ce1dc555e7,
+//! sha256:558e656ffbefb7b9eb4344e8ad95b318eb0850670010f2dd9646e2e9d13ca79e, source_hash 5ffd48594a39f6b0141011b8b16a863a9558715c69aaa54dbac23d857424a414,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod astm_substrate_tests;` beside
