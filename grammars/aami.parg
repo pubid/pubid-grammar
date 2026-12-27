@@ -99,6 +99,10 @@ grammar PubidAami version "0.1.0" edition 2 {
       ( [reaff_sep] "(R)" (4digit) as reaffirmation )
       / ( [reaff_sep] "(" "R" (4digit) as reaffirmation ")" )
       / ( [reaff_sep] "R" "(" (4digit) as reaffirmation ")" )
+      # The ANSI accreditation chain glues the reaffirmation to the date with
+      # a slash and no parens ("ANSI/AAMI/ISO 13408-1:2008/R2017&A1:2013",
+      # pubid#920).
+      / ( slash "R" (4digit) as reaffirmation )
       / ( [reaff_sep] "(" (4digit) as reaffirmation ")" )
     )
   }
@@ -109,7 +113,9 @@ grammar PubidAami version "0.1.0" edition 2 {
   ## consolidated amendment ("…/(R)2021+AMD1:2020"). An amendment carries
   ## its own number and date, and its own reaffirmation where the store
   ## prints one ("… & A1:2013/(R)2017").
-  amendment_separator = ( (space amp space) / slash / plus ) as amendment_separator
+  # The chain's joiner is also glued to what precedes it: the same ANSI
+  # accreditation chain prints "&A1:2013" straight after the reaffirmation.
+  amendment_separator = ( (space amp space) / slash / plus / amp ) as amendment_separator
   amendment_kind = ("AMD" / "A") as amendment_kind
   amendment = {
     (
@@ -185,6 +191,7 @@ grammar PubidAami version "0.1.0" edition 2 {
   }
 
   test {
+    accept "ANSI/AAMI/ISO 13408-1:2008/R2017&A1:2013"
     accept "AAMI TIR30:2011 (2016)"
     accept "AAMI TIR24:1999(R)2025"
     accept "AAMI TIR41:2011/(R)2020"

@@ -665,7 +665,13 @@ grammar PubidNist version "0.1.0" edition 2 {
         [report_number] [fips_date]
         (*parts) [draft] [translation] [new_stage]
       )
+    # The bare (publisher-less) series face. AMS is refused here: NIST
+    # prints that series with its own mark ("NIST AMS 100-1"), while a bare
+    # "AMS 4365" is an SAE aerospace material specification — this grammar
+    # claiming it stole the designation of the flavour that owns it
+    # (pubid#938).
     / (
+        !("AMS" (space / dot))
         (simple_series) [old_stage] (space / dot)
         [report_number] [fips_date]
         (*parts) [draft] [translation] [new_stage]

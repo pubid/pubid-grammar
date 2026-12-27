@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/asme.json (checksum
-//! sha256:9bc8a9f54b746bd32b09e93a62246c320e46e6c59f91d513644ccd96c02a7365, source_hash 455fe1f78fff684723bd3ab54a39fc75761fd5a7875f43b5c3735d6f8c63a771,
+//! sha256:c0af06b026e63366ac8cf378d5a5c2f238155dcd3fcc729bfaf437e496455f20, source_hash a2dadb3270c9e214349b244007967c07001cd1d865e275f9a0d7593981f32b12,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod asme_substrate_tests;` beside

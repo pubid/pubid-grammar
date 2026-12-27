@@ -857,9 +857,12 @@ grammar PubidBsi version "0.1.0" edition 2 {
     ( ((dot)) as dotted_part ((1*(digit / "."))) as part )
   }
   dot = "."
+  # pubid#934 — AAMI joins the adopted bodies: the catalogue adopts an AAMI
+  # standard with the slash joiner ("BS/AAMI ST79:2017"), and the adopted
+  # string is delegated to the AAMI flavour by the builder.
   adopted_org_prefix = {
       "CISPR" / "ENV" / "IEC" / "ISO" / "CEN" / "CLC" / "IWA" / "ISP"
-    / "CWA" / "CR" / "ES" / "HD" / "EN"
+    / "CWA" / "CR" / "ES" / "HD" / "EN" / "AAMI"
   }
   # adopted_string_content is inlined at both capture sites: a capture
   # wrapping the rule's ref would materialize the ref's structure.
@@ -935,7 +938,10 @@ grammar PubidBsi version "0.1.0" edition 2 {
       )
     / (
         (publisher_or_type)
-        [ (space) (adopted_string) ]
+        # The adopted body is joined by a space ("BS ISO 9001:2015") or, on
+        # the catalogue's own adoption of a non-ISO/IEC body, by a slash
+        # ("BS/AAMI ST79:2017", pubid#934).
+        [ ((space / slash)) (adopted_string) ]
         # The bracket is the same iteration the supplement path reads
         # (BS 1000[64]:1984). Non-empty only: the iteration rule itself
         # matches zero times and would stamp an empty key on every id.
@@ -1103,6 +1109,8 @@ grammar PubidBsi version "0.1.0" edition 2 {
     example "BS 4727-1:Group 09:1991" { publisher: "BS" number: "4727" part: "1" group_id: "09" year: "1991" }
     example "BS 5415:Part 1:1976" { publisher: "BS" number: "5415" part_id: "1" year: "1976" }
     example "BS 142:Part 1:Section 1.4:1983" { publisher: "BS" number: "142" part_id: "1" section_id: "1.4" year: "1983" }
+    accept "BS/AAMI ST79:2017"
+    example "BS/AAMI ST79:2017" { publisher: "BS", adopted_string: "AAMI ST79:2017" }
     example "BS CEN/TS 1793-5:2003" { publisher: "BS" adopted_string: "CEN/TS 1793-5:2003" }
     # A letter series is a closed list, and the bracket holds one decimal
     # run - now widened to the slashed/dotted/plussed spans the withdrawn

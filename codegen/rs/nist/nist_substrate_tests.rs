@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/nist.json (checksum
-//! sha256:459e95be174b5609bdd9994b1ba3af68fc316d2ac7ea6ed96ea28e1e1ef5fd49, source_hash 0a06985ef33b89e1f2e81866a97f2fc27d8169b562455ccc9bc15e4f948afdc6,
+//! sha256:4038a3cbc4b98b35c9639216dbc57133ead0d14a70b08e2db44c50d10a0a43ae, source_hash b36cf0e1618b0fa39936459116089c1beebe0f2f219293f15114e51b724be255,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod nist_substrate_tests;` beside
