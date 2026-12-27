@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/aami.json (checksum
-//! sha256:c038555a1e7c35c7d45d2ce08e2262b4d30ce98ddcf0bd932060d9281308e652, source_hash a6031597f2fe5b6a368ece8f15271ad0d371879ad53c244a8bbe2ecd1d3a2290,
+//! sha256:39045ae985d801737a3166359a2ebdb4b102ab4bde5b4ed8feafb41532616411, source_hash 2491673b9b38d73b1b1d16f14a313181b1b51a3b57bc6f01cfb16584521ce2ba,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidAami";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:c038555a1e7c35c7d45d2ce08e2262b4d30ce98ddcf0bd932060d9281308e652";
-pub const SOURCE_HASH: &str = "a6031597f2fe5b6a368ece8f15271ad0d371879ad53c244a8bbe2ecd1d3a2290";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:39045ae985d801737a3166359a2ebdb4b102ab4bde5b4ed8feafb41532616411";
+pub const SOURCE_HASH: &str = "2491673b9b38d73b1b1d16f14a313181b1b51a3b57bc6f01cfb16584521ce2ba";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -72,13 +72,19 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule reaffirmation: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 1 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 1 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule reaffirmation: branches 1 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 2 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule reaffirmation: branches 2 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 3 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule reaffirmation: branches 3 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule reaffirmation: branches 4 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule reaffirmation: branches 4 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule reaffirmation: branches 5 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule variant_word: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule variant_word: branches 4 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
 ];
 
 /// M1+M2 — parse and bind through the artifact. `None` on reject.

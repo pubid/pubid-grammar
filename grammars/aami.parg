@@ -103,6 +103,9 @@ grammar PubidAami version "0.1.0" edition 2 {
       # a slash and no parens ("ANSI/AAMI/ISO 13408-1:2008/R2017&A1:2013",
       # pubid#920).
       / ( slash "R" (4digit) as reaffirmation )
+      # The two-digit reaffirmation of the ANSI chain's older documents
+      # ("ANSI/AAMI/ISO 11137-2:2013 (R19)", pubid#920).
+      / ( [reaff_sep] "(" "R" (2digit) as reaffirmation ")" )
       / ( [reaff_sep] "(" (4digit) as reaffirmation ")" )
     )
   }
@@ -130,7 +133,7 @@ grammar PubidAami version "0.1.0" edition 2 {
   ## The printing-variant parentheticals the store appends: the tracked
   ## redline, the consolidated text and the print edition. Spelling of the
   ## same document, not a different one.
-  variant_word = "Redline Version" / "Redline" / "Consolidated Text" / "PRINT"
+  variant_word = "Redline Version" / "Redline" / "Consolidated Text" / "PRINT" / "PDF"
   variant = ( space lparen (variant_word) as variant rparen )
 
   ## The adoption note the store prints in parens after a designation:
