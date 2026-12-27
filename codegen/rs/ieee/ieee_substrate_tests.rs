@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/ieee.json (checksum
-//! sha256:b11a42eaa9812f5cad133c82d28b5f31c3939c50f012fba412738e4b38fb6b50, source_hash 4faec39195f957675a0a09c9a99800d07d19715a76b30ee0cbb4a6f0fec8ee59,
+//! sha256:a5da3f3343b74afec891f3f339d327bd48be52dcf3d72d184cc71a3e19a8ed57, source_hash 3db2cdf774595f2df254fc07e27ab369799bd3892e36eaa6fa58228a0d349890,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod ieee_substrate_tests;` beside

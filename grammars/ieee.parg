@@ -120,16 +120,28 @@ grammar PubidIeee version "0.1.0" edition 2 {
   organization = {
     "IEEE" / "AIEE" / "ANSI" / "ASA" / "ANS" / "IEC" / "ISO" / "ASTM" / "CSA" / "ASME" / "NACE" / "NSF" / "ASHRAE" / "NCTA" / "AESC" / "EIA" / "USEMCSC" / "AMPP" / "USAS" / "EAB" / "MPAI"
   }
-  ## ASTM and ASHRAE stay in the leading alternation: an IEEE adoption names
-  ## its adopted member by the member's own designation ("IEEE Unapproved
-  ## P1635/D4 Jan 2010 (ASHRAE 21)" parses the "ASHRAE 21" side through this
-  ## grammar), so removing them broke that path (ieee.adopted_standard.8499).
-  ## A bare "ASTM D6973-14R24" / "ASHRAE 15-2024" is routed to its own
-  ## flavour by the gem's router, which prefers the prefix owner's parse
+  ## ASTM and ASHRAE publish their own designations and lead no IEEE document:
+  ## they appear as a copublisher ("IEEE/ASTM SI 10-2010", "ANSI/ASHRAE
+  ## 55-2020") and, bare, only as the adopted member of an adoption — the
+  ## `adopted_member_identifier` face below. Leaving them in the leading
+  ## alternation let this grammar claim "ASHRAE 15-2024" and "ASTM
+  ## D6973-14R24", the designations of the flavours that own them
   ## (pubid#938).
+  leading_organization = {
+    "IEEE" / "AIEE" / "ANSI" / "ASA" / "ANS" / "IEC" / "ISO" / "CSA" / "ASME" / "NACE" / "NSF" / "NCTA" / "AESC" / "EIA" / "USEMCSC" / "AMPP" / "USAS" / "EAB" / "MPAI"
+  }
   complex_org_prefix = "ANSI/IEEE-ANS" / "ANSI/IEEE" / "ANSI"
   characteristic_ieee_number = (("C" 2%x30-39 dot 1*%x30-39 *%x61-7A)) / (("802" dot 1*%x30-39 *%x61-7A)) / (("P" 1*%x30-39))
-  publisher = ((complex_org_prefix)) as publisher / ((organization)) as publisher
+  publisher = ((complex_org_prefix)) as publisher / ((leading_organization)) as publisher
+  ## An IEEE adoption names its adopted member by the member's own
+  ## designation, and that side is parsed through this grammar: "IEEE
+  ## Unapproved P1635/D4 Jan 2010 (ASHRAE 21)" reads its "ASHRAE 21" side
+  ## here (ieee.adopted_standard.8499). The foreign mark therefore leads a
+  ## BARE number — no year, no part — which is exactly the adopted-member
+  ## shape and nothing else.
+  adopted_member_identifier = {
+      (("ASHRAE" / "ASTM")) as publisher space ((number))
+  }
   copublisher = {
     (("/ISO/IEC")) as copublisher / (("/IEC/ISO")) as copublisher / ((slash [space] ((organization)) as copublisher))
   }
@@ -741,6 +753,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
       / joint_development_embedded_stage / iec_ieee_copublished / number_first_identifier
       / ieee_approved_draft_identifier / ieee_draft_p_identifier / ieee_p_identifier / ansi_p_identifier
       / ieee_colon_year_identifier
+      / adopted_member_identifier
       / (((((((((publisher)) ((*copublisher) as copublishers)) as publishers) space)))))
       [((draft_status)) as draft_status] [(("Draft Std") as type [space])]
       [((("Draft Std" / "STD" / "Standard" / "Std No." / "Std" / "PTC" / (("N" / "n") "o.")
@@ -962,6 +975,11 @@ accept "IEEE/NACE Draft P2638/D2.4, Jan, 2020"
     accept "IEEE P802.11"
     accept "ANSI/IEEE Std 91-1984"
     accept "IEEE/ASTM SI 10-2010"
+    # pubid#938: the foreign mark leads only the adopted-member shape.
+    accept "ASHRAE 21"
+    example "ASHRAE 21" { publisher: "ASHRAE", number: "21" }
+    reject "ASHRAE 15-2024"
+    reject "ASTM D6973-14R24"
     accept "IEEE Std 11073-10417-2009"
     accept "IEEE Std 1547-2018"
     accept "Std 11073-10417-2009"
