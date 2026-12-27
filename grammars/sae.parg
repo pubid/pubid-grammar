@@ -124,7 +124,12 @@ grammar PubidSae version "0.3.0" edition 2 {
   ## alphanumeric: EIAAB3D, EIACALS, EIAEDIF1, GEIAGEB0002. The printed
   ## EIA/GEIA family separator is the hyphen ("SAE EIA-AB3D" canonical).
   legacy_alpha = "SAE" as publisher space ("EIA" / "GEIA") as type [type_sep] (1*(letter / digit)) as number !(letter / digit) [date] [reaffirmation] [supersession]
-  identifier = certified_power / legacy / standard / legacy_alpha
+  ## The aerospace material specifications are cited without the SAE mark in
+  ## the industry's own documents and in the reseller's catalogue ("AMS
+  ## 4365"), so that one family reads bare as the SAE designation it is; every
+  ## other family keeps requiring the mark (pubid#938).
+  bare_ams = "AMS" as type [type_sep] number [tail] [amendment] [date] [reaffirmation] [supersession]
+  identifier = certified_power / legacy / standard / legacy_alpha / bare_ams
   letter = %x41-5A
   digit = %x30-39
   space = " "
@@ -159,6 +164,8 @@ grammar PubidSae version "0.3.0" edition 2 {
   }
 
   test {
+    accept "AMS 4365"
+    example "AMS 4365" { type: "AMS", number: "4365" }
     accept "SAE J1939"
     accept "SAE J 3016"
     accept "SAE AMS2430"
