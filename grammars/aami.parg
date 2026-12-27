@@ -104,8 +104,11 @@ grammar PubidAami version "0.1.0" edition 2 {
       # pubid#920).
       / ( slash "R" (4digit) as reaffirmation )
       # The two-digit reaffirmation of the ANSI chain's older documents
-      # ("ANSI/AAMI/ISO 11137-2:2013 (R19)", pubid#920).
+      # ("ANSI/AAMI/ISO 11137-2:2013 (R19)", pubid#920), and the same year
+      # with no mark at all — the face the flavour renders back, so the
+      # canonical form stays a fixed point.
       / ( [reaff_sep] "(" "R" (2digit) as reaffirmation ")" )
+      / ( [reaff_sep] "(" (2digit) as reaffirmation ")" )
       / ( [reaff_sep] "(" (4digit) as reaffirmation ")" )
     )
   }
@@ -195,6 +198,9 @@ grammar PubidAami version "0.1.0" edition 2 {
 
   test {
     accept "ANSI/AAMI/ISO 13408-1:2008/R2017&A1:2013"
+    accept "ANSI/AAMI/ISO 11137-2:2013 (R19)"
+    accept "ANSI/AAMI/ISO 11137-2:2013 (19)"
+    example "ANSI/AAMI/ISO 11137-2:2013 (R19)" { number: "11137-2", year: "2013", reaffirmation: "19" }
     accept "AAMI TIR30:2011 (2016)"
     accept "AAMI TIR24:1999(R)2025"
     accept "AAMI TIR41:2011/(R)2020"

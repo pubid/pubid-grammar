@@ -234,7 +234,11 @@ grammar PubidIec version "0.1.0" edition 2 {
   }
 
   edition_str = "Edition" / "Ed." / "ED" / "Ed"
-  edition = edition_str [space] (1*digit [(dot 1*digit)]) as edition
+  ## An edition may print the range of editions one consolidated edition
+  ## covers ("IEC 60364-5-55:2008 ED1-2"): the range alternative leads, so
+  ## PEG's ordered choice does not commit to the single edition and strand the
+  ## "-2" (pubid#919).
+  edition = edition_str [space] ( (1*digit "-" 1*digit) / (1*digit [(dot 1*digit)]) ) as edition
   ## The consolidated-edition range of the BSI catalogue, "Cons Ed 1-2"
   ## ("IEC 60364-5-55:2008 Cons Ed 1-2", "IEC 60227-2:1997 Cons Ed 2-1" —
   ## pubid#919): the editions one consolidated edition covers, read as the
@@ -812,6 +816,8 @@ grammar PubidIec version "0.1.0" edition 2 {
     # (pubid#919).
     accept "IEC 60364-5-55:2008 Cons Ed 1-2"
     accept "IEC 60227-2:1997 Cons Ed 2-1"
+    accept "IEC 60364-5-55:2008 ED1-2"
+    example "IEC 60364-5-55:2008 ED1-2" { number_with_part: "60364-5-55", date: "2008", edition: "1-2" }
     accept "IEC/IEEE 60076-57:129:2017"
     example "IEC 60364-5-55:2008 Cons Ed 1-2" { number_with_part: "60364-5-55", date: "2008", edition: "1-2" }
     example "IEC/IEEE 60076-57:129:2017" { number_with_part: "60076-57:129", date: "2017" }
