@@ -120,9 +120,18 @@ grammar PubidIeee version "0.1.0" edition 2 {
   organization = {
     "IEEE" / "AIEE" / "ANSI" / "ASA" / "ANS" / "IEC" / "ISO" / "ASTM" / "CSA" / "ASME" / "NACE" / "NSF" / "ASHRAE" / "NCTA" / "AESC" / "EIA" / "USEMCSC" / "AMPP" / "USAS" / "EAB" / "MPAI"
   }
+  ## ASTM and ASHRAE publish their own designations, and no IEEE document
+  ## carries their mark alone: they appear only as a copublisher
+  ## ("IEEE/ASTM SI 10-2010", "ANSI/ASHRAE 55-2020"). A bare "ASTM
+  ## D6973-14R24" or "ASHRAE 15-2024" is therefore NOT an IEEE identifier —
+  ## leaving them in the leading alternation let this grammar claim the
+  ## designation of the flavour that owns it (pubid#938).
+  leading_organization = {
+    "IEEE" / "AIEE" / "ANSI" / "ASA" / "ANS" / "IEC" / "ISO" / "CSA" / "ASME" / "NACE" / "NSF" / "NCTA" / "AESC" / "EIA" / "USEMCSC" / "AMPP" / "USAS" / "EAB" / "MPAI"
+  }
   complex_org_prefix = "ANSI/IEEE-ANS" / "ANSI/IEEE" / "ANSI"
   characteristic_ieee_number = (("C" 2%x30-39 dot 1*%x30-39 *%x61-7A)) / (("802" dot 1*%x30-39 *%x61-7A)) / (("P" 1*%x30-39))
-  publisher = ((complex_org_prefix)) as publisher / ((organization)) as publisher
+  publisher = ((complex_org_prefix)) as publisher / ((leading_organization)) as publisher
   copublisher = {
     (("/ISO/IEC")) as copublisher / (("/IEC/ISO")) as copublisher / ((slash [space] ((organization)) as copublisher))
   }

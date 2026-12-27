@@ -41,16 +41,33 @@ grammar PubidApi version "0.1.0" edition 2 {
   second_date_dash = "-" second_year
   second_date_colon = ":" second_year
   reaffirmation = " (R" year ")"
-  ## The part is printed "Part 1" on API's own documents and "PART 1" /
-  ## "PART II" / "PART A" on the MPMS chapter products ("API MPMS CH.19.3,
-  ## PART A:1997", "API STD 520, PART II:2015").
-  part_word = "Part" / "PART"
-  part_notation = ", " part_word " " ( 1*digit / 1*upper ) as part_number
+  ## The part is printed "Part 1" on API's own documents, "PART 1" / "PART II"
+  ## / "PART A" on the MPMS chapter products ("API MPMS CH.19.3, PART A:1997",
+  ## "API STD 520, PART II:2015") and abbreviated "Pt" on the store's plan
+  ## ("API Std 520 Pt I", pubid#917). The word is joined by a comma ("API RP
+  ## 554, Part 1"), by a space ("API RP 554 Part 1") or by a dash ("API RP
+  ## 554-Part 3"). A lettered annex of a bulletin is the same facet: "API Bull
+  ## 4719(b)". The flavor's builder drops the facet (matched 1:1 by the
+  ## mirror), so a spelling variant of one part is one document.
+  part_word = "Part" / "PART" / "Pt"
+  part_joiner = ", " / " " / "-"
+  part_notation = part_joiner part_word " " ( 1*digit / 1*upper ) as part_number
+  paren_part_notation = [space] "(" ( 1*lower ) as part_number ")"
   second_part_notation = ", " part_word " " ( 1*digit / 1*upper ) as second_part_number
+  ## The dashed tail after the number is the part as printed: one segment
+  ## ("API RP 100-3"), the letter-led revision ("API TR 934-F") or the
+  ## additive supplement chain the standards plan prints on a document that
+  ## carries its editions in its designation ("API Spec 7-1-E1-A1", "API RP
+  ## 5L3-A1-E1", "API TR 21TR1-A2-A3", "API Std 65-2-A1" — pubid#917). The
+  ## whole tail is one column, so the printed chain round-trips. The tail
+  ## refuses a lowercase letter: a part word that follows a dash ("API RP
+  ## 554-Part 3") belongs to the part notation above, and a glued translation
+  ## marker ("API Std 653-A1-Port", the store's own abbreviation of
+  ## Portuguese) is not a part.
   number_with_part = {
     (
       ( 1*(%x30-39 / %x41-5A) ) as number
-      [ "-" ( 1*(%x30-39 / %x41-5A) ) as part ]
+      [ "-" ( 1*(%x30-39 / %x41-5A / "-") ) as part !lower ]
     )
   }
   second_number_with_part = {
@@ -74,12 +91,14 @@ grammar PubidApi version "0.1.0" edition 2 {
     [section_notation]
     [subsection_notation]
     [part_notation]
+    [paren_part_notation]
     [(date_dash / date_colon)]
     product_tail
   }
   typed_identifier = {
     "API " doc_type " " number_with_part
     [part_notation]
+    [paren_part_notation]
     [(date_dash / date_colon)]
     [reaffirmation]
     product_tail
@@ -87,6 +106,7 @@ grammar PubidApi version "0.1.0" edition 2 {
   typeless_identifier = {
     "API " number_with_part
     [part_notation]
+    [paren_part_notation]
     [(date_dash / date_colon)]
     [reaffirmation]
     product_tail
@@ -191,6 +211,22 @@ grammar PubidApi version "0.1.0" edition 2 {
     example "API RP 591:2026 ED7" { type: "RP", number: "591", year: "2026", edition_number: "7" }
     example "API SPEC 17J:2024+ADDENDUM 1:2026" { type: "SPEC", number: "17J", year: "2024", addendum: "+ADDENDUM 1:2026" }
     example "API Std 594 Errata 1 (10/2026)" { type: "Std", number: "594", errata: "Errata 1 (10/2026)" }
+    # The standards plan's own faces (pubid#917): the part word abbreviated
+    # and joined by a space or a dash, the lettered annex of a bulletin, and
+    # the additive supplement chain printed inside the designation.
+    accept "API RP 554 Part 1"
+    accept "API Std 520 Pt I"
+    accept "API RP 554-Part 3"
+    accept "API Bull 4719(b)"
+    accept "API Spec 7-1-E1-A1"
+    accept "API RP 5L3-A1-E1"
+    accept "API TR 21TR1-A2-A3"
+    accept "API Std 65-2-A1"
+    example "API Std 520 Pt I" { type: "Std", number: "520", part_number: "I" }
+    example "API RP 554-Part 3" { type: "RP", number: "554", part_number: "3" }
+    example "API Bull 4719(b)" { type: "Bull", number: "4719", part_number: "b" }
+    example "API Spec 7-1-E1-A1" { type: "Spec", number: "7", part: "1-E1-A1" }
+    example "API RP 5L3-A1-E1" { type: "RP", number: "5L3", part: "A1-E1" }
     reject "nonsense"
     reject "API MPMS CH."
     reject "API STD 520, PART"

@@ -179,6 +179,11 @@ grammar PubidIec version "0.1.0" edition 2 {
           *( (dash / comma) 1*((upper / lower / digit) / %x5F / %x26 / %x2C) )
         )
       ]
+      ## A part may carry its own colon-separated sub-part ("IEC/IEEE
+      ## 60076-57:129:2017" — the double part of the BSI catalogue,
+      ## pubid#919). The sub-part refuses a four-digit year, so the date
+      ## after it keeps its own reading.
+      [ colon !(("19" / "20") 2digit) (1*3digit) ]
     ) as number_with_part
   }
   trf_org_number = ("CISPR" space) as trf_org number_with_part
@@ -230,6 +235,11 @@ grammar PubidIec version "0.1.0" edition 2 {
 
   edition_str = "Edition" / "Ed." / "ED" / "Ed"
   edition = edition_str [space] (1*digit [(dot 1*digit)]) as edition
+  ## The consolidated-edition range of the BSI catalogue, "Cons Ed 1-2"
+  ## ("IEC 60364-5-55:2008 Cons Ed 1-2", "IEC 60227-2:1997 Cons Ed 2-1" —
+  ## pubid#919): the editions one consolidated edition covers, read as the
+  ## edition facet it names.
+  consolidated_edition = "Cons" [space] ("Ed" / "ED" / "Ed.") [space] ( 1*digit "-" 1*digit ) as edition
 
   # Supplement-side second_part: same shapes as second_part, captured
   # under supp_* names so the supplement's number/date/edition never
@@ -353,7 +363,7 @@ grammar PubidIec version "0.1.0" edition 2 {
   ## behind it, so a colon with no edition after it fails and a truncated
   ## designation ("IEC 60050-C00101:") stays rejected.
   empty_date_slot = [colon] space
-  third_part_edition = [empty_date_slot] [edition]
+  third_part_edition = [empty_date_slot] [(edition / consolidated_edition)]
   ## The " DB" database marker rides AFTER the edition on the database
   ## records ("IEC 61355 ED0 DB", "IEC 60417:2026 ED1 DB"); the dated ones
   ## carry it before the edition slot, inside second_part ("IEC 60417:2002
@@ -798,6 +808,13 @@ grammar PubidIec version "0.1.0" edition 2 {
     accept "IEC 61000-4-2:2004+AMD1:2009"
     accept "CISPR 14-1:2020+A1:2021"
     accept "CISPR 10:2009+A1:2010"
+    # The BSI catalogue's consolidated-edition range and double part
+    # (pubid#919).
+    accept "IEC 60364-5-55:2008 Cons Ed 1-2"
+    accept "IEC 60227-2:1997 Cons Ed 2-1"
+    accept "IEC/IEEE 60076-57:129:2017"
+    example "IEC 60364-5-55:2008 Cons Ed 1-2" { number_with_part: "60364-5-55", date: "2008", edition: "1-2" }
+    example "IEC/IEEE 60076-57:129:2017" { number_with_part: "60076-57:129", date: "2017" }
     example "IEC 61000-4-2:2004+A1:2009" { consolidated_supplements: [{ supplement_type: "A", supplement_number: "1", supplement_year: "2009" }] }
     example "CISPR 14-1:2020+A1:2021" { consolidated_supplements: [{ supplement_type: "A", supplement_number: "1", supplement_year: "2021" }] }
     reject "IEC 61000-4-2:2004+1:2009"

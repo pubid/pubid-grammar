@@ -79,8 +79,12 @@ grammar PubidAsme version "0.1.0" edition 2 {
       [(underscore (1*upper) as lang_suffix)]
     )
   }
+  ## The binder product: the whole code with or without the word the
+  ## catalogue prints after it ("ASME BPVC COMPLETE CODE BIND-2019", "ASME
+  ## BPVC COMPLETE CODE-2021" — pubid#947). The captured face is the
+  ## designation, so the flavour stores what was printed.
   bpvc_tail = {
-      (space "COMPLETE CODE BIND") as special
+      (space "COMPLETE CODE" [space "BIND"]) as special
     / (dash "CC" dash bpvc_letter as case_code)
     / (dot (ssc_code / cc_case / subdivision_code) as subdivision)
   }
@@ -228,7 +232,13 @@ grammar PubidAsme version "0.1.0" edition 2 {
     ")"
   }
   revision_note = space "[" ((1*non_rbracket)) as revision_note "]"
-  language = space "(" ((1*upper)) as language ")"
+  ## The translation edition prints its language as a bare parenthesised
+  ## name ("ASME B31.8 (SPANISH)-2016") or as a language code glued to the
+  ## designation with the name after it ("ASME B31.3_ES (SPANISH)-2010", the
+  ## reseller's print of the Spanish edition — pubid#947). Both bind the
+  ## name, so the two spellings of one edition are one document and the code
+  ## is a spelling facet.
+  language = ( (underscore (1*upper) space) / space ) "(" ( (1*upper) ) as language ")"
   handbook_keyword = (space "Handbook") as handbook
   non_rparen = %x01-28 / %x2A-10FFFF
   non_rbracket = %x01-5C / %x5E-10FFFF
@@ -239,7 +249,11 @@ grammar PubidAsme version "0.1.0" edition 2 {
   ## Errata)" and the date of an errata print "(06/08)". The rule refuses the
   ## parens that hold a reaffirmation year, so "(R2021)" and the bare "(R)"
   ## keep their own readings.
-  qualifier = [space] "(" !("R" [(4digit / 2digit)] ")") !(("+ Errata" / "Including Errata") ")") ((1*non_rparen)) as qualifier ")"
+  ## The rule also refuses a body that is one all-uppercase word: that is the
+  ## translation edition's language name ("(SPANISH)", "(TEXT)" before the
+  ## qualifier face existed), which `language` reads — so the language facet
+  ## keeps reaching the model (and the URN's language slot).
+  qualifier = [space] "(" !("R" [(4digit / 2digit)] ")") !(("+ Errata" / "Including Errata") ")") !((1*upper) ")") ((1*non_rparen)) as qualifier ")"
   ## A supplemental edition of the standard: the addenda word with its
   ## letter, number, edition year or print date ("ASME B30.14 Addenda A (97)",
   ## "ASME A17.2.1 ADD A:1997", "ASME BPE Addenda A:2004", "ASME A17.1A:2002
@@ -254,6 +268,13 @@ grammar PubidAsme version "0.1.0" edition 2 {
   ## "ASME B18.18.2M Supp:1994" keeps its year).
   annotation_body = (1*(upper / lower / digit / space / "(" / ")" / "/" / "." / "+" / "," / "-"))
   addendum_tail = [space] ( (addenda_word / supplement_word) [annotation_body] ) as addendum
+  ## An interpretations sheet and a report are sold under the standard's own
+  ## designation with the product's word after it: "ASME A17 INTERPS-1989",
+  ## "ASME B89 REPORT-1990" (pubid#947). The word carries no dashed body, so
+  ## the year that follows it stays the year.
+  interpretation_word = "INTERPS" / "Interpretations" / "Interpretation" / "Interpret"
+  report_word = "Technical Report" / "Technical Paper" / "Tech.Report" / "Tech Report" / "REPORT" / "Report"
+  product_word_tail = space ( (interpretation_word / report_word) [(space (1*(digit / dot)))] ) as addendum
   ## An errata print: "ASME B5.35:1983 (R02) (+ Errata)", "ASME B18.2.1:2012
   ## (Including Errata)", "ASME B1.3M:1992 Errata (07/94)", "ASME B56.11.4
   ## Notice (93)".
@@ -264,7 +285,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
   ## "ASME B18.29.1:1993 (+ Errata) (R07)" round-trips without the note
   ## swallowing the reaffirmation that follows it.
   errata_paren = [space] ("(" ("+ Errata" / "Including Errata") ")") as errata
-  product_tail = [qualifier] [addendum_tail] [errata_tail / errata_paren] [qualifier]
+  product_tail = [qualifier] [product_word_tail / addendum_tail] [errata_tail / errata_paren] [qualifier]
   ## The code-case binders: "ASME BPV CODE CASES-2021", "ASME BPV CODE CASES :
   ## 2021 SUPP3", "ASME NUC CODE CASES:2023 (Header)" and the NC binder's
   ## "ASME NC (Code Cases)-2021 Supp1". The binder is the designation.
@@ -281,7 +302,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
     [((csa_portion / handbook_keyword))]
     [qualifier]
     [language]
-    [addendum_tail]
+    [(product_word_tail / addendum_tail)]
     [((year_sep (draft_year / year_4digit)))]
     [language]
     [csa_portion] [handbook_keyword]
@@ -298,6 +319,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
     [([space] ":" [space] (4digit) as year)]
     [(("-" / ":") (4digit) as year)]
     [addendum_tail]
+    [language]
     [qualifier]
   }
   numeric_standard = {
@@ -305,13 +327,19 @@ grammar PubidAsme version "0.1.0" edition 2 {
     numeric_designator
     [qualifier]
     [((year_sep (draft_year / year_4digit)))]
+    [language]
     [reaffirmation]
     [product_tail]
     [revision_note]
   }
   csa_first_char = %x41-5A / %x30-39 / %x2E
+  ## The catalogue prints its own mark before a joint designation too ("ASME
+  ## API 579-2/ASME PTB-14-2009", "ASME CSA B44.10/ASME A17.10-2024", "ASME
+  ## ISO/ASME 14414", "ASME ASME/ANS RA-S-1.1" — pubid#947), so every joint
+  ## face takes an optional leading publisher.
   csa_asme_identifier = {
     (
+      [publisher]
       "CSA" as first_publisher
       space
       ((1*csa_first_char)) as first_code
@@ -326,8 +354,30 @@ grammar PubidAsme version "0.1.0" edition 2 {
       [reaffirmation]
     )
   }
+  ## The three-way copublisher chain of a plumbing product: "ASSE
+  ## 1002/ASME A112.1002/CSA B125.12-2020" (pubid#947) — the ASSE number, the
+  ## ASME member with its own designator and number, and the CSA member.
+  asse_asme_identifier = {
+    (
+      [publisher]
+      "ASSE" as first_publisher
+      space
+      ((1*csa_first_char)) as first_code
+      [space]
+      slash
+      "ASME" as second_publisher
+      space
+      designator
+      [number_part]
+      [((year_sep (draft_year / year_4digit)))]
+      [csa_portion]
+      [language]
+      [reaffirmation]
+    )
+  }
   api_asme_identifier = {
     (
+      [publisher]
       "API" as first_publisher
       space
       ((1*(digit / "-"))) as first_code
@@ -345,8 +395,23 @@ grammar PubidAsme version "0.1.0" edition 2 {
   numdash = digit / "-"
   iso_asme_publisher = ("ISO/ASME" as joint_publisher [space])
   asme_ans_publisher = ("ASME/ANS" as joint_publisher space)
+  ## The old ANS mark, printed with the code after a dash: "ANS/ASME-58.22
+  ## -2014" (pubid#947). The dash is the mark's own joiner, so the code is
+  ## the number and reads like the ISO/ASME face's.
+  ans_asme_publisher = ("ANS/ASME" as joint_publisher (space / dash))
+  ans_asme_identifier = {
+    (
+      [publisher]
+      ans_asme_publisher
+      number_part
+      [((year_sep (draft_year / year_4digit)))]
+      [language]
+      [reaffirmation]
+    )
+  }
   iso_asme_identifier = {
     (
+      [publisher]
       iso_asme_publisher
       [number_part]
       [((year_sep (draft_year / year_4digit)))]
@@ -356,6 +421,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
   }
   asme_ans_identifier = {
     (
+      [publisher]
       asme_ans_publisher
       designator
       [number_part]
@@ -370,7 +436,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
       (
         designator [spaced_number_part]
         [((csa_portion [handbook_keyword]) / handbook_keyword)]
-        [qualifier] [language] [addendum_tail] [((year_sep (draft_year / year_4digit)))] [language]
+        [qualifier] [language] [(product_word_tail / addendum_tail)] [((year_sep (draft_year / year_4digit)))] [language]
         [csa_portion] [handbook_keyword]
       )
     / ptc_form
@@ -383,6 +449,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
     [qualifier]
     [errata_paren]
     [reaffirmation]
+    [language]
     [product_tail]
     [revision_note]
   }
@@ -390,8 +457,10 @@ grammar PubidAsme version "0.1.0" edition 2 {
   identifier = {
     csa_asme_identifier
     / api_asme_identifier
+    / asse_asme_identifier
     / iso_asme_identifier
     / asme_ans_identifier
+    / ans_asme_identifier
     / code_cases
     / standard
     / numeric_standard
@@ -506,6 +575,31 @@ grammar PubidAsme version "0.1.0" edition 2 {
     example "ASME BPVC.CC.BPV.S1:2025 (Digital)" { designator_code: { bpvc_code: { subdivision: { case_code: "BPV", case_sub: "S1" } } }, year: "2025", qualifier: "Digital" }
     example "ASME BPV CODE CASES : 2021 SUPP3" { designator: "BPV CODE CASES", year: "2021", addendum: "SUPP3" }
     example "ASME NC (Code Cases)-2021 Supp1" { designator: "NC (Code Cases)", year: "2021", addendum: "Supp1" }
+    # The ASME catalogue's own residual faces (pubid#947): the interpretations
+    # sheet and the report word, the old ANS joint mark, the three-way ASSE /
+    # ASME / CSA chain, the glued translation marker, the binder without the
+    # BIND word, and the ASME mark printed before a joint designation.
+    accept "ASME A17 INTERPS-1989"
+    accept "ASME B89 REPORT-1990"
+    accept "ANS/ASME-58.22-2014"
+    accept "ASSE 1002/ASME A112.1002/CSA B125.12-2020"
+    accept "ASME B31.3_ES (SPANISH)-2010"
+    accept "ASME BPVC COMPLETE CODE-2021"
+    accept "ASME API 579-2/ASME PTB-14-2009"
+    accept "ASME CSA B44.10/ASME A17.10-2024"
+    accept "ASME ISO/ASME 14414"
+    accept "ASME ASME/ANS RA-S-1.1"
+    example "ASME A17 INTERPS-1989" { designator: "A", number: "17", year: "1989", addendum: "INTERPS" }
+    example "ASME B89 REPORT-1990" { designator: "B", number: "89", year: "1990", addendum: "REPORT" }
+    example "ANS/ASME-58.22-2014" { joint_publisher: "ANS/ASME", number: "58.22", year: "2014" }
+    example "ASSE 1002/ASME A112.1002/CSA B125.12-2020" { first_publisher: "ASSE", first_code: "1002", second_publisher: "ASME", designator: "A", number: "112.1002", csa_number: "B125.12-2020" }
+    example "ASME B31.3_ES (SPANISH)-2010" { designator: "B", number: "31.3", year: "2010", language: "SPANISH" }
+    example "ASME BPVC COMPLETE CODE-2021" { designator_code: { bpvc_code: { special: " COMPLETE CODE" } }, year: "2021" }
+    example "ASME API 579-2/ASME PTB-14-2009" { first_publisher: "API", first_code: "579-2", second_publisher: "ASME", designator: "PTB", number: "-14", year: "2009" }
+    example "ASME CSA B44.10/ASME A17.10-2024" { first_publisher: "CSA", first_code: "B44.10", second_publisher: "ASME", designator: "A", number: "17.10", year: "2024" }
+    # A stray space inside a designator is the reseller's print error, not a
+    # designation ("STP- NU-015" is STP-NU-015).
+    reject "ASME STP- NU-015"
     reject "nonsense"
     reject "ASME 1 DIV"
     reject "ASME B31.1 (R2021) (R2022)"

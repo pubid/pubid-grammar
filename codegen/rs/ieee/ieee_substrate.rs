@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/ieee.json (checksum
-//! sha256:09ac7467f0610d17f4cdc654217b6c4cac3275acb6fa9ea39aa94d82de3dc474, source_hash 7396168c68193dc6b64c0ddd1f85a1aabc3d361535d0a80bb4b1810f67345ab8,
+//! sha256:bcd8ab603f06855b07f39f21e2a044a9387c5939e7e2d6eb5fd1b4de5e484293, source_hash 914bb44b0b4b2e94fb6dbbefa392f8ae5aab6c50f482ab7f215f868beda30c31,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidIeee";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:09ac7467f0610d17f4cdc654217b6c4cac3275acb6fa9ea39aa94d82de3dc474";
-pub const SOURCE_HASH: &str = "7396168c68193dc6b64c0ddd1f85a1aabc3d361535d0a80bb4b1810f67345ab8";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:bcd8ab603f06855b07f39f21e2a044a9387c5939e7e2d6eb5fd1b4de5e484293";
+pub const SOURCE_HASH: &str = "914bb44b0b4b2e94fb6dbbefa392f8ae5aab6c50f482ab7f215f868beda30c31";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -277,6 +277,35 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule organization: branches 15 and 18 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule organization: branches 16 and 20 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule organization: branches 17 and 19 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 1 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 1 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 2 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 2 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 2 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 2 and 16 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 3 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 3 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 3 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 3 and 16 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 4 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 4 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 4 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 4 and 16 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 5 and 9 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 5 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 5 and 16 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 6 and 7 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 9 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 9 and 16 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 10 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 10 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 11 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 13 and 16 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 14 and 18 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule leading_organization: branches 15 and 17 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule complex_org_prefix: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule complex_org_prefix: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule complex_org_prefix: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
