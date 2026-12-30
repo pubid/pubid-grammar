@@ -121,8 +121,8 @@ module Pubid
             captures[row.input] = bound
 
             render = Template.render_sequence(
-              canonical, bound.transform_keys(&:to_s), rule: "templates.canonical",
-              fields: definition.fields
+              canonical, rendered_values(bound.transform_keys(&:to_s), definition),
+              rule: "templates.canonical", fields: definition.fields
             )
             if row.renders && row.renders != render
               raise ExampleFailure.new(
@@ -151,6 +151,21 @@ module Pubid
           end
 
           captures
+        end
+
+        # The captured values as the generated renderer reads them: a
+        # designation token captured on the publisher column prints as the
+        # designation type's own face (the renderer's DESIGNATION_FACES
+        # rule) — "Flex" prints "BSI Flex". Every other capture renders
+        # whole.
+        def rendered_values(bound, definition)
+          publisher = bound["publisher"].to_s
+          face = definition.types.find do |type|
+            type.designation && Array(type.tokens).include?(publisher)
+          end
+          return bound unless face
+
+          bound.merge("publisher" => face.short)
         end
 
         def parse_positive(artifact, input, rule)

@@ -69,6 +69,7 @@ module Pubid
           types = check_types(raw, scheme)
           stages = check_stages(raw["stages"])
           fields = check_fields(raw, scheme, grammar)
+          check_wrapper_columns(types, fields)
           supplements, fields = check_supplements(raw["supplements"], fields)
           adopted = check_adopted(raw["adopted"], fields)
           templates = check_templates(raw, fields, grammar, adopted,
@@ -465,7 +466,7 @@ module Pubid
               raise InvalidDefinition.new("types.#{name}", "type name must be snake_case")
             end
             check_keys("types.#{name}", body,
-                       %w[key web title short tag stage tokens publisher_default adopted designation])
+                       %w[key web title short tag stage tokens publisher_default adopted designation wrapper select drop])
 
             key = body["key"]
             unless key.is_a?(String) && NAME.match?(key)
@@ -539,6 +540,43 @@ module Pubid
                 end
               end
             end
+            select = body["select"]
+            if select && !(select.is_a?(String) && NAME.match?(select))
+              raise InvalidDefinition.new("types.#{name}.select",
+                                          "must name the selecting field, got #{select.inspect}")
+            end
+            leaf_drop = body["drop"] || []
+            if wrapper_raw = body["wrapper"]
+              unless leaf_drop.empty?
+                raise InvalidDefinition.new("types.#{name}.drop",
+                                            "a wrapper declares its drop columns under `wrapper:`")
+              end
+            end
+            unless leaf_drop.is_a?(Array) && leaf_drop.all? { |c| c.is_a?(String) && NAME.match?(c) }
+              raise InvalidDefinition.new("types.#{name}.drop",
+                                          "must be a list of field names, got #{leaf_drop.inspect}")
+            end
+            if select && (adopted || designation || body["wrapper"])
+              raise InvalidDefinition.new(
+                "types.#{name}.select",
+                "a selected leaf is neither adopted, a designation nor a wrapper",
+              )
+            end
+            if body["wrapper"].nil? && !leaf_drop.empty? && select.nil?
+              raise InvalidDefinition.new(
+                "types.#{name}.drop",
+                "drop columns belong to a `select:` leaf or a `wrapper:` type",
+              )
+            end
+            wrapper = check_type_wrapper(name, body["wrapper"])
+            if wrapper && (adopted || designation)
+              raise InvalidDefinition.new(
+                "types.#{name}.wrapper",
+                "a wrapper type is neither adopted nor a designation — its " \
+                "class is selected by the `select:` capture, and its base " \
+                "leaf carries the head dispatch",
+              )
+            end
             if publisher_default && !adopted
               unless publisher_default.is_a?(String) && TOKEN.match?(publisher_default)
                 raise InvalidDefinition.new(
@@ -569,7 +607,86 @@ module Pubid
               publisher_default: publisher_default,
               adopted: adopted,
               designation: designation,
+              wrapper: wrapper,
+              select: select,
+              drop: leaf_drop.freeze,
             )
+          end
+        end
+
+        # types.<name>.wrapper: {select:, columns: [, drop:]} — the capture
+        # that selects the wrapper class, the wrapper-owned columns
+        # (default: the selecting capture alone) and the render-only
+        # facets dropped from the wire (default: none).
+        def check_type_wrapper(type_name, raw)
+          return nil if raw.nil?
+
+          rule = "types.#{type_name}.wrapper"
+          unless raw.is_a?(Hash)
+            raise InvalidDefinition.new(rule, "must be a map")
+          end
+          check_keys(rule, raw, %w[select columns drop])
+          select = raw["select"]
+          unless select.is_a?(String) && NAME.match?(select)
+            raise InvalidDefinition.new("#{rule}.select",
+                                        "must name the selecting field, got #{select.inspect}")
+          end
+          columns = raw.fetch("columns", [select])
+          unless columns.is_a?(Array) && !columns.empty? && columns.all? { |c| c.is_a?(String) && NAME.match?(c) }
+            raise InvalidDefinition.new("#{rule}.columns",
+                                        "must be a non-empty list of field names, got #{columns.inspect}")
+          end
+          drop = raw.fetch("drop", [])
+          unless drop.is_a?(Array) && drop.all? { |c| c.is_a?(String) && NAME.match?(c) }
+            raise InvalidDefinition.new("#{rule}.drop",
+                                        "must be a list of field names, got #{drop.inspect}")
+          end
+          unless (drop - columns).empty?
+            raise InvalidDefinition.new(
+              "#{rule}.drop",
+              "names columns outside the wrapper's own: #{(drop - columns).inspect}",
+            )
+          end
+          columns = ([select] + columns).uniq.freeze unless columns.include?(select)
+
+          Definition::TypeWrapper.new(select: select, columns: columns, drop: drop.freeze)
+        end
+
+        # Every wrapper declaration names declared MODEL columns (a
+        # builder-only capture is the base leaf's own input, never a
+        # wrapper column).
+        def check_wrapper_columns(types, fields)
+          # The selected leaves: the selecting capture and the dropped
+          # columns are plain model columns too.
+          types.select(&:select).each do |type|
+            ([type.select] + type.drop).each do |name|
+              field = fields.find { |f| f.name == name }
+              unless field && !field.builder_only && field.kind != "list"
+                raise InvalidDefinition.new(
+                  "types.#{type.name}.select",
+                  "must name a plain model column, got #{name.inspect}",
+                )
+              end
+            end
+          end
+          types.select(&:wrapper).each do |type|
+            names = [type.wrapper.select] + type.wrapper.columns
+            names.uniq.each do |name|
+              field = fields.find { |f| f.name == name }
+              unless field
+                raise InvalidDefinition.new(
+                  "types.#{type.name}.wrapper",
+                  "names undeclared field #{name.inspect}",
+                )
+              end
+              if field.builder_only || field.kind == "list"
+                raise InvalidDefinition.new(
+                  "types.#{type.name}.wrapper",
+                  "#{name.inspect} must be a plain model column (kind string or " \
+                  "integer), got a #{field.builder_only ? 'builder-only' : 'list'} capture",
+                )
+              end
+            end
           end
         end
 
@@ -824,7 +941,7 @@ module Pubid
             end
             check_keys("fields.#{name}", body,
                        %w[pattern kind sub_numbering item render fold builder_only map urn
-                          default equality_ignored])
+                          default equality_ignored pad])
 
             pattern = body["pattern"]
             unless pattern.is_a?(String) && !pattern.empty?
@@ -854,6 +971,7 @@ module Pubid
               )
             end
             check_numeric_kind(name, kind, body)
+            pad = check_field_pad(name, kind, body)
             default, equality_ignored = check_field_column_options(name, kind, body)
 
             Definition::Field.new(
@@ -868,6 +986,7 @@ module Pubid
               urn: check_value_map(name, body["urn"], "stored value"),
               default: default,
               equality_ignored: equality_ignored,
+              pad: pad,
             )
           end
 
@@ -910,6 +1029,32 @@ module Pubid
               "string-kind machinery",
             )
           end
+        end
+
+        # The zero-pad option (a numeric column printed with a fixed width,
+        # e.g. the BSI Flex month "2024-09" whose stored column is the plain
+        # Integer 9): the render face and the official-URN segment pad the
+        # value to `pad` digits; the serialized hash keeps the Integer. The
+        # capture binds as a string (the engine's (integer) cast refuses a
+        # zero-padded capture) and the builder casts it with base 10.
+        def check_field_pad(name, kind, body)
+          return nil unless body.key?("pad")
+
+          unless kind == "integer"
+            raise InvalidDefinition.new(
+              "fields.#{name}.pad",
+              "pad applies to an integer field only (a numeric column printed " \
+              "with a fixed width), got kind #{kind.inspect}",
+            )
+          end
+          pad = body["pad"]
+          unless pad.is_a?(Integer) && pad >= 1 && pad <= 6
+            raise InvalidDefinition.new(
+              "fields.#{name}.pad",
+              "must be an integer width 1..6, got #{pad.inspect}",
+            )
+          end
+          pad
         end
 
         # The column options: `default` (a plain string field's default
@@ -1510,7 +1655,7 @@ module Pubid
           # separator captures and the declared date columns.
           generated_names = names +
             date_columns.map { |c| "#{run_name}_#{c}" } +
-            ["#{run_name}_slash", "#{run_name}_plus"]
+            ["#{run_name}_slash", "#{run_name}_plus", "#{run_name}_suffix"]
           collides = fields.select do |field|
             generated_names.include?(field.name) || generated_names.include?(field.fold&.flag)
           end
@@ -1536,7 +1681,7 @@ module Pubid
                                           "wrapper name must be snake_case")
             end
             check_keys("supplements.wrappers.#{name}", body,
-                       %w[face tag title fields number_optional mr urn])
+                       %w[face tag title fields number_optional mr urn suffix])
             wrapper_number_optional = body["number_optional"] || false
             unless [true, false].include?(wrapper_number_optional)
               raise InvalidDefinition.new(
@@ -1597,6 +1742,10 @@ module Pubid
                                          body["mr"], wrapper_fields),
               urn: check_wrapper_segments("supplements.wrappers.#{name}.urn",
                                           body["urn"], wrapper_fields),
+              suffix: check_wrapper_suffix("supplements.wrappers.#{name}.suffix",
+                                           body["suffix"], face, number_kind,
+                                           date_columns, raw["consolidated"],
+                                           raw["fragment"]),
             )
           end
 
@@ -1680,6 +1829,43 @@ module Pubid
                                         "word, got #{segment.inspect}")
           end
           segments.freeze
+        end
+
+        # supplements.wrappers.<name>.suffix: {word:, flag:} — the keyword
+        # suffix face on a wrapper item (" AMD2" / " AMD AA"). The word
+        # must open with the wrapper's own face (the grammar captures the
+        # face as the kind and the rest as the suffix marker); the flag is
+        # the boolean column the wrapper carries for a suffix item.
+        def check_wrapper_suffix(rule, raw, face, number_kind, date_columns,
+                                 consolidated, fragment)
+          return nil if raw.nil?
+
+          unless raw.is_a?(Hash)
+            raise InvalidDefinition.new(rule, "must be a map")
+          end
+          check_keys(rule, raw, %w[word flag])
+          word = raw["word"]
+          unless word.is_a?(String) && word.match?(/\A[A-Z]+\z/) && word.length > face.length &&
+              word.start_with?(face)
+            raise InvalidDefinition.new(
+              "#{rule}.word",
+              "must be an upper-case word opening with the wrapper face " \
+              "#{face.inspect}, got #{word.inspect}",
+            )
+          end
+          flag = raw["flag"]
+          unless flag.is_a?(String) && NAME.match?(flag)
+            raise InvalidDefinition.new("#{rule}.flag",
+                                        "must be a lower-case column name, got #{flag.inspect}")
+          end
+          unless extended_shape?(number_kind, date_columns, consolidated, fragment)
+            raise InvalidDefinition.new(
+              rule,
+              "the suffix face needs the extended wrapper shape (string " \
+              "number_kind or consolidated/fragment).",
+            )
+          end
+          Definition::Suffix.new(word: word, flag: flag)
         end
 
         # The consolidated (plus-run) bundle class: its wire tag, unique

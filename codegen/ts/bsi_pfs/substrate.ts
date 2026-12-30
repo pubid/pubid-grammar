@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/bsi_pfs.json (checksum
-//! sha256:c682fb603d44dc04eff72ac27ae952f76c64aca02962fbd125a8759b6136cffb, source_hash c86037497c6195c28d4f9677141aa67204d6ccbf08f985ac7470c17266d7414d,
+//! sha256:33166021d02708a05f6d7b0e2df37b3332c4241d17833183f3280f389358a7a6, source_hash 2d1197e9940c335e4afd50cc5b315920d05f07059f6d802389579d3782c33236,
 //! compiler_version 1.5.1.0).
 //!
 //! The parse lane runs the baked artifact through the
@@ -16,8 +16,8 @@ export const GRAMMAR = "PubidBsiPfs";
 export const ENTRY = "identifier";
 export const SHAPE = "parsanol-tree/v2";
 export const EDITION = 2;
-export const ARTIFACT_CHECKSUM = "sha256:c682fb603d44dc04eff72ac27ae952f76c64aca02962fbd125a8759b6136cffb";
-export const SOURCE_HASH = "c86037497c6195c28d4f9677141aa67204d6ccbf08f985ac7470c17266d7414d";
+export const ARTIFACT_CHECKSUM = "sha256:33166021d02708a05f6d7b0e2df37b3332c4241d17833183f3280f389358a7a6";
+export const SOURCE_HASH = "2d1197e9940c335e4afd50cc5b315920d05f07059f6d802389579d3782c33236";
 export const COMPILER_VERSION = "1.5.1.0";
 
 /** The artifact's entries; ENTRY is the substrate's parse lane. */
@@ -33,13 +33,13 @@ export interface BindingRow {
 }
 
 /** M2 — the declared binding table, in artifact declaration order. */
-export const BINDINGS: readonly BindingRow[] = [{"capture":"publisher","path":"publisher","type":"string","card":null,"preprocess":null},{"capture":"number","path":"number","type":"string","card":null,"preprocess":null},{"capture":"part","path":"part","type":"string","card":null,"preprocess":null},{"capture":"year","path":"year","type":"string","card":null,"preprocess":null},{"capture":"adopted","path":"adopted","type":"string","card":null,"preprocess":null},{"capture":"supplement","path":"supplements[].supplement","type":"raw","card":null,"preprocess":null}];
+export const BINDINGS: readonly BindingRow[] = [{"capture":"publisher","path":"publisher","type":"string","card":null,"preprocess":null},{"capture":"number","path":"number","type":"string","card":null,"preprocess":null},{"capture":"part","path":"part","type":"string","card":null,"preprocess":null},{"capture":"year","path":"year","type":"string","card":null,"preprocess":null},{"capture":"edition","path":"edition","type":"string","card":null,"preprocess":null},{"capture":"month","path":"month","type":"string","card":null,"preprocess":null},{"capture":"supplement_code","path":"supplement_code","type":"string","card":null,"preprocess":null},{"capture":"print_code_sep","path":"print_code_sep","type":"string","card":null,"preprocess":null},{"capture":"print_code","path":"print_code","type":"string","card":null,"preprocess":null},{"capture":"reaffirmation_year","path":"reaffirmation_year","type":"string","card":null,"preprocess":null},{"capture":"separator","path":"separator","type":"string","card":null,"preprocess":null},{"capture":"addendum_type","path":"addendum_type","type":"string","card":null,"preprocess":null},{"capture":"addendum_number","path":"addendum_number","type":"string","card":null,"preprocess":null},{"capture":"addendum_year","path":"addendum_year","type":"integer","card":null,"preprocess":null},{"capture":"index_format","path":"index_format","type":"string","card":null,"preprocess":null},{"capture":"issue_number","path":"issue_number","type":"string","card":null,"preprocess":null},{"capture":"test_series","path":"test_series","type":"string","card":null,"preprocess":null},{"capture":"test_id","path":"test_id","type":"string","card":null,"preprocess":null},{"capture":"adopted","path":"adopted","type":"string","card":null,"preprocess":null},{"capture":"supplement","path":"supplements[].supplement","type":"raw","card":null,"preprocess":null}];
 
 /** M2 — the wire keys (the declared paths), declaration order. */
-export const WIRE_KEYS = ["publisher","number","part","year","adopted","supplements[].supplement"] as const;
+export const WIRE_KEYS = ["publisher","number","part","year","edition","month","supplement_code","print_code_sep","print_code","reaffirmation_year","separator","addendum_type","addendum_number","addendum_year","index_format","issue_number","test_series","test_id","adopted","supplements[].supplement"] as const;
 
 /** M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side. */
-export const RENDER_FACES = ["publisher","number","part","year","adopted","supplement"] as const;
+export const RENDER_FACES = ["publisher","number","part","year","edition","month","supplement_code","print_code_sep","print_code","reaffirmation_year","separator","addendum_type","addendum_number","addendum_year","index_format","issue_number","test_series","test_id","adopted","supplement"] as const;
 /** The declared render spec variants, executable via renderBound(). */
 export const RENDER_FACES_DECLARED = [] as const;
 /** M4 — the declared derive (URN) template, or null when the
@@ -48,7 +48,9 @@ export const URN_TEMPLATE: string | null = null;
 /** The declared derive spec names, executable via deriveBound(). */
 export const DERIVE_DECLARED = [] as const;
 
-
+/** The artifact's ordered-choice advisories (lint), verbatim —
+ * ordering is semantic in an ordered-choice grammar. */
+export const ORDER_WARNINGS = ["rule identifier: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)","rule identifier: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)","rule identifier: branches 1 and 4 are order-dependent (shared first bytes; ordered choice is decisive)","rule identifier: branches 1 and 5 are order-dependent (shared first bytes; ordered choice is decisive)","rule identifier: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)","rule identifier: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)","rule identifier: branches 2 and 5 are order-dependent (shared first bytes; ordered choice is decisive)","rule identifier: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)","rule identifier: branches 3 and 5 are order-dependent (shared first bytes; ordered choice is decisive)","rule identifier: branches 4 and 5 are order-dependent (shared first bytes; ordered choice is decisive)"] as const;
 
 /** The engine surface the substrate drives (structurally the
  * parsanol runtime; declared here so the substrate carries no

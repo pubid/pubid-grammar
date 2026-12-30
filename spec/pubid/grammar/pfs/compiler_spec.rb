@@ -852,4 +852,381 @@ RSpec.describe Pubid::Grammar::Pfs::Compiler do
         )
     end
   end
+
+  describe "the committed bsi_pfs outputs (pubid-testsuite#190)" do
+    let(:bsi_definition_path) do
+      File.join(PFS_REPO_ROOT, "definitions/bsi.pfs")
+    end
+
+    it "recompiles definitions/bsi.pfs byte-identically (generation is deterministic)" do
+      dir = Dir.mktmpdir("pfs-golden")
+      result = described_class.compile(
+        bsi_definition_path,
+        source_rel: "definitions/bsi.pfs",
+        flavor_key: "bsi_pfs",
+        grammar_out: File.join(dir, "bsi_pfs.parg"),
+        artifact_out: File.join(dir, "bsi_pfs.json"),
+        repo_root: PFS_REPO_ROOT,
+        parsanol_version: ENV.fetch("PARSANOL_VERSION", "1.5.1.0"),
+      )
+
+      committed = File.read(File.join(PFS_REPO_ROOT, "grammars/bsi_pfs.parg"))
+      expect(result.grammar_text).to eq(committed)
+      expect(File.read(result.artifact_path))
+        .to eq(File.read(File.join(PFS_REPO_ROOT, "artifacts/bsi_pfs.json")))
+    end
+  end
+
+  describe "the #190 declaration surfaces (wrapper/select/map/pad/suffix)" do
+    let(:map_definition) do
+      <<~YAML
+        pfs: 1
+        scheme: mapdemo
+        organization: { name: Demo, publisher: DEMO, prefixes: ["DEMO "] }
+        types:
+          base:
+            key: mdstd
+            title: "Demo Standard"
+            short: "DEMO"
+            tag: "pubid:mapdemo:standard"
+          report:
+            key: mdrep
+            title: "Demo Report"
+            short: "R"
+            tag: "pubid:mapdemo:report"
+            tokens: ["R"]
+        grammar: { digit: "%x30-39" }
+        fields:
+          publisher: { pattern: '("DEMO" / "R")', kind: string }
+          number: { pattern: "1*digit", kind: string }
+          sep:
+            pattern: '(":" / " ")'
+            kind: string
+            map: { ':': colon, ' ': space }
+            render: { colon: ":", space: " " }
+        templates: { canonical: '{publisher} " " {number} {sep} "X"' }
+        urn: { namespace: mapdemo, schema: { atoms: [], types: [] } }
+        examples:
+          positives:
+            - input: "DEMO 1:X"
+              renders: "DEMO 1:X"
+            - input: "DEMO 1 X"
+              renders: "DEMO 1 X"
+      YAML
+    end
+
+    let(:pad_definition) do
+      <<~YAML
+        pfs: 1
+        scheme: paddemo
+        organization: { name: Demo, publisher: DEMO, prefixes: ["DEMO "] }
+        types:
+          base:
+            key: pdstd
+            title: "Demo Standard"
+            short: "DEMO"
+            tag: "pubid:paddemo:standard"
+          report:
+            key: pdrep
+            title: "Demo Report"
+            short: "R"
+            tag: "pubid:paddemo:report"
+            tokens: ["R"]
+        grammar: { digit: "%x30-39" }
+        fields:
+          publisher: { pattern: '("DEMO" / "R")', kind: string }
+          number: { pattern: "1*digit", kind: string }
+          month: { pattern: "2digit", kind: integer, pad: 2 }
+        templates: { canonical: '{publisher} " " {number} ":" {month}' }
+        urn:
+          namespace: paddemo
+          official:
+            - { field: publisher, lower: true }
+            - { field: number }
+            - { field: month }
+          schema:
+            atoms:
+              - { path: month, prefix: month, kind: int }
+            types: []
+        examples:
+          positives:
+            - input: "DEMO 1:09"
+              renders: "DEMO 1:09"
+      YAML
+    end
+
+    let(:wrap_definition) do
+      <<~YAML
+        pfs: 1
+        scheme: wrapdemo
+        organization: { name: Demo, publisher: DEMO, prefixes: ["DEMO "] }
+        types:
+          base:
+            key: wdstd
+            title: "Demo Standard"
+            short: "DEMO"
+            tag: "pubid:wrapdemo:standard"
+          branch:
+            key: wdbr
+            title: "Demo Branch"
+            short: "DEMO"
+            tag: "pubid:wrapdemo:branch"
+            select: branch_sep
+          addendum_document:
+            key: wdad
+            title: "Addendum Document"
+            short: "Addendum"
+            tag: "pubid:wrapdemo:addendum-document"
+            wrapper:
+              select: addendum_number
+              columns: [addendum_number, addendum_year, addendum_type]
+              drop: [addendum_type]
+        grammar: { digit: "%x30-39" }
+        fields:
+          publisher: { pattern: '"DEMO"', kind: string }
+          number: { pattern: "1*digit", kind: string }
+          branch_sep: { pattern: '(":" / " ")', kind: string }
+          addendum_type: { pattern: '"No\\."', kind: string, equality_ignored: true }
+          addendum_number: { pattern: "1*digit", kind: string }
+          addendum_year: { pattern: "4digit", kind: integer }
+        templates:
+          canonical: '({publisher} " " {number} {branch_sep} "Branch" / {publisher} " " {number} ":" {addendum_type} " " {addendum_number} ":" {addendum_year})'
+        urn:
+          namespace: wrapdemo
+          schema:
+            atoms:
+              - { path: branch_sep, prefix: bsep }
+              - { path: addendum_number, prefix: addn }
+              - { path: addendum_year, prefix: addy, kind: int }
+            types: []
+        examples:
+          positives:
+            - input: "DEMO 1:Branch"
+              renders: "DEMO 1:Branch"
+            - input: "DEMO 1:No. 2:1990"
+              renders: "DEMO 1:No. 2:1990"
+      YAML
+    end
+
+    let(:suffix_definition) do
+      <<~YAML
+        pfs: 1
+        scheme: sufdemo
+        organization: { name: Demo, publisher: DEMO, prefixes: ["DEMO "] }
+        types:
+          base:
+            key: sfstd
+            title: "Demo Standard"
+            short: "DEMO"
+            tag: "pubid:sufdemo:standard"
+        grammar: { digit: "%x30-39", upper: "%x41-5A" }
+        fields:
+          publisher: { pattern: '"DEMO"', kind: string }
+          number: { pattern: "1*digit", kind: string }
+          year: { pattern: "4digit", kind: string }
+        supplements:
+          run: supplements
+          item: supplement
+          kind: supplement_kind
+          number: supplement_number
+          number_kind: string
+          date: [year]
+          wrappers:
+            amendment:
+              face: "A"
+              tag: "pubid:sufdemo:amendment"
+              title: "Amendment"
+              fields: [year]
+              mr: [amd, number, year]
+              urn: [amd, number, year]
+              suffix: { word: "AMD", flag: amd_suffix_form }
+          consolidated:
+            tag: "pubid:sufdemo:consolidated-identifier"
+            title: "Consolidated identifier"
+        templates:
+          canonical: '{publisher} " " {number} [":" {year}] [{supplements}]'
+        urn:
+          namespace: sufdemo
+          schema:
+            atoms:
+              - { path: year, prefix: year }
+              - { path: identifiers, prefix: ids, kind: ids }
+            types: []
+        examples:
+          positives:
+            - input: "DEMO 1:1990+A2:1995"
+              renders: "DEMO 1:1990+A2:1995"
+            - input: "DEMO 1 AMD2"
+              renders: "DEMO 1 AMD2"
+      YAML
+    end
+
+    it "applies a declared value map in the generated builder and renders through the face map" do
+      result = compile_definition(map_definition)
+      builder = result.ruby_files.find { |p| p.end_with?("/builder.rb") }
+      source = File.read(builder)
+      expect(source).to include("SEP_MAP = {")
+      expect(source).to include("\":\" => \"colon\",")
+      expect(source).to include("\" \" => \"space\",")
+      expect(source)
+        .to include("identifier.sep = SEP_MAP.fetch(unwrap(data[:sep]).to_s) if data[:sep]")
+      renderer = result.ruby_files.find { |p| p.end_with?("/renderer.rb") }
+      expect(File.read(renderer)).to include("FACE_sep")
+    end
+
+    it "binds a padded integer as text and casts it with base 10" do
+      result = compile_definition(pad_definition)
+      capture = result.captures.fetch("DEMO 1:09")
+      expect(capture.fetch(:month)).to eq("09")
+      expect(capture.fetch(:month)).to be_a(String)
+
+      identifier = result.ruby_files.find { |p| p.end_with?("/identifier.rb") }
+      expect(File.read(identifier)).to include("attribute :month, :integer")
+      builder = result.ruby_files.find { |p| p.end_with?("/builder.rb") }
+      expect(File.read(builder))
+        .to include("identifier.month = Integer(unwrap(data[:month]).to_s, 10) if data[:month]")
+      renderer = result.ruby_files.find { |p| p.end_with?("/renderer.rb") }
+      expect(File.read(renderer)).to include("format(\"%02d\", root.month)")
+    end
+
+    it "rejects pad on a non-integer field" do
+      yaml = pad_definition.sub(
+        'month: { pattern: "2digit", kind: integer, pad: 2 }',
+        'month: { pattern: "2digit", kind: string, pad: 2 }',
+      )
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /fields\.month\.pad: pad applies to an integer field only/,
+        )
+    end
+
+    it "rejects a pad width outside 1..6" do
+      yaml = pad_definition.sub("pad: 2 }", "pad: 9 }")
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /fields\.month\.pad: must be an integer width 1\.\.6/,
+        )
+    end
+
+    it "emits the wrapper type: base leaf, wrapper columns, compact_hash, unwrap" do
+      result = compile_definition(wrap_definition)
+      expect(result.captures.fetch("DEMO 1:No. 2:1990").fetch(:addendum_year)).to eq(1990)
+
+      builder = File.read(result.ruby_files.find { |p| p.end_with?("/builder.rb") })
+      expect(builder).to include("WRAPPER_ADDENDUM_DOCUMENT_COLUMNS = [")
+      expect(builder).to include("return build_wrapper_addendum_document(data) if data[:addendum_number]")
+      expect(builder).to include("def build_wrapper_addendum_document(data)")
+      expect(builder).to include("return Identifiers::Branch if data[:branch_sep]")
+
+      wrapper = File.read(result.ruby_files
+        .find { |p| p.end_with?("/identifiers/addendum_document.rb") })
+      expect(wrapper).to include("attribute :base, ::Pubid::")
+      expect(wrapper).to include("def self.compact_hash(_model, hash)")
+      expect(wrapper).to include("hash.delete(\"addendum_type\")")
+      expect(wrapper).to include("def root")
+
+      identifier = File.read(result.ruby_files.find { |p| p.end_with?("/identifier.rb") })
+      expect(identifier).to include("attribute :addendum_year, :integer")
+      expect(identifier).to include("equality_ignored :addendum_type")
+
+      renderer = File.read(result.ruby_files.find { |p| p.end_with?("/renderer.rb") })
+      expect(renderer).to include("wrapped = nil")
+      expect(renderer)
+        .to include("if root.is_a?(Identifiers::AddendumDocument) && root.base")
+    end
+
+    it "rejects a wrapper type that is also a designation" do
+      yaml = wrap_definition.sub(
+        "    tag: \"pubid:wrapdemo:addendum-document\"\n    wrapper:",
+        "    tag: \"pubid:wrapdemo:addendum-document\"\n    designation: face\n    tokens: [\"AD\"]\n    wrapper:",
+      )
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /types\.addendum_document\.wrapper: a wrapper type is neither adopted nor a designation/,
+        )
+    end
+
+    it "rejects wrapper drop columns outside the wrapper's own columns" do
+      yaml = wrap_definition.sub("drop: [addendum_type]", "drop: [publisher]")
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /types\.addendum_document\.wrapper\.drop: names columns outside the wrapper's own/,
+        )
+    end
+
+    it "rejects a select leaf carrying a wrapper" do
+      yaml = wrap_definition.sub(
+        "    select: branch_sep\n",
+        "    select: branch_sep\n    wrapper:\n      select: branch_sep\n",
+      )
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /types\.branch\.select: a selected leaf is neither adopted, a designation nor a wrapper/,
+        )
+    end
+
+    it "rejects drop columns on a type with no select or wrapper" do
+      yaml = wrap_definition.sub("    select: branch_sep\n", "    drop: [branch_sep]\n")
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /types\.branch\.drop: drop columns belong to a `select:` leaf or a `wrapper:` type/,
+        )
+    end
+
+    it "emits the supplement suffix face: grammar rule, flag, renderer member branch" do
+      result = compile_definition(suffix_definition)
+      expect(result.grammar_text).to include("\"A\" as supplement_kind \"MD\" as supplements_suffix")
+      expect(result.captures.fetch("DEMO 1 AMD2").to_s).to include("supplements_suffix")
+
+      builder = File.read(result.ruby_files.find { |p| p.end_with?("/builder.rb") })
+      expect(builder)
+        .to include("attrs[:amd_suffix_form] = true if unwrap(item[:supplements_suffix] || item[\"supplements_suffix\"])")
+      expect(builder).to include("item[:supplements_suffix]")
+
+      amendment = File.read(result.ruby_files
+        .find { |p| p.end_with?("/identifiers/amendment.rb") })
+      expect(amendment)
+        .to include("attribute :amd_suffix_form, :boolean, default: -> { false }")
+
+      renderer = File.read(result.ruby_files.find { |p| p.end_with?("/renderer.rb") })
+      expect(renderer)
+        .to include("member.is_a?(Identifiers::Amendment) && member.amd_suffix_form")
+      expect(renderer).to include("run << \" AMD\#{member.number.to_s.match?(/\\A\\d+\\z/) ? '' : ' '}\#{member.number}\"")
+    end
+
+    it "rejects a suffix word not opening with the wrapper face" do
+      yaml = suffix_definition.sub("word: \"AMD\"", "word: \"BMD\"")
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /supplements\.wrappers\.amendment\.suffix\.word: must be an upper-case word opening with the wrapper face/,
+        )
+    end
+
+    it "rejects a suffix flag that is not a lower-case column name" do
+      yaml = suffix_definition.sub("flag: amd_suffix_form", "flag: \"AMD Flag\"")
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /supplements\.wrappers\.amendment\.suffix\.flag: must be a lower-case column name/,
+        )
+    end
+
+    it "rejects the suffix face without the extended wrapper shape" do
+      yaml = suffix_definition
+        .sub("number_kind: string\n  date: [year]\n", "number_kind: integer\n  date: []\n")
+        .sub(/  consolidated:\n    tag: "pubid:sufdemo:consolidated-identifier"\n    title: "Consolidated identifier"\n/, "")
+      expect { validate_definition(yaml) }
+        .to raise_error(
+          Pubid::Grammar::Pfs::InvalidDefinition,
+          /supplements\.wrappers\.amendment\.suffix: the suffix face needs the extended wrapper shape/,
+        )
+    end
+  end
 end

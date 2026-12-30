@@ -1,5 +1,5 @@
 # PFS-generated grammar — DO NOT EDIT BY HAND.
-# Source: definitions/bsi.pfs (pfs:1) sha256:e8126cde50a41d8f0e6d8f3ec7e6d2717880637ee2cbce0fdae0ca6b0ee90a8e
+# Source: definitions/bsi.pfs (pfs:1) sha256:5f87d98568faa39bbba109a7e7032cf72c8b96a43c03f1c8abc03c01da80abc9
 # Compiler: pubid/grammar/pfs 2.0.0
 # Flavor key: bsi_pfs (grammar PubidBsiPfs)
 # Regenerate: ruby scripts/pfs compile definitions/bsi.pfs --as bsi_pfs
@@ -35,14 +35,30 @@ grammar PubidBsiPfs version "2.0.0" edition 2 {
   supplement_month = 2*digit
   digit = %x30-39
   alpha = %x41-5A / %x61-7A
+  upper = %x41-5A
+  lower = %x61-7A
 
   # Fields: one capture rule per declared field; the whole pattern
   # is the capture.
-  bsi_publisher = (("BS" / "PAS" / "PD" / "DD" / "TS" / "AMD")) as publisher
-  bsi_number = (1*(%x30-39) [%x41-5A]) as number
-  bsi_part = (1*(digit / alpha) *(("." / "-") 1*(digit / alpha))) as part
+  bsi_publisher = (("Flex" / "BS" / "PAS" / "PD" / "DD" / "TS" / "AMD")) as publisher
+  bsi_number = (1*(%x30-39) [%x41-5A !(" " alpha)]) as number
+  bsi_part = (1*(digit / alpha / "." / "&" / " ")) as part
   bsi_year = (4digit) as year
-  bsi_adopted = (( ( "EN" / "CEN" / "CLC" / "HD" / "ENV" / "ES" / "CR" / "CWA" / "ISO" / "IEC" ) ( *( !(bsi_supplement) ( %x01-09 / %x0B-10FFFF ) ) ) )) as adopted
+  bsi_edition = (1*(digit / ".")) as edition
+  bsi_month = (2digit) as month
+  bsi_supplement_code = (((1*upper *(upper / lower / digit)) / (1*digit 1*(upper / lower))) [" " ("and" / "&") " " (1*(digit / upper / lower)) "/" (1*(digit / upper / lower))]) as supplement_code
+  bsi_print_code_sep = (":" / (" " &(%x41-5A))) as print_code_sep
+  bsi_print_code = (!("Introduction" / "Guiding principles" / "General Introduction" / "Auxiliaries" / "Auxiliary" / "Aux" / "Divisions" / "Division" / "Divs" / "Chapters" / "Chapter" / "Test Chart" / "Extract" / "Method" / "Methods" / "Section" / "Sections" / "Index" / "Supplementary" / "Supplement" / "Explanatory" / "Addendum" / "AMD" / "Amd" / "Amendment" / "AC" / "DISC" / ("N" 1*digit) / ("C" 1*digit)) 1*(upper / lower / digit / "/" / "-") [" " 1*(upper / lower / digit)] &(":")) as print_code
+  bsi_reaffirmation_year = (2*4digit) as reaffirmation_year
+  bsi_separator = (":" / " ") as separator
+  bsi_addendum_type = ("No.") as addendum_type
+  bsi_addendum_number = (1*digit) as addendum_number
+  bsi_addendum_year = (4digit) as addendum_year
+  bsi_index_format = ((":" / " ")) as index_format
+  bsi_issue_number = (1*digit) as issue_number
+  bsi_test_series = (1*(digit / upper)) as test_series
+  bsi_test_id = (1*(digit / upper)) as test_id
+  bsi_adopted = (( ( "EN" / "CEN" / "CLC" / "HD" / "ENV" / "ES" / "CR" / "CWA" / "ISO" / "IEC" / "IWA" / ("CISPR" " " "TR") / ("CISPR" "/" "TR") ) ( *( !(bsi_supplement) !(" (R" 2*4digit ")" !ANY) ( %x01-09 / %x0B-10FFFF ) ) ) )) as adopted
 
   # Supplement run (compiled from the supplements declaration):
   # each item binds its separator, kind face, ordinal and date
@@ -53,6 +69,7 @@ grammar PubidBsiPfs version "2.0.0" edition 2 {
   bsi_supplement_amendment = {
     ("/" as supplements_slash / "+" as supplements_plus)
     "A" as supplement_kind bsi_supplement_number [":" bsi_supplements_year]
+    / (" " "A" as supplement_kind "MD" as supplements_suffix [" "] (1*digit / 1*upper) as supplement_number)
   }
   bsi_supplement_corrigendum = {
     ("/" as supplements_slash / "+" as supplements_plus)
@@ -64,7 +81,13 @@ grammar PubidBsiPfs version "2.0.0" edition 2 {
   # Identifier rule: the canonical template first, then the
   # declared alternates (parse-in spellings; they normalize to the
   # canonical render face).
-  identifier = ( bsi_publisher " " bsi_adopted / bsi_publisher " " bsi_number ["-" bsi_part] [":" bsi_year] ) [bsi_supplements]
+  identifier = {
+    ( bsi_publisher " " bsi_number " v" bsi_edition [":" bsi_year ["-" bsi_month]] / bsi_publisher " " bsi_number ["-" bsi_part] [":" bsi_year] bsi_separator "Addendum" [" " bsi_addendum_type] " " bsi_addendum_number ":" bsi_addendum_year / bsi_publisher " " bsi_number bsi_index_format "Index" [" Issue " bsi_issue_number] ":" bsi_year / bsi_publisher " " bsi_number ":" bsi_test_series ":" bsi_test_id ":" bsi_year / bsi_publisher " " bsi_adopted / bsi_publisher " " bsi_number ["-" bsi_part] ["/" bsi_supplement_code] [bsi_print_code_sep bsi_print_code] [":" bsi_year] ) [bsi_supplements] [" (R" bsi_reaffirmation_year ")"]
+    / "BSI " bsi_publisher " " bsi_number " v" bsi_edition [":" bsi_year ["-" bsi_month]]
+    / "BS " bsi_publisher " " bsi_number " v" bsi_edition [":" bsi_year ["-" bsi_month]]
+    / "BSI " bsi_publisher " " bsi_number ": v" bsi_edition ":" bsi_year ["-" bsi_month]
+    / "BSI " bsi_publisher " " bsi_number " v" bsi_edition " " bsi_year ["-" bsi_month]
+  }
   entry identifier: identifier
 
   # Typed model bindings: every bound capture lands on the
@@ -74,6 +97,20 @@ grammar PubidBsiPfs version "2.0.0" edition 2 {
     number -> number (string)
     part -> part (string)
     year -> year (string)
+    edition -> edition (string)
+    month -> month (string)
+    supplement_code -> supplement_code (string)
+    print_code_sep -> print_code_sep (string)
+    print_code -> print_code (string)
+    reaffirmation_year -> reaffirmation_year (string)
+    separator -> separator (string)
+    addendum_type -> addendum_type (string)
+    addendum_number -> addendum_number (string)
+    addendum_year -> addendum_year (integer)
+    index_format -> index_format (string)
+    issue_number -> issue_number (string)
+    test_series -> test_series (string)
+    test_id -> test_id (string)
     adopted -> adopted (string)
     supplement -> supplements[].supplement (raw)
   }
@@ -103,6 +140,31 @@ grammar PubidBsiPfs version "2.0.0" edition 2 {
     accept "BS 10125:2014+A1:2016"
     accept "BS EN 1005-1:2001+A1:2008"
     accept "BS 646:1958+A2:2013"
+    accept "BSI Flex 1886 v2.0:2024-09"
+    accept "BSI Flex 335 v2.0:2024"
+    accept "BSI Flex 6228 v1:2022-03"
+    accept "BS 4114 CI:1967"
+    accept "BS 1428:B2:1953"
+    accept "BS 1133/9C:1967"
+    accept "BS 499-2C:1999 (R12)"
+    accept "BS 1501-2 Addendum No. 1:1973"
+    accept "BS 1902-2.3:Addendum No. 1:1976"
+    accept "BS 2000-0:Addendum 1:1983"
+    accept "BS 449-2:1969 Addendum No. 1:1975"
+    accept "BS 6034:1981:Addendum No. 1:1986"
+    accept "BS 7671 AMD2"
+    accept "BS 6305:1992 AMD1"
+    accept "BS EN 60335-2-27 AMD2"
+    accept "BS EN 60335-2-53 AMD AA"
+    accept "PD 5500 AMD1"
+    accept "BS 5000:Index:1981"
+    accept "BS 185 Index:1963"
+    accept "BS 5000 Index Issue 4:1980"
+    accept "BS 1006:B01C:LFS8:1987"
+    accept "PD CISPR TR 16-3:2003"
+    accept "PD IWA 18:2016"
+    accept "BS ISO 12640:1997 (R03)"
+    accept "BS ISO/IEC 10918-1:1994 (R01)"
     reject "nonsense"
     reject "BS"
     reject "EN 1325"
@@ -110,8 +172,6 @@ grammar PubidBsiPfs version "2.0.0" edition 2 {
     reject "BS 2X 26:2001"
     reject "DISC PD 0005:1995"
     reject "BS A 103:2025"
-    reject "BSI Flex 1886 v2.0:2024-09"
-    reject "BS 7671 AMD2"
     reject "BS 1000[9]:1971"
     reject "BS 1580:Parts 1 and 2:1962"
     reject "BS CISPR 12:1997"
@@ -120,7 +180,6 @@ grammar PubidBsiPfs version "2.0.0" edition 2 {
     reject "BS 7722:2006 BOOK"
     reject "BS 31100:2021 ExComm"
     reject "BS 1425:Supplement No. 1:1966"
-    reject "BS 185 Index:1962"
     reject "BS 2782-10:Method 1006:1978"
     reject "BS 1902-2.3:Addendum No.  1:1976"
     example "BS 10005:1995" { publisher: "BS" number: "10005" year: "1995" }
@@ -145,5 +204,30 @@ grammar PubidBsiPfs version "2.0.0" edition 2 {
     example "BS 10125:2014+A1:2016" { publisher: "BS" number: "10125" year: "2014" }
     example "BS EN 1005-1:2001+A1:2008" { publisher: "BS" adopted: "EN 1005-1:2001" }
     example "BS 646:1958+A2:2013" { publisher: "BS" number: "646" year: "1958" }
+    example "BSI Flex 1886 v2.0:2024-09" { publisher: "Flex" number: "1886" year: "2024" edition: "2.0" month: "09" }
+    example "BSI Flex 335 v2.0:2024" { publisher: "Flex" number: "335" year: "2024" edition: "2.0" }
+    example "BSI Flex 6228 v1:2022-03" { publisher: "Flex" number: "6228" year: "2022" edition: "1" month: "03" }
+    example "BS 4114 CI:1967" { publisher: "BS" number: "4114" year: "1967" print_code_sep: " " print_code: "CI" }
+    example "BS 1428:B2:1953" { publisher: "BS" number: "1428" year: "1953" print_code_sep: ":" print_code: "B2" }
+    example "BS 1133/9C:1967" { publisher: "BS" number: "1133" year: "1967" supplement_code: "9C" }
+    example "BS 499-2C:1999 (R12)" { publisher: "BS" number: "499" part: "2C" year: "1999" reaffirmation_year: "12" }
+    example "BS 1501-2 Addendum No. 1:1973" { publisher: "BS" number: "1501" part: "2 Addendum No. 1" year: "1973" }
+    example "BS 1902-2.3:Addendum No. 1:1976" { publisher: "BS" number: "1902" part: "2.3" separator: ":" addendum_type: "No." addendum_number: "1" addendum_year: 1976 }
+    example "BS 2000-0:Addendum 1:1983" { publisher: "BS" number: "2000" part: "0" separator: ":" addendum_number: "1" addendum_year: 1983 }
+    example "BS 449-2:1969 Addendum No. 1:1975" { publisher: "BS" number: "449" part: "2" year: "1969" separator: " " addendum_type: "No." addendum_number: "1" addendum_year: 1975 }
+    example "BS 6034:1981:Addendum No. 1:1986" { publisher: "BS" number: "6034" year: "1981" separator: ":" addendum_type: "No." addendum_number: "1" addendum_year: 1986 }
+    example "BS 7671 AMD2" { publisher: "BS" number: "7671" }
+    example "BS 6305:1992 AMD1" { publisher: "BS" number: "6305" year: "1992" }
+    example "BS EN 60335-2-27 AMD2" { publisher: "BS" adopted: "EN 60335-2-27" }
+    example "BS EN 60335-2-53 AMD AA" { publisher: "BS" adopted: "EN 60335-2-53" }
+    example "PD 5500 AMD1" { publisher: "PD" number: "5500" }
+    example "BS 5000:Index:1981" { publisher: "BS" number: "5000" year: "1981" index_format: ":" }
+    example "BS 185 Index:1963" { publisher: "BS" number: "185" year: "1963" index_format: " " }
+    example "BS 5000 Index Issue 4:1980" { publisher: "BS" number: "5000" year: "1980" index_format: " " issue_number: "4" }
+    example "BS 1006:B01C:LFS8:1987" { publisher: "BS" number: "1006" year: "1987" test_series: "B01C" test_id: "LFS8" }
+    example "PD CISPR TR 16-3:2003" { publisher: "PD" adopted: "CISPR TR 16-3:2003" }
+    example "PD IWA 18:2016" { publisher: "PD" adopted: "IWA 18:2016" }
+    example "BS ISO 12640:1997 (R03)" { publisher: "BS" reaffirmation_year: "03" adopted: "ISO 12640:1997" }
+    example "BS ISO/IEC 10918-1:1994 (R01)" { publisher: "BS" reaffirmation_year: "01" adopted: "ISO/IEC 10918-1:1994" }
   }
 }
