@@ -893,6 +893,8 @@ module Pubid
               edition_affix_source(segment)
             elsif segment.affix
               "segments << #{segment.affix.inspect} + #{urn_field_reader(segment.name)}.to_s#{lower_suffix(segment)} if #{urn_field_guard(segment.name)}"
+            elsif field&.pad
+              "segments << format(\"%0#{field.pad}d\", #{urn_field_reader(segment.name)}) if #{urn_field_guard(segment.name)}"
             elsif segment.lower
               "segments << #{urn_field_reader(segment.name)}.to_s.downcase if #{urn_field_guard(segment.name)}"
             else
@@ -1001,6 +1003,10 @@ module Pubid
           return false unless scheme_mode? && definition.adopted&.identity == "root_through"
           return false if definition.adopted&.edition && name == "edition"
           return false if name == "publisher"
+          # The wrapper-owned month column is never root-through (the
+          # adopted document is another flavor's identifier and has no
+          # such column); the declared face is the wrapper's own.
+          return false if name == "month"
 
           true
         end
@@ -1246,6 +1252,7 @@ module Pubid
                     def self.polymorphic_name
                       #{wrapper.tag.inspect}
                     end
+                    #{wrapper_suffix_source(wrapper).strip.empty? ? '' : wrapper_suffix_source(wrapper)}#{wrapper.suffix ? wrap_suffix_attr(wrapper.suffix) : ''}
                   end
                 end
               end
@@ -1417,7 +1424,9 @@ module Pubid
         # is not an adopted wrapper (the hook builds those).
         def default_type
           @default_type ||= begin
-            defaults = definition.types.select { |t| Array(t.tokens).empty? && !t.adopted }
+            defaults = definition.types.select do |t|
+              Array(t.tokens).empty? && !t.adopted && !t.wrapper && !t.select
+            end
             raise Error, "exactly one token-free non-adopted type is required " \
                          "(the default class)" if defaults.size != 1
 
@@ -1479,6 +1488,26 @@ module Pubid
         # separator, the interpretation-sheet and draft-amendment
         # columns), declared with its `default:` and `equality_ignored:`
         # declaration so to_hash and == follow the coded shape.
+        # True when the definition declares a plain string `edition` field:
+        # the shared Components::Edition column is retyped to String (the
+        # coded BSI Flex shape — "v2.0" stored and rendered as a string).
+        def edition_string_field?
+          definition.fields.any? do |f|
+            f.name == "edition" && f.kind == "string" && !f.builder_only && !f.fold
+          end
+        end
+
+        # The types declared `wrapper:` — their class carries the base
+        # leaf built from the same captures plus the wrapper's own columns.
+        def wrapper_types
+          definition.types.select(&:wrapper)
+        end
+
+        # Every wrapper-owned column across the declared wrapper types.
+        def wrapper_columns
+          wrapper_types.flat_map { |type| type.wrapper.columns }
+        end
+
         def plain_model_columns
           return [] unless scheme_mode?
 
@@ -1488,6 +1517,34 @@ module Pubid
               !(date_binding && date_binding.fields.include?(field.name)) &&
               !%w[version type guide].include?(field.name)
           end
+        end
+
+        # The value-mapped model columns: a plain string column declared
+        # with `map:` stores the mapped value, never the captured spelling
+        # (the index separator ":" / " " stores "colon" / "space" — the
+        # coded spelling facet the renderer's `render:` map prints back).
+        def mapped_model_columns
+          plain_model_columns.select(&:map)
+        end
+
+        # One column's builder assignment: the declared `map:` translates
+        # the captured spelling into the stored value first (fail-closed
+        # on an off-table capture); otherwise the capture lands whole.
+        def column_assignment(field)
+          return "identifier.#{field.name} = data[:#{field.name}] if data[:#{field.name}]" if field.kind == "integer" && !field.pad
+
+          if field.kind == "integer" && field.pad
+            # A padded numeric column binds as text (the engine's
+            # integer cast refuses the zero-padded capture); the
+            # builder casts it with base 10 ("09" -> 9).
+            return "identifier.#{field.name} = Integer(unwrap(data[:#{field.name}]).to_s, 10) if data[:#{field.name}]"
+          end
+
+          if field.map
+            return "identifier.#{field.name} = #{field.name.upcase}_MAP.fetch(unwrap(data[:#{field.name}]).to_s) if data[:#{field.name}]"
+          end
+
+          "identifier.#{field.name} = present_string(data[:#{field.name}]) if data[:#{field.name}]"
         end
 
         def scheme_identifier_file
@@ -1509,6 +1566,13 @@ module Pubid
           extra_rows = numeric_model_columns
             .map { |field| "\n\n                  attribute :#{field.name}, :#{field.kind}" }
             .join
+          # The shared `edition` column is Components::Edition by default; a
+          # definition that declares a plain string `edition` field (the BSI
+          # Flex face: "v2.0") retypes the shared column to String, the coded
+          # flavor's own declaration.
+          if edition_string_field?
+            extra_rows += "\n\n                  attribute :edition, :string"
+          end
           extra_rows += plain_model_columns.map do |field|
             line = "\n\n                  attribute :#{field.name}, :string"
             line += ", default: -> { #{field.default.inspect} }" if field.default
@@ -1743,6 +1807,15 @@ module Pubid
             end
             lines << "      }.freeze"
           end
+          mapped_model_columns.each do |field|
+            lines << ""
+            lines << "      # The captured spelling → the stored #{field.name} column (the"
+            lines << "      # declared `map:`; an off-table capture is a KeyError, never a"
+            lines << "      # silent pass-through)."
+            lines << "      #{field.name.upcase}_MAP = {"
+            field.map.each { |token, value| lines << "        #{token.inspect} => #{value.inspect}," }
+            lines << "      }.freeze"
+          end
           if adopted
             lines << ""
             lines << "      # The model column the adopted document lands on (the vendored"
@@ -1754,6 +1827,14 @@ module Pubid
                 lines << "      ADOPTED_EDITION_KIND = \"edition\""
               end
             end
+          end
+          wrapper_types.each do |type|
+            lines << ""
+            lines << "      # The #{type.name} wrapper's own columns (the declared"
+            lines << "      # `wrapper.columns`): kept off the base leaf, set on the wrapper."
+            lines << "      WRAPPER_#{type.name.upcase}_COLUMNS = ["
+            type.wrapper.columns.each { |column| lines << "        #{column.inspect}," }
+            lines << "      ].freeze"
           end
           lines << ""
           lines << "      def self.build(parsed_data)"
@@ -1792,6 +1873,12 @@ module Pubid
             lines << "        return implicit if implicit"
             lines << ""
           end
+          wrapper_types.each do |type|
+            lines << "        # The declared wrapper type: its selecting capture present,"
+            lines << "        # the base leaf is built from the same captures and wrapped."
+            lines << "        return build_wrapper_#{type.name}(data) if data[:#{type.wrapper.select}]"
+            lines << ""
+          end
           lines << "        identifier = locate_identifier_klass(data).new"
           lines << "        assign_attributes(identifier, data)"
           lines << "        identifier"
@@ -1799,10 +1886,18 @@ module Pubid
           lines << ""
           lines << "      # The class each reference selects: the type-position token"
           lines << "      # first, then the publisher-position token (the publisher-type"
-          lines << "      # faces CR/CWA/…), then the token-free default class."
+          if definition.types.any?(&:select)
+            lines << "      # faces CR/CWA/…), then the `select:` leaves (a class picked"
+            lines << "      # by the presence of its capture), then the token-free default."
+          else
+            lines << "      # faces CR/CWA/…), then the token-free default class."
+          end
           lines << "      def locate_identifier_klass(data)"
           lines << "        token = data[:guide] || data[:type]"
           lines << "        token ||= data[:publisher] if TYPE_TOKENS.key?(data[:publisher].to_s)"
+          definition.types.select(&:select).each do |type|
+            lines << "        return Identifiers::#{camelize(type.name)} if data[:#{type.select}]"
+          end
           lines << "        name = token ? TYPE_TOKENS.fetch(token.to_s, DEFAULT_TYPE) : DEFAULT_TYPE"
           lines << "        Identifiers.const_get(name)"
           lines << "      end"
@@ -1819,18 +1914,28 @@ module Pubid
           lines << "        identifier.number = data[:number]&.to_s"
           lines << "        identifier.part = data[:part]&.to_s"
           lines << "        identifier.version = present_string(data[:version])"
+          if edition_string_field?
+            lines << "        identifier.edition = present_string(data[:edition]) if data[:edition]"
+          end
           # The numeric-kind columns (issue #151): the binding casts the
           # capture to an Integer, so the column takes the bound value
           # whole — a numeric column stores a number, never a string.
           numeric_model_columns.each do |field|
-            lines << "        identifier.#{field.name} = data[:#{field.name}] if data[:#{field.name}]"
+            if field.pad
+              # A padded numeric column binds as text (the engine's
+              # integer cast refuses the zero-padded capture); the
+              # builder casts it with base 10 ("09" -> 9).
+              lines << "        identifier.#{field.name} = Integer(unwrap(data[:#{field.name}]).to_s, 10) if data[:#{field.name}]"
+            else
+              lines << "        identifier.#{field.name} = data[:#{field.name}] if data[:#{field.name}]"
+            end
           end
           # The plain declared model columns (the sheet, the part
           # separator, the trailing-facet columns): the capture lands on
           # the string column the shared canonicalization reads its
           # declared default against.
           plain_model_columns.each do |field|
-            lines << "        identifier.#{field.name} = present_string(data[:#{field.name}]) if data[:#{field.name}]"
+            lines << "        #{column_assignment(field)}"
           end
           if designation_types.any?
             lines << "        # A designation token selects the class but is not a publisher:"
@@ -1889,6 +1994,24 @@ module Pubid
           lines << ""
           lines << "        capture"
           lines << "      end"
+          wrapper_types.each do |type|
+            lines << "      # The #{type.title} wrapper (the declared `wrapper:` surface): the"
+            lines << "      # base leaf receives every capture BUT the wrapper's own columns;"
+            lines << "      # the wrapper carries those plus the base under `base`."
+            lines << "      def build_wrapper_#{type.name}(data)"
+            lines << "        columns = WRAPPER_#{type.name.upcase}_COLUMNS"
+            lines << "        base_data = data.reject { |key, _| columns.include?(key.to_s) }"
+            lines << "        base = locate_identifier_klass(base_data).new"
+            lines << "        assign_attributes(base, base_data)"
+            lines << "        identifier = Identifiers::#{camelize(type.name)}.new(base: base)"
+            type.wrapper.columns.each do |column|
+              field = definition.fields.find { |f| f.name == column }
+              lines << "        #{column_assignment(field)}" if field && field.kind != "list"
+            end
+            lines << "        identifier"
+            lines << "      end"
+            lines << ""
+          end
           lines.concat(scheme_supplement_fold_lines(supplements)) if supplements
           lines << "    end"
           lines << "  end"
@@ -1901,6 +2024,12 @@ module Pubid
         # The supplement fold: the plus run synthesizes the declared
         # consolidated bundle (the base first, members baseless); the
         # slash run makes the outermost-last standalone chain.
+        # True when any wrapper declares the keyword suffix face (the
+        # run's suffix item belongs to the consolidated bundle).
+        def suffix_wrappers?
+          definition.supplements&.wrappers&.any?(&:suffix) || false
+        end
+
         def scheme_supplement_fold_lines(supplements)
           wrapper_map = supplements.wrappers.map do |wrapper|
             "        \"#{wrapper.face}\" => Identifiers::#{camelize(wrapper.name)},"
@@ -1922,7 +2051,7 @@ module Pubid
             "          inner = inner.values.first if inner.values.all?(Hash)",
             "          inner",
             "        end",
-            "        if items.any? { |item| item[:supplements_plus] || item[\"supplements_plus\"] }",
+            "        if items.any? { |item| item[:supplements_plus] || item[\"supplements_plus\"]#{suffix_wrappers? ? ' || item[:supplements_suffix] || item["supplements_suffix"]' : ''} }",
             *(if supplements.consolidated&.marker.nil?
                 [
                   "          # The declared marker-less bundle (the coded-BSI shape): each",
@@ -1946,6 +2075,11 @@ module Pubid
             "        attrs[:base] = base if base",
             integer ? "        attrs[:number] = number.to_i" : "        attrs[:number] = present_string(number)",
           ]
+          supplements.wrappers.each do |wrapper|
+            next unless (suffix = wrapper.suffix)
+
+            lines << "        attrs[:#{suffix.flag}] = true if unwrap(item[:supplements_suffix] || item[\"supplements_suffix\"])"
+          end
           supplements.date.each do |column|
             capture = "supplements_#{column}"
             lines << "        attrs[:#{column}] = present_string(unwrap(item[:#{capture}] || item[\"#{capture}\"]))"
@@ -2178,10 +2312,17 @@ module Pubid
           item_names = definition.fields
             .select { |f| f.kind == "list" && f.item }.map(&:item)
           lines = []
+          owned = wrapper_columns
           definition.fields.each do |field|
             next if item_names.include?(field.name)
             next if field.builder_only && field.name != adopted_field &&
                     field.name != fragment_field && field.name != run_name
+            # A wrapper-owned column reads the wrapper, never the base leaf
+            # the renderer unwrapped to (the leaf carries no such value).
+            if owned.include?(field.name)
+              lines << "          #{field.name}: wrapped ? wrapped.#{field.name} : nil,"
+              next
+            end
 
             if field.name == run_name
               next # the run is composed by the walker; set after the view
@@ -2203,6 +2344,8 @@ module Pubid
               lines << "          #{field.name}: root.#{field.name}.to_a.any? ? root.#{field.name}.map { |item| \"#{glue}\#{item.respond_to?(:body) ? item.body : item}\" }.join : nil,"
             elsif date_binding&.fields&.include?(field.name)
               lines << "          #{field.name}: root.date&.#{field.name},"
+            elsif field.pad
+              lines << "          #{field.name}: root.#{field.name}.nil? ? nil : format(\"%0#{field.pad}d\", root.#{field.name}),"
             elsif field.render.is_a?(Hash)
               # A mapped column: the stored value renders through the
               # declared face map ("pren" renders "prEN").
@@ -2334,10 +2477,33 @@ module Pubid
             lines << "          root = root.base"
             lines << "        end"
             if definition.supplements.consolidated
-              lines << "        members&.each do |member|"
-              lines << "          run << \"+\#{member.supplement_notation}\""
-              lines << "        end"
+              suffix_wrappers = definition.supplements.wrappers.select(&:suffix)
+              if suffix_wrappers.any?
+                lines << "        members&.each do |member|"
+                suffix_wrappers.each_with_index do |wrapper, i|
+                  kw = i.zero? ? "if" : "elsif"
+                  lines << "          #{kw} member.is_a?(Identifiers::#{camelize(wrapper.name)}) && member.#{wrapper.suffix.flag}"
+                  lines << "            run << \" #{wrapper.suffix.word}\#{member.number.to_s.match?(/\\A\\d+\\z/) ? '' : ' '}\#{member.number}\""
+                end
+                lines << "          else"
+                lines << "            run << \"+\#{member.supplement_notation}\""
+                lines << "          end"
+                lines << "        end"
+              else
+                lines << "        members&.each do |member|"
+                lines << "          run << \"+\#{member.supplement_notation}\""
+                lines << "        end"
+              end
             end
+          end
+          # The declared wrapper types: the base leaf is the face's
+          # document; the wrapper stays at hand for its own columns.
+          lines << "        wrapped = nil" unless wrapper_types.empty?
+          wrapper_types.each do |type|
+            lines << "        if root.is_a?(Identifiers::#{camelize(type.name)}) && root.base"
+            lines << "          wrapped = root"
+            lines << "          root = root.base"
+            lines << "        end"
           end
           lines << "        view = {"
           lines.concat(scheme_view_lines)
@@ -2404,6 +2570,11 @@ module Pubid
             lines << "          wrapper.prepend(*wrapper_segments(id))"
             lines << "          id = id.base"
             lines << "        end"
+          end
+          wrapper_types.each do |type|
+            lines << "        # The declared wrapper reads through to its base document"
+            lines << "        # (the official URN is the base's own)."
+            lines << "        id = id.base if id.is_a?(Identifiers::#{camelize(type.name)}) && id.base"
           end
           lines << "        @identifier = id"
           lines << "        parts = [\"urn\", urn_namespace]"
@@ -2680,6 +2851,47 @@ module Pubid
               lines << "        attribute :edition, #{edition_type}"
             end
           end
+          if type.select && !type.drop.empty?
+            lines << ""
+            lines << "        # The selected leaf's render-only facets: the face reads"
+            lines << "        # them off the object, the wire never carries them."
+            lines << "        def self.compact_hash(_model, hash)"
+            type.drop.each do |column|
+              lines << "          hash.delete(#{column.inspect})"
+            end
+            lines << "        end"
+          end
+          if type.wrapper
+            lines << ""
+            lines << "        # The wrapper's base document (the declared `wrapper:`"
+            lines << "        # surface): the leaf built from the same captures,"
+            lines << "        # carried under the uniform `base` slot."
+            lines << "        attribute :base, ::Pubid::#{module_name}::Identifier"
+            lines << ""
+            lines << "        def root"
+            lines << "          base ? base.root : self"
+            lines << "        end"
+            lines << ""
+            lines << "        # The wrapper carries no identity of its own (the coded"
+            lines << "        # RootIdentity shape): the MR slug reads the base document."
+            lines << "        def mr_number_with_part"
+            lines << "          base ? base.mr_number_with_part : super"
+            lines << "        end"
+            lines << ""
+            lines << "        def mr_year"
+            lines << "          base ? base.mr_year : super"
+            lines << "        end"
+            unless type.wrapper.drop.empty?
+              lines << ""
+              lines << "        # The declared render-only facets: the face reads them"
+              lines << "        # off the object, the wire never carries them."
+              lines << "        def self.compact_hash(_model, hash)"
+              type.wrapper.drop.each do |column|
+                lines << "          hash.delete(#{column.inspect})"
+              end
+              lines << "        end"
+            end
+          end
           lines << ""
           lines << "        # The scheme-canonical wire tag declared in the definition:"
           lines << "        # to_hash stays byte-identical with the scheme's coded"
@@ -2731,12 +2943,20 @@ module Pubid
                     def self.polymorphic_name
                       #{wrapper.tag.inspect}
                     end
-                    #{wrapper_suffix_source(wrapper).strip.empty? ? '' : wrapper_suffix_source(wrapper)}
+                    #{wrapper_suffix_source(wrapper).strip.empty? ? '' : wrapper_suffix_source(wrapper)}#{wrapper.suffix ? wrap_suffix_attr(wrapper.suffix) : ''}
                   end
                 end
               end
             end
           RUBY
+        end
+
+        # The keyword suffix face's boolean column on the wrapper class
+        # (true when the item came from the suffix spelling — " AMD2").
+        def wrap_suffix_attr(suffix)
+          "\n                    # The keyword suffix face's flag: true when the item\n" \
+            "                    # came from the \" #{suffix.word}\" spelling.\n" \
+            "                    attribute :#{suffix.flag}, :boolean, default: -> { false }"
         end
 
         # The wrapper subclass's MR suffix from its declared segments:

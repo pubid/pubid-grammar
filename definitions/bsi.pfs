@@ -48,88 +48,108 @@
 # face.
 #
 # ---------------------------------------------------------------------------
-# The tier-B/C ledger (issue #151): every corpus family the composition
-# does NOT absorb, with the fail-closed reason it cannot compose under
-# the declared surface today. The rows stay pinned in pubid's
-# spec/pubid/bsi_pfs/parity_spec.rb (653 unabsorbed after the AMD
-# composition); a family composes only by ADDING the declaration
-# surface it needs, never by relaxing a parity expectation.
+# The tier-B/C ledger (issue #151, re-measured for pubid-testsuite#190): the
+# corpus families the composition does NOT absorb, with the fail-closed
+# reason it cannot compose under the declared surface today. The rows stay
+# pinned in pubid's spec/pubid/bsi_pfs/parity_spec.rb; a family composes
+# only by ADDING the declaration surface it needs, never by relaxing a
+# parity expectation.
 #
-#   COMPOSED under v2:
+#   COMPOSED under v2 / #190:
 #   standalone_amendment (4) — the face-only designation (above).
+#   addendum_document (21 of 22) — the `wrapper:` type over the base leaf
+#     (the "Addendum No. n"/"Addendum n" faces, the mid-face base year,
+#     the typed addendum_year and the render-only "No." dropped from the
+#     wire); one row left (BS CECC 90000) needs the CECC flex_prefix.
+#   flex (30) — the designation face type: string edition ("v2.0"), the
+#     zero-padded integer month, the prefixed/separator alias spellings.
+#   index (13) — the `select:` leaf picked by the mapped index_format
+#     separator facet ("colon"/"space") and the optional Issue ordinal.
+#   test_method (6) — the `select:` leaf carrying test_series/test_id.
+#   the AMD keyword supplement suffix ("BS 7671 AMD2", "BS EN 60335-2-27
+#     AMD2", "BS EN 60335-2-53 AMD AA") — the wrapper `suffix:` face of
+#     the plus run and the amd_suffix_form flag it renders from.
+#   the reaffirmation suffix ("BS 499-2C:1999 (R12)") — and on the
+#     adoption wrappers ("BS ISO 12640:1997 (R03)") the marker stays on
+#     the wrapper (the adopted run stops before it).
+#   the adopted chain leads: the spaced chain folds ("BS ISO IEC 80079-34",
+#     "BS EN IEC IEEE 60534-1", "BS ISO/IEC IEEE 60534-1"), the CISPR TR
+#     and IWA workshop agreements ("PD CISPR TR 16-3:2003", "PD IWA 18:2016").
+#   the BritishStandard print-code faces ("BS 4128:B2:1953", "BS 4114
+#     CI:1967", "BS 2790 EQ 25:1993", "BS 3483:-C2:1974"), the supplement
+#     slash column ("BS 1374/K"), the widened part ("BS 1016-107.2:1991",
+#     "BS 5550-1.3.3:1980") and the Flexible-page/spaced number forms.
 #
 #   FAIL-CLOSED — second-scheme surfaces (a family that is its own
 #   scheme, composed as its own definition when it lands, not as
 #   declarations on this one):
-#   aerospace_standard (339) — the aerospace series (2S/3S/4S/A/B/C/G/
+#   aerospace_standard (373) — the aerospace series (2S/3S/4S/A/B/C/G/
 #     T/TD heads, the AVD variants, CISPR routing); a whole sub-
 #     vocabulary of heads and number shapes.
-#   flex (23) — "BSI Flex 1886 v2.0:2024-09": its own head, the dotted
-#     v-version and the year-month date.
 #
 #   FAIL-CLOSED — needs a declared surface v2 does not carry:
-#   bundled_identifier (27) — the member run: members are WHOLE
+#   bundled_identifier (38) — the member run: members are WHOLE
 #     documents with per-separator capture ("; ", " and ", " & ",
 #     " TO "/" to "), synthesis modes ("BS 1580:Parts 1 and 2" builds
 #     the base + part members; "BS 2SP 68 to BS 2SP 71" repeats the
-#     head; "BS 9113 N001 to 004" is a zero-padded range). The
-#     supplements run carries kind+ordinal items, never documents.
+#     head; "BS 9113 N001 to 004" is a zero-padded range).
 #   national_annex (18) — "NA to BS EN 1996-1-2:2005": a SECOND
 #     wrapper-with-adopted face (the `adopted:` dispatch is single per
 #     definition) whose base is itself an adoption chain, plus the
-#     NA's own amendment run between head and base ("NA+A1:2014 to
-#     BS EN 1997-1:2004+A1:2013").
+#     NA's own amendment run between head and base.
 #   committee_document (6) — "14/30300822 DC": the designation token is
 #     TRAILING (after the number), the 2-digit year expands by a
 #     century rule (a semantic decode — the facets ruling keeps decode
 #     rules out of the declared surface), and the family's official-URN
-#     profile differs (no type-abbr/stage segment; the purn token is
-#     cd). Needs trailing-token designations and per-type URN profiles.
-#   addendum_document (22) — "BS 2000-0:Addendum No.  1:1983": the
-#     No.-worded addendum face with double spaces, three separators
-#     ("-", " ", ":"), the mid-face base year ("BS 449-2:1969 Addendum
-#     No.  1:1975") and the typed addendum_year column.
-#   supplement_document (18), explanatory_supplement (1) — the worded
-#     run ("Supplement No. 1") and the inverted headless form
-#     ("Supplement No. 1 (1970) to BS 1831:1969").
-#   expert_commentary (25), index (13), supplementary_index (1),
-#     method (14), test_method (6), section (11) — trailing suffix
-#     faces after the year ("Expert commentary", "Index [Issue n]",
-#     "Method nnnn", "Sections a and b") and the worded sub-numbering
+#     profile differs.
+#   supplement_document (33), explanatory_supplement (1) — the worded
+#     run ("Supplement No. 1") and the headless/inverted forms
+#     ("Supplement No. 1 (1970) to BS 1831:1969", "Introduction",
+#     "Guiding principles", "Auxiliaries", "Test Chart", "Division",
+#     "Extract") — trailing suffix faces and the worded sub-numbering
 #     runs; trailing suffix faces are not a declared surface.
+#   expert_commentary (25) — the trailing "ExComm"/"Expert Commentary"
+#     face (with the "(Fire)" topic and the format map) over a base that
+#     may itself be an adoption or a consolidated bundle.
+#   method (14) — "BS 2782-10:Method 1006:1978": the method code and the
+#     boolean is_plural column (the plural ranges "Methods 451F to 451J").
+#   section (11) — the trailing "Section X" / "Section n" suffix face
+#     ("DD 51:Section 0:1977").
 #   detailed_specification (16) — the N-series sub-designation
-#     ("BS 9210 N0009-1:1978": zero-padded N ordinal with a dashed
-#     sub-number) as a face of its own.
+#     ("BS 9210 N0009-1:1978": nested Code spec_code, dashed sub-number).
 #   disc (9) — the escalation prefix before the designation ("DISC PD
-#     0005:1995"); a prefix chain the head dispatch does not carry.
+#     0005:1995", the publisher column reads DISC while the face prints
+#     the PD head).
+#   value_added_publication (6) — the parenthetical/format suffixes
+#     ("(Book)", "BOOK", "PDF", "- TC").
 #   set (1) — the coded Set's own serialization raises
 #     (IncorrectModelError, the cross-flavor member type pinned in
 #     pubid's wrapper-root-number hand-off); composing the parse would
 #     flip the RAISE signature the parity harness pins, so it stays
 #     outside until the coded model is repaired.
-#   value_added_publication (6) — the parenthetical value-added
-#     suffixes ("(Book)", "(R2004)").
 #
-#   FAIL-CLOSED — the four declared shapes (same reasons, row-level):
-#   the AMD keyword supplement face ("BS 7671 AMD2", the plus members
-#     "BS EN 60335-2-27 AMD2", the letter ordinal "AMD AA") — a
-#     space-separated keyword face inside the plus run, which the run's
-#     face-digit item grammar refuses;
+#   FAIL-CLOSED — the declared shapes (same reasons, row-level):
 #   the second_number slash column ("BS 4300/10:1967", "PD 6430/1:1970")
-#     — a slash sub-number the face does not declare;
+#     — a nested Code column the wire carries as {"value" => n};
+#   the dotted part ("BS 6002.2:2007") — a boolean dotted_part column;
+#   the revision facets ("BS 1048-(1R):1942", "BS 866-(1R)-1:1940") and
+#     the bracket part ("BS 1000[62/62-9]:1980");
 #   the CISPR aerospace routing ("BS CISPR 12:1997") — the coded flavor
 #     routes CISPR to the aerospace series, so the composed flavor
 #     refuses it rather than mis-representing the class;
-#   the parenthetical suffixes ("PD 6079-4:2006 (Book)").
+#   the parenthetical suffixes ("PD 6079-4:2006 (Book)") and the
+#     "PD 854a" coded-parse drift (the coded flavor now parses it, the
+#     composition refuses: a boundary-list update, not a gap);
+#   the double-space addendum ("BS 1902-2.3:Addendum No.  1:1976") —
+#     a declared negative.
 #
 #   FAMILY RESIDUALS — the rows inside otherwise-absorbed families fail
-#   under the same reasons: british_standard's 42 (the "BS 2316-1 and
-#   2"-shaped bundles, the addenda/supplements, the BS 4300/n slash
-#   series, the "BS 2011-3A & B" part alternation), consolidated_'s 46
-#   (the AMD-keyword members above), adopted_international_'s 7 (the PD
-#   CISPR TR adoptions), published_document's 2 (the slash column and
-#   the parenthetical suffix). The draft "Draft BS" face remains a
-#   declared negative and a follow-up item.
+#   under the same reasons: british_standard's 20 (the BS 4300/n slash
+#   series, the dotted part, the revision facets, the bracket part),
+#   consolidated_identifier's 27 (the aerospace bundles and the AMD
+#   keyword over aerospace bases), published_document's 3 (the slash
+#   column, the parenthetical suffix, the PD 854a drift), addendum_
+#   document's 1 (BS CECC 90000, the CECC flex_prefix).
 
 pfs: 1
 
@@ -269,6 +289,54 @@ types:
     tag: "pubid:bsi:standalone-amendment"
     tokens: ["AMD"]
     designation: face
+  # The BSI Flex face ("BSI Flex 1886 v2.0:2024-09"): its own head (the
+  # designation face prints "BSI Flex"), the dotted v-version, the year
+  # and the two-digit month (stored as the Integer 9, padded on render).
+  # The publisher column keeps the organization default and drops from
+  # to_hash; the head token is the designation's own face.
+  flex:
+    key: flex
+    web: flex
+    title: "BSI Flex"
+    short: "BSI Flex"
+    tag: "pubid:bsi:flex"
+    tokens: ["Flex"]
+    designation: face
+  # The addendum face ("BS 1902-2.3:Addendum No. 1:1976", "BS 2000-0:
+  # Addendum 1:1983", "BS 449-2:1969 Addendum No. 1:1975"): a wrapper
+  # document over a base British Standard — the base leaf is built from
+  # the same captures (the `wrapper:` surface), carrying the addendum
+  # ordinal and year (the coded AddendumDocument's addendum_number /
+  # addendum_year columns, the default "No." word a render-only facet).
+  addendum_document:
+    key: ad
+    web: addendum_document
+    title: "Addendum Document"
+    short: "Addendum"
+    tag: "pubid:bsi:addendum-document"
+    wrapper:
+      select: addendum_number
+      columns: [addendum_number, addendum_year, addendum_type, separator]
+      drop: [addendum_type]
+  # The index face ("BS 5000:Index:1981", "BS 185 Index:1963", "BS 5000
+  # Index Issue 4:1980"): a leaf selected by its separator capture; the
+  # separator is the coded index_format spelling facet (colon / space).
+  index:
+    key: index
+    web: index
+    title: "Index"
+    short: "BS"
+    tag: "pubid:bsi:index"
+    select: index_format
+  # The test-method face ("BS 1006:B01C:LFS8:1987"): the series and the
+  # test id behind colons before the year.
+  test_method:
+    key: test_method
+    web: test_method
+    title: "Test Method"
+    short: "BS"
+    tag: "pubid:bsi:test-method"
+    select: test_id
 
 # The wire shape (the coded BSI flavor's own): the publisher column
 # serializes NESTED ({"body": "DD"} — the adoption rows' publisher), so
@@ -324,6 +392,14 @@ supplements:
       fields: [year]
       mr: [amd, number, year]
       urn: [amd, number, year]
+      # The AMD keyword suffix face ("BS 7671 AMD2", "BS EN 60335-2-27
+      # AMD2", the letter ordinal "BS EN 60335-2-53 AMD AA"): a
+      # space-separated item with no separator and no date; its member
+      # carries the coded amd_suffix_form flag and joins the marker-less
+      # consolidated bundle like a plus member.
+      suffix:
+        word: "AMD"
+        flag: amd_suffix_form
     corrigendum:
       face: "C"
       tag: "pubid:bsi:corrigendum"
@@ -344,29 +420,116 @@ supplements:
 grammar:
   digit: "%x30-39"
   alpha: '%x41-5A / %x61-7A'
+  upper: "%x41-5A"
+  lower: "%x61-7A"
 
 fields:
   # The head token: the national body token, the designation faces
   # that ARE the designation ("PAS 003"), and the standalone-AMD head
   # (the face-only designation) — cen's publisher-type rule.
   publisher:
-    pattern: '("BS" / "PAS" / "PD" / "DD" / "TS" / "AMD")'
+    pattern: '("Flex" / "BS" / "PAS" / "PD" / "DD" / "TS" / "AMD")'
     kind: string
   number:
     # The number carries a glued trailing letter ("BS 1000A:1961",
     # "PD 6481C:1977" — the coded column keeps it in the number). The
     # letter is UPPER-case only: the coded flavor rejects the lower-case
     # spelling ("PD 854a:1951", a negative-corpus row).
-    pattern: '1*(%x30-39) [%x41-5A]'
+    pattern: '1*(%x30-39) [%x41-5A !(" " alpha)]'
     kind: string
   part:
     # The printed part: numeric ("107.2"), dotted ("107.2"), letter-led
-    # ("A1", "B2"), multi-level ("1.3.3") — the coded part column keeps
-    # the whole printed run.
-    pattern: '1*(digit / alpha) *(("." / "-") 1*(digit / alpha))'
+    # ("A1", "B2"), multi-level ("1.3.3"), and the worded part runs the
+    # catalogue prints after the dash ("BS 1501-2 Addendum No. 1:1973",
+    # "BS 7291-2 AMD1", "BS 2011-3A & B") — the coded grammar's own
+    # `part` character class (digits, letters, ".", "&" and spaces): the
+    # coded part column keeps the whole printed run.
+    pattern: '1*(digit / alpha / "." / "&" / " ")'
     kind: string
   year:
     pattern: '4digit'
+    kind: string
+  edition:
+    # The BSI Flex version face ("BSI Flex 1886 v2.0:2024-09"): the
+    # v-token lives in the template, the column is the printed string
+    # ("2.0", "1") — the coded Flex declares edition as a plain string
+    # (which to_mr_string's mr_edition raises on, the pinned behavior).
+    pattern: '1*(digit / ".")'
+    kind: string
+  month:
+    # The BSI Flex month ("...:2024-09"): TWO digits captured, ONE
+    # Integer stored (9 — the coded Flex column), padded back to two
+    # digits on the render face and the official URN.
+    pattern: '2digit'
+    kind: integer
+    pad: 2
+  supplement_code:
+    # The slash supplement code the catalogue prints after the number or
+    # part ("BS 2011-2.1Z/AD:1977", "BS 1133/9C:1967", "BS 5736/2PRS:1986",
+    # "BS 2011-3Z/AM & Z/BM:1977"): a letter-led (or digit+letter) code
+    # behind the slash, with the catalogue's two-code " and "/" & " list.
+    # A plain numeric second number ("BS 4300/1:1967") stays outside.
+    pattern: '((1*upper *(upper / lower / digit)) / (1*digit 1*(upper / lower))) [" " ("and" / "&") " " (1*(digit / upper / lower)) "/" (1*(digit / upper / lower))]'
+    kind: string
+  print_code_sep:
+    # The separator before the catalogue print code: a colon
+    # ("BS 1428:B2:1953") or a space ("BS 4114 CI:1967", "BS 2790 EQ
+    # 25:1993"). The space form starts an upper-case code (the coded
+    # grammar's own guard).
+    pattern: '":" / (" " &(%x41-5A))'
+    kind: string
+  print_code:
+    # The impression / edition print code between the number and the year
+    # ("BS 1428:B2:1953", "BS 4114 CI:1967", "BS 2790 EQ 25:1993",
+    # "BS 3483:-C2:1974", "BS 9571 N/F000:1973"). The trailing `&(":")`
+    # guard keeps a plain year off the rule; the negated lookahead keeps
+    # the worded suffix families the composition does not model (the
+    # word supplements, Method/Section/Index, Supplement, Explanatory
+    # Supplement, Addendum, the AMD keyword) from being read as a print
+    # code — they stay fail-closed.
+    pattern: '!("Introduction" / "Guiding principles" / "General Introduction" / "Auxiliaries" / "Auxiliary" / "Aux" / "Divisions" / "Division" / "Divs" / "Chapters" / "Chapter" / "Test Chart" / "Extract" / "Method" / "Methods" / "Section" / "Sections" / "Index" / "Supplementary" / "Supplement" / "Explanatory" / "Addendum" / "AMD" / "Amd" / "Amendment" / "AC" / "DISC" / ("N" 1*digit) / ("C" 1*digit)) 1*(upper / lower / digit / "/" / "-") [" " 1*(upper / lower / digit)] &(":")'
+    kind: string
+  reaffirmation_year:
+    # The catalogue's reaffirmation marker after the date
+    # ("BS 499-2C:1999 (R12)"): two or four digits inside "(R...)".
+    pattern: '2*4digit'
+    kind: string
+  separator:
+    # The addendum separator ("BS 1902-2.3:Addendum No. 1:1976" — the
+    # default colon dropped from the wire; "BS 449-2:1969 Addendum
+    # No. 1:1975" — the space kept).
+    pattern: '":" / " "'
+    kind: string
+    default: ":"
+  addendum_type:
+    # The "No." word of "Addendum No. 1": a render-only facet (the coded
+    # AddendumDocument's default addendum_type "No." never serializes;
+    # the AddendumDocument class hook drops it from the wire).
+    pattern: '"No."'
+    kind: string
+    equality_ignored: true
+  addendum_number:
+    pattern: '1*digit'
+    kind: string
+  addendum_year:
+    pattern: '4digit'
+    kind: integer
+  index_format:
+    # The index separator ("BS 5000:Index:1981" — colon; "BS 185
+    # Index:1963" — space): the stored column is the coded spelling facet
+    # ("colon" / "space"), rendered back as its separator.
+    pattern: '(":" / " ")'
+    kind: string
+    map: { ':': colon, ' ': space }
+    render: { colon: ":", space: " " }
+  issue_number:
+    pattern: '1*digit'
+    kind: string
+  test_series:
+    pattern: '1*(digit / upper)'
+    kind: string
+  test_id:
+    pattern: '1*(digit / upper)'
     kind: string
   adopted:
     # The adopted run: an EN/CEN/CLC/HD/ENV/ES/CR/CWA/ISO/IEC/CISPR
@@ -376,8 +539,12 @@ fields:
     # to its aerospace series (a family outside this surface), so the
     # composed flavor refuses it rather than mis-representing the class.
     # The IEC-internal runs ("/AMD1/FRAG1") cannot start a declared
-    # item, so they stay inside the run the hook delegates.
-    pattern: '( ( "EN" / "CEN" / "CLC" / "HD" / "ENV" / "ES" / "CR" / "CWA" / "ISO" / "IEC" ) ( *( !(bsi_supplement) ( %x01-09 / %x0B-10FFFF ) ) ) )'
+    # item, so they stay inside the run the hook delegates. The trailing
+    # reaffirmation marker ("BS ISO 12640:1997 (R03)") is NOT part of the
+    # run: the coded builder extracts it before delegating and stores it
+    # on the adoption wrapper, so the run stops before " (Rnn)" / " (Rnnnn)"
+    # at the end of the input (the template's own optional renders it).
+    pattern: '( ( "EN" / "CEN" / "CLC" / "HD" / "ENV" / "ES" / "CR" / "CWA" / "ISO" / "IEC" / "IWA" / ("CISPR" " " "TR") / ("CISPR" "/" "TR") ) ( *( !(bsi_supplement) !(" (R" 2*4digit ")" !ANY) ( %x01-09 / %x0B-10FFFF ) ) ) )'
     kind: string
     builder_only: true
 
@@ -390,7 +557,15 @@ templates:
   # whose direct fields captured — the adoption face (the national head
   # over the adopted document), else the designation face. BSI's
   # plus-separated amendment run follows.
-  canonical: '({publisher} " " {adopted} / {publisher} " " {number} ["-" {part}] [":" {year}]) [{supplements}]'
+  canonical: '({publisher} " " {number} " v" {edition} [":" {year} ["-" {month}]] / {publisher} " " {number} ["-" {part}] [":" {year}] {separator} "Addendum" [" " {addendum_type}] " " {addendum_number} ":" {addendum_year} / {publisher} " " {number} {index_format} "Index" [" Issue " {issue_number}] ":" {year} / {publisher} " " {number} ":" {test_series} ":" {test_id} ":" {year} / {publisher} " " {adopted} / {publisher} " " {number} ["-" {part}] ["/" {supplement_code}] [{print_code_sep} {print_code}] [":" {year}]) [{supplements}] [" (R" {reaffirmation_year} ")"]'
+  alternates:
+    # The BSI Flex spellings the catalogue prints with the BSI/BS prefix
+    # and the variant separators; each normalizes to the canonical
+    # "BSI Flex N vX.Y:YYYY-MM" face.
+    - '"BSI " {publisher} " " {number} " v" {edition} [":" {year} ["-" {month}]]'
+    - '"BS " {publisher} " " {number} " v" {edition} [":" {year} ["-" {month}]]'
+    - '"BSI " {publisher} " " {number} ": v" {edition} ":" {year} ["-" {month}]'
+    - '"BSI " {publisher} " " {number} " v" {edition} " " {year} ["-" {month}]'
 
 urn:
   # The coded urn:bsi:… form: the publisher downcased ("bs" — the coded
@@ -408,6 +583,7 @@ urn:
     - { field: part, affix: "-" }
     - { field: subpart, affix: "-" }
     - { date: [year] }
+    - { field: month }
     - { field: edition, affix: "v" }
     - { type_abbr: { skip: BS } }
     - { stage_code: { published: true, marker: "stage." } }
@@ -422,6 +598,7 @@ urn:
       - { path: publisher.body, prefix: pubbody }
       - { path: part, prefix: part }
       - { path: year, prefix: year }
+      - { path: month, prefix: month, kind: int }
       - { path: edition, prefix: ed }
       - { path: type.abbr, prefix: typeabbr }
       - { path: type.name, prefix: typename }
@@ -436,14 +613,29 @@ urn:
       - { path: typed_stage.stage_code, prefix: tsstagecode }
       - { path: typed_stage.type_code, prefix: tstypecode }
       - { path: typed_stage.harmonized_stages, prefix: tshs, kind: list }
+      - { path: separator, prefix: sep }
+      - { path: supplement_code, prefix: supcode }
+      - { path: print_code, prefix: pcode }
+      - { path: print_code_sep, prefix: psep }
+      - { path: reaffirmation_year, prefix: reaffirm }
+      - { path: addendum_number, prefix: addn }
+      - { path: addendum_year, prefix: addy, kind: int }
+      - { path: index_format, prefix: idxfmt }
+      - { path: issue_number, prefix: issue }
+      - { path: test_id, prefix: testid }
+      - { path: test_series, prefix: testseries }
       - { path: identifiers, prefix: ids, kind: ids }
     types:
+      - { type: "pubid:bsi:addendum-document", token: ad, core: [] }
       - { type: "pubid:bsi:adopted-european-norm", token: aen, core: [] }
       - { type: "pubid:bsi:adopted-international-standard", token: ais, core: [] }
       - { type: "pubid:bsi:amendment", token: amd, core: [number] }
       - { type: "pubid:bsi:british-standard", token: bs, core: [number] }
       - { type: "pubid:bsi:consolidated-identifier", token: consol, core: [] }
       - { type: "pubid:bsi:corrigendum", token: cor, core: [number] }
+      - { type: "pubid:bsi:flex", token: flex, core: [number] }
+      - { type: "pubid:bsi:index", token: index, core: [number] }
+      - { type: "pubid:bsi:test-method", token: tm, core: [number] }
       - { type: "pubid:bsi:draft-document", token: dd, core: [number] }
       - { type: "pubid:bsi:published-document", token: pd, core: [number] }
       - { type: "pubid:bsi:publicly-available-specification", token: pas, core: [number] }
@@ -507,6 +699,56 @@ examples:
       renders: "BS EN 1005-1:2001+A1:2008"
     - input: "BS 646:1958+A2:2013"
       renders: "BS 646:1958+A2:2013"
+    - input: "BSI Flex 1886 v2.0:2024-09"
+      renders: "BSI Flex 1886 v2.0:2024-09"
+    - input: "BSI Flex 335 v2.0:2024"
+      renders: "BSI Flex 335 v2.0:2024"
+    - input: "BSI Flex 6228 v1:2022-03"
+      renders: "BSI Flex 6228 v1:2022-03"
+    - input: "BS 4114 CI:1967"
+      renders: "BS 4114 CI:1967"
+    - input: "BS 1428:B2:1953"
+      renders: "BS 1428:B2:1953"
+    - input: "BS 1133/9C:1967"
+      renders: "BS 1133/9C:1967"
+    - input: "BS 499-2C:1999 (R12)"
+      renders: "BS 499-2C:1999 (R12)"
+    - input: "BS 1501-2 Addendum No. 1:1973"
+      renders: "BS 1501-2 Addendum No. 1:1973"
+    - input: "BS 1902-2.3:Addendum No. 1:1976"
+      renders: "BS 1902-2.3:Addendum No. 1:1976"
+    - input: "BS 2000-0:Addendum 1:1983"
+      renders: "BS 2000-0:Addendum 1:1983"
+    - input: "BS 449-2:1969 Addendum No. 1:1975"
+      renders: "BS 449-2:1969 Addendum No. 1:1975"
+    - input: "BS 6034:1981:Addendum No. 1:1986"
+      renders: "BS 6034:1981:Addendum No. 1:1986"
+    - input: "BS 7671 AMD2"
+      renders: "BS 7671 AMD2"
+    - input: "BS 6305:1992 AMD1"
+      renders: "BS 6305:1992 AMD1"
+    - input: "BS EN 60335-2-27 AMD2"
+      renders: "BS EN 60335-2-27 AMD2"
+    - input: "BS EN 60335-2-53 AMD AA"
+      renders: "BS EN 60335-2-53 AMD AA"
+    - input: "PD 5500 AMD1"
+      renders: "PD 5500 AMD1"
+    - input: "BS 5000:Index:1981"
+      renders: "BS 5000:Index:1981"
+    - input: "BS 185 Index:1963"
+      renders: "BS 185 Index:1963"
+    - input: "BS 5000 Index Issue 4:1980"
+      renders: "BS 5000 Index Issue 4:1980"
+    - input: "BS 1006:B01C:LFS8:1987"
+      renders: "BS 1006:B01C:LFS8:1987"
+    - input: "PD CISPR TR 16-3:2003"
+      renders: "PD CISPR TR 16-3:2003"
+    - input: "PD IWA 18:2016"
+      renders: "PD IWA 18:2016"
+    - input: "BS ISO 12640:1997 (R03)"
+      renders: "BS ISO 12640:1997 (R03)"
+    - input: "BS ISO/IEC 10918-1:1994 (R01)"
+      renders: "BS ISO/IEC 10918-1:1994 (R01)"
   negatives:
     - "nonsense"
     - "BS"
@@ -515,8 +757,6 @@ examples:
     - "BS 2X 26:2001"
     - "DISC PD 0005:1995"
     - "BS A 103:2025"
-    - "BSI Flex 1886 v2.0:2024-09"
-    - "BS 7671 AMD2"
     - "BS 1000[9]:1971"
     - "BS 1580:Parts 1 and 2:1962"
     - "BS CISPR 12:1997"
@@ -525,6 +765,5 @@ examples:
     - "BS 7722:2006 BOOK"
     - "BS 31100:2021 ExComm"
     - "BS 1425:Supplement No. 1:1966"
-    - "BS 185 Index:1962"
     - "BS 2782-10:Method 1006:1978"
     - "BS 1902-2.3:Addendum No.  1:1976"

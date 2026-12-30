@@ -198,6 +198,12 @@ module Pubid
             lines << "  #{scheme}_#{supplements.item}_#{wrapper.name} = {"
             lines << "    (\"/\" as #{supplements.run}_slash / \"+\" as #{supplements.run}_plus)"
             lines << "    \"#{wrapper.face}\" as #{supplements.kind} #{number_term}#{tail}"
+            if (suffix = wrapper.suffix)
+              rest = suffix.word[wrapper.face.length..]
+              lines << "    / (\" \" \"#{wrapper.face}\" as #{supplements.kind} " \
+                       "\"#{rest}\" as #{supplements.run}_suffix [\" \"] " \
+                       "(1*digit / 1*upper) as #{supplements.number})"
+            end
             lines << "  }"
           end
           item_refs = supplements.wrappers.sort_by { |w| -w.face.length }.map do |wrapper|
@@ -277,7 +283,10 @@ module Pubid
           if field.kind == "list" && field.item
             return ["    #{field.item} -> #{field.name}[].#{field.item} (string)"]
           end
-          ["    #{field.name} -> #{field.name} (#{field.kind})"]
+          # A padded numeric column binds as a STRING: the engine's
+          # (integer) cast refuses a zero-padded capture (Integer("09")
+          # raises), so the builder casts the bound text with base 10.
+          ["    #{field.name} -> #{field.name} (#{field.pad ? 'string' : field.kind})"]
         end
 
         def test_block

@@ -41,9 +41,22 @@ module Pubid
         # `_type` — no type/stage/typed_stage (the coded
         # StandaloneAmendment: `AMD 11015` is {_type, number}).
         # Mutually exclusive with `publisher_default`.
+        # types.<name>.wrapper: — the document-wrapper surface (the coded
+        # BSI AddendumDocument shape): the type's class carries a `base`
+        # identifier built from the SAME captures (the leaf the token-free
+        # dispatch selects), plus the wrapper's own columns. `select` names
+        # the capture whose presence selects the wrapper class; `columns`
+        # are the wrapper-owned captures (kept off the base leaf); `drop`
+        # names columns the render face reads but the wire never carries
+        # (the "No." of "Addendum No. 1" — a spelling facet).
+        TypeWrapper = Struct.new(:select, :columns, :drop, keyword_init: true)
+        # types.<name>.select: — a leaf type selected by the PRESENCE of a
+        # capture (no head token of its own: "BS 5000:Index:1981" is the
+        # Index class because the index separator captured); `drop:` names
+        # its render-only columns, as on a wrapper.
         Type = Struct.new(:name, :key, :web, :title, :short, :tag, :stage,
                           :tokens, :publisher_default, :adopted, :designation,
-                          keyword_init: true)
+                          :wrapper, :select, :drop, keyword_init: true)
         # types.<name>.stage: the typed-stage binding
         # (body code → harmonized stage mapping). `harmonized_stages` names
         # the stage registry's harmonized stages (the typed trio's row —
@@ -70,7 +83,7 @@ module Pubid
         # comparison skips.
         Field = Struct.new(:name, :pattern, :kind, :item, :render, :fold,
                            :builder_only, :map, :urn, :default,
-                           :equality_ignored, keyword_init: true)
+                           :equality_ignored, :pad, keyword_init: true)
         # fields.<name>.fold: the capture lands on `into` (the model
         # column) with the boolean flag `flag` set — the coded flavors'
         # `ed.N → version + is_edition` shape. Presence of the source
@@ -101,8 +114,15 @@ module Pubid
         # optional ordinal flag (`number_optional` — cen's "/AC"),
         # the MR-suffix segments (`mr`: leading kind word + columns), and
         # the official-URN segments (`urn`).
+        # supplements.wrappers[].suffix: the keyword suffix face on the
+        # wrapper item (" AMD2" / " AMD AA" — the coded BSI amd_suffix):
+        # the word the suffix spelling opens with (it starts with the
+        # wrapper face: "AMD" for the "A" amendment) and the boolean flag
+        # the wrapper carries when the item came from that suffix ("amd_suffix_form").
+        Suffix = Struct.new(:word, :flag, keyword_init: true)
         Wrapper = Struct.new(:name, :face, :tag, :title, :fields,
-                             :number_optional, :mr, :urn, keyword_init: true)
+                             :number_optional, :mr, :urn, :suffix,
+                             keyword_init: true)
         # supplements.consolidated: the plus-run bundle class — the wire
         # tag and the human title. `marker` is the URN word marking each
         # member ("plus", the cen shape — the default); `nil` (declared

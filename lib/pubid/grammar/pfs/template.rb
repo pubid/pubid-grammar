@@ -141,6 +141,7 @@ module Pubid
           end
           value = field.map.fetch(value.to_s) if field&.map
           value = field.render.fetch(value.to_s) if field&.render.is_a?(Hash)
+          value = value.to_s.rjust(field.pad, "0") if field&.pad
           value.to_s
         end
 
@@ -174,6 +175,14 @@ module Pubid
             return nil unless kind
 
             number = inner[:supplement_number] || inner["supplement_number"]
+            suffix = inner[:supplements_suffix] || inner["supplements_suffix"]
+            if suffix
+              # The keyword suffix face (" AMD2" / " AMD AA"): the word is
+              # the kind face plus the captured rest; a letter ordinal
+              # (the coded amd_letter) keeps the space after the word.
+              gap = number.to_s.match?(/\A\d+\z/) ? "" : " "
+              return " #{kind}#{suffix}#{gap}#{number}"
+            end
             sep = inner[:supplements_slash] || inner["supplements_slash"] ||
                   (inner[:supplements_plus] || inner["supplements_plus"] ? "+" : "")
             year = inner[:supplements_year] || inner["supplements_year"]
