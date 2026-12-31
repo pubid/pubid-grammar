@@ -120,6 +120,16 @@ grammar PubidBsi version "0.1.0" edition 2 {
   pp = "PP"
   bip = "BIP"
   ep_type = "EP" / "ep"
+  # pubid#912 Tranche B — the owner-decided British series: CP (Code of
+  # Practice, 169 rows), CSM, QMH, QPL and the bare OHSAS token. They are
+  # admitted as publisher tokens: the body after the token is the ordinary
+  # number/part/year designator, and the printed designation keeps the
+  # series token in front.
+  cp = "CP"
+  csm = "CSM"
+  qmh = "QMH"
+  qpl = "QPL"
+  ohsas = "OHSAS"
 
   index_suffix = {
     ( (space) "Index" (space) "Issue" (space) ((1*digit)) as issue_number )
@@ -155,8 +165,8 @@ grammar PubidBsi version "0.1.0" edition 2 {
   # A section id is decimal-numbered where it sits under a word-form
   # part (BS 142:Part 1:Section 1.4:1983).
   section_suffix = {
-    ( ((colon)) as colon_sep "Section" (space) ((1*(digit / upper / lower / "."))) as section_id )
-    / ( (space) "Section" (space) ((1*(digit / upper / lower / "."))) as section_id )
+    ( ((colon)) as colon_sep "Section" (space) ((1*(digit / upper / lower / "." / dash))) as section_id [ (space) "Chapter" (space) ((1*(digit / upper / lower / "." / dash))) as chapter_id ] )
+    / ( (space) "Section" (space) ((1*(digit / upper / lower / "." / dash))) as section_id [ (space) "Chapter" (space) ((1*(digit / upper / lower / "." / dash))) as chapter_id ] )
   }
   section_id = 1*(digit / upper / lower)
   # The word forms of a division inside a standard, each a sibling of
@@ -176,14 +186,18 @@ grammar PubidBsi version "0.1.0" edition 2 {
   # and, for the single sheet, undashed (BS 9300 C440:1971, 84 records).
   # Longest first: the dashed span is tried before the bare code.
   detailed_spec_suffix = {
-    (space) ( (("C" 1*3digit dash 1*3digit)) as spec_code / (("C" 1*3digit)) as spec_code / (("N" 1*4digit [dash 1*digit])) as spec_code )
+    (space) ( (("C" 1*3digit [dash 1*3digit] (space) "and" (space) "C" 1*3digit)) as spec_code / (("C" 1*3digit dash 1*3digit)) as spec_code / (("C" 1*3digit)) as spec_code / (("N" 1*4digit [dash 1*digit])) as spec_code )
   }
   committee_document = {
     (
       [ ((2digit)) as year (slash) ]
       ((8digit)) as document_number
-      (space)
-      "DC"
+      (( (space) "DC" / "DC" )) as dc_tail
+    ) as committee_document
+    / (
+      "DC" as dc_prefix
+      [ ((2digit)) as year (slash) ]
+      ((8digit)) as document_number
     ) as committee_document
   }
   standalone_amendment = {
@@ -272,6 +286,11 @@ grammar PubidBsi version "0.1.0" edition 2 {
     / ( ((pp)) as type )
     / ( ((na)) as type )
     / ( (((bs)) as publisher) (space) (specialized_prefix) )
+    / ( ((cp)) as publisher )
+    / ( ((csm)) as publisher )
+    / ( ((qmh)) as publisher )
+    / ( ((qpl)) as publisher )
+    / ( ((ohsas)) as publisher )
     / ( ((bs)) as publisher )
   }
 
@@ -318,7 +337,10 @@ grammar PubidBsi version "0.1.0" edition 2 {
   base_year = (colon) ((4digit)) as base_year
   month = (dash) ((2digit)) as month
   flex_edition = (space) "v" ((1*(digit / "."))) as edition
-  edition = (space) "ED" ((1*digit)) as edition
+  edition = {
+      (space) "ED" ((1*digit)) as edition
+    / (space) "Version" (space) ((1*(digit / "."))) as edition
+  }
   letter_edition = ((%x41-5A / %x61-7A)) as letter_edition
   amendment = {
     (
@@ -781,6 +803,11 @@ grammar PubidBsi version "0.1.0" edition 2 {
     / ( (space) ((("SPANISH" / "FRENCH" / "GERMAN" / "ITALIAN"))) as translation_upper (space) "TRANSLATION" )
   }
   collection_number = (slash) ((1*digit)) as second_number
+  # pubid#912 Tranche B — the slash sub-part face (BS 1673-5/5.1:1963,
+  # BS 1673-5/5.2 to 5.4:1964).
+  slash_subpart = {
+    ( (slash) ((1*digit)) ((dot)) ((1*digit)) [ (space) ("to" / "and" / "&") (space) ((1*digit)) ((dot)) ((1*digit)) ] ) as slash_subpart
+  }
   # pubid#912 — the test-method / supplement code BSI prints after a slash
   # (BS 1374/K:1972, BS 1133/9C:1967, BS 5736/2PRS:1986,
   # BS 2011-2.1Z/AD:1977). A LETTER IS REQUIRED: the plain second number of
@@ -830,7 +857,10 @@ grammar PubidBsi version "0.1.0" edition 2 {
     / "Chapters" / "Chapter"
     / "Test Chart" / "Extract"
   }
-  word_supplement_label = (1*(digit / upper / lower / "(" / ")" / "-" / "."))
+  # pubid#912 Tranche B — the owner-decided CP chapter labels include a
+  # Part suffix ("CP 3 Chapter IV Part 2:1968"), and the Division/Auxiliary
+  # lists are space-joined ("BS 5012 Divisions VI VII and VIII:1927").
+  word_supplement_label = (1*(digit / upper / lower / "(" / ")" / "-" / "." / "&")) *( (space) (1*(digit / upper / lower / "(" / ")" / "-" / "." / "&")) ) [ (space) "Part" (space) (1*digit) ]
   word_supplement = {
     (
       ((colon / space)) as supp_sep
@@ -854,7 +884,8 @@ grammar PubidBsi version "0.1.0" edition 2 {
   # BS 3L.65:1971): the dotted tail is the part, and the flag keeps `to_s`
   # from printing the dash face.
   dotted_part_suffix = {
-    ( ((dot)) as dotted_part ((1*(digit / "."))) as part )
+    # pubid#912 Tranche B — the CP dotted ranges (CP 341.300-307:1956).
+    ( ((dot)) as dotted_part ((1*(digit / "." / dash))) as part )
   }
   dot = "."
   # pubid#934 — AAMI joins the adopted bodies: the catalogue adopts an AAMI
@@ -906,7 +937,7 @@ grammar PubidBsi version "0.1.0" edition 2 {
     / ( ( (publisher_or_type) (space) (number) ((section_suffix)) as section_suffix ((year)) ) ) as section_identifier
     / ( ( ((bs)) as publisher (space) (number) (parts) ((group_suffix)) as group_suffix ((year)) ) ) as group_identifier
     / ( ( ((bs)) as publisher (space) (number) [(parts)] ((part_suffix)) as part_suffix [((section_suffix)) as section_suffix] [(supplement_code)] ((year)) ) ) as part_identifier
-    / ( ( (publisher_or_type) (space) (number) [(parts)] ((word_supplement)) as word_supplement [(year)] ) ) as word_supplement_identifier
+    / ( ( (publisher_or_type) [(space)] (number) [(parts)] ((word_supplement)) as word_supplement [(year)] ) ) as word_supplement_identifier
     / ( ( ((bs)) as publisher (space) (number) ((detailed_spec_suffix)) as detailed_spec_suffix ((year)) ) ) as detailed_specification
     / (
         # pubid#912: the space between an Annex F series prefix and its own
@@ -949,7 +980,7 @@ grammar PubidBsi version "0.1.0" edition 2 {
         # series prefix may be glued to it (BS L72:1952); the dotted tail is
         # the dotted part face (BS 6002.2:2007); the slash code and the
         # print/edition code ride between the number and the date.
-        [ [(space)] (number) [(revision)] (parts) [(dotted_part_suffix)] [(space_separated_part)] [ ( ( "[" ((1*(digit / "/" / "." / "+" / dash))) as iteration "]" ) as iteration ) ] [(supplement_code)] [(collection_number)] [(print_code)] [((year)) [(month)]] [(flex_edition)] ]
+        [ [(space)] (number) [(revision)] (parts) [(dotted_part_suffix)] [(slash_subpart)] [(space_separated_part)] [ ( ( "[" ((1*(digit / "/" / "." / "+" / dash))) as iteration "]" ) as iteration ) ] [(supplement_code)] [(collection_number)] [(print_code)] [((year)) [(month)]] [(flex_edition)] ]
         [supplements]
         [(edition)]
         [(expert_commentary)]
@@ -990,6 +1021,10 @@ grammar PubidBsi version "0.1.0" edition 2 {
     test_series -> test_series (string)
     test_id -> test_id (string)
     document_number -> document_number (string)
+    dc_tail -> dc_tail (string)
+    dc_prefix -> dc_prefix (string)
+    slash_subpart -> slash_subpart (string)
+    chapter_id -> chapter_id (string)
     corrigendum -> corrigendum (string)
     amendment_number -> amendment_number (string)
     amd_sep_plus -> amd_sep_plus (string)

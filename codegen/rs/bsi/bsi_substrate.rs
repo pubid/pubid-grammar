@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/bsi.json (checksum
-//! sha256:51c776f1f15e59fabdd21f6f937ef197497ed1f43ed138e71532a24dd2eb17d8, source_hash e7af1a4a66e245f87930f48dd3e8a8c0891739c01fb6e974136a1194366167ad,
+//! sha256:542bf55195914ce45709093a0341f22d062aa26cfecb453ca3c969df4e26806c, source_hash 4ec3456f849be90f51379d9b067cd58501aa77b805231b4ee828f9e22fc2529e,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidBsi";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:51c776f1f15e59fabdd21f6f937ef197497ed1f43ed138e71532a24dd2eb17d8";
-pub const SOURCE_HASH: &str = "e7af1a4a66e245f87930f48dd3e8a8c0891739c01fb6e974136a1194366167ad";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:542bf55195914ce45709093a0341f22d062aa26cfecb453ca3c969df4e26806c";
+pub const SOURCE_HASH: &str = "4ec3456f849be90f51379d9b067cd58501aa77b805231b4ee828f9e22fc2529e";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -59,6 +59,10 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
     ("test_series", "test_series", "string"),
     ("test_id", "test_id", "string"),
     ("document_number", "document_number", "string"),
+    ("dc_tail", "dc_tail", "string"),
+    ("dc_prefix", "dc_prefix", "string"),
+    ("slash_subpart", "slash_subpart", "string"),
+    ("chapter_id", "chapter_id", "string"),
     ("corrigendum", "corrigendum", "string"),
     ("amendment_number", "amendment_number", "string"),
     ("amd_sep_plus", "amd_sep_plus", "string"),
@@ -145,10 +149,10 @@ pub const BINDINGS: &[(&str, &str, &str)] = &[
 ];
 
 /// M2 — the wire keys (the declared paths), declaration order.
-pub const WIRE_KEYS: &[&str] = &["publisher", "type", "stage", "prefix", "flex_prefix", "flex_type", "number", "second_number", "part", "year", "base_year", "month", "edition", "issue_number", "colon_sep", "supplementary_index_suffix", "explanatory_supplement_suffix", "section_id", "group_id", "part_id", "spec_code", "method_code", "method_to", "method_and", "test_series", "test_id", "document_number", "corrigendum", "amendment_number", "amd_sep_plus", "amd_sep_slash", "amd_number", "amd_year", "amd_letter", "amd_verbose_type", "amd_date", "amd_month", "cor_number", "cor_year", "supp_sep", "supp_no_prefix", "supplement_number", "supplement_year", "supplement_code", "print_code", "print_code_sep", "supplement_word", "supplement_label", "reaffirmed", "revision", "revision_sep", "dotted_part", "space_sep_part", "add_no_prefix", "addendum_number", "addendum_year", "add_sep", "expert_commentary_full", "tracked_changes", "pdf", "pdf_format", "book_format", "tc_format", "translation_lang", "translation_upper", "adopted_string", "sep_and", "sep_ampersand", "sep_semicolon", "sep_comma", "bundle_type", "part1", "part2", "parts[].part", "parts[].subpart", "supplements[].supplement", "iteration", "letter_edition", "sep_to", "index_suffix", "method_suffix", "section_suffix", "group_suffix", "part_suffix", "test_method_suffix", "detailed_spec_suffix", "committee_document", "parenthesized_amd", "standalone_amendment", "na_prefix", "na_supplements", "index_identifier", "supplementary_index_identifier", "explanatory_supplement_identifier", "method_identifier", "test_method_identifier", "section_identifier", "group_identifier", "part_identifier", "detailed_specification", "aerospace_identifier", "disc_identifier", "supplement_document", "word_supplement", "word_supplement_identifier", "addendum_document", "set", "bundled_parts", "bundled_list", "expert_commentary"];
+pub const WIRE_KEYS: &[&str] = &["publisher", "type", "stage", "prefix", "flex_prefix", "flex_type", "number", "second_number", "part", "year", "base_year", "month", "edition", "issue_number", "colon_sep", "supplementary_index_suffix", "explanatory_supplement_suffix", "section_id", "group_id", "part_id", "spec_code", "method_code", "method_to", "method_and", "test_series", "test_id", "document_number", "dc_tail", "dc_prefix", "slash_subpart", "chapter_id", "corrigendum", "amendment_number", "amd_sep_plus", "amd_sep_slash", "amd_number", "amd_year", "amd_letter", "amd_verbose_type", "amd_date", "amd_month", "cor_number", "cor_year", "supp_sep", "supp_no_prefix", "supplement_number", "supplement_year", "supplement_code", "print_code", "print_code_sep", "supplement_word", "supplement_label", "reaffirmed", "revision", "revision_sep", "dotted_part", "space_sep_part", "add_no_prefix", "addendum_number", "addendum_year", "add_sep", "expert_commentary_full", "tracked_changes", "pdf", "pdf_format", "book_format", "tc_format", "translation_lang", "translation_upper", "adopted_string", "sep_and", "sep_ampersand", "sep_semicolon", "sep_comma", "bundle_type", "part1", "part2", "parts[].part", "parts[].subpart", "supplements[].supplement", "iteration", "letter_edition", "sep_to", "index_suffix", "method_suffix", "section_suffix", "group_suffix", "part_suffix", "test_method_suffix", "detailed_spec_suffix", "committee_document", "parenthesized_amd", "standalone_amendment", "na_prefix", "na_supplements", "index_identifier", "supplementary_index_identifier", "explanatory_supplement_identifier", "method_identifier", "test_method_identifier", "section_identifier", "group_identifier", "part_identifier", "detailed_specification", "aerospace_identifier", "disc_identifier", "supplement_document", "word_supplement", "word_supplement_identifier", "addendum_document", "set", "bundled_parts", "bundled_list", "expert_commentary"];
 
 /// M3 — the render-face order. No render spec is declared; this is the capture declaration order and the joins stay hand-side.
-pub const RENDER_FACES: &[&str] = &["publisher", "type", "stage", "prefix", "flex_prefix", "flex_type", "number", "second_number", "part", "year", "base_year", "month", "edition", "issue_number", "colon_sep", "supplementary_index_suffix", "explanatory_supplement_suffix", "section_id", "group_id", "part_id", "spec_code", "method_code", "method_to", "method_and", "test_series", "test_id", "document_number", "corrigendum", "amendment_number", "amd_sep_plus", "amd_sep_slash", "amd_number", "amd_year", "amd_letter", "amd_verbose_type", "amd_date", "amd_month", "cor_number", "cor_year", "supp_sep", "supp_no_prefix", "supplement_number", "supplement_year", "supplement_code", "print_code", "print_code_sep", "supplement_word", "supplement_label", "reaffirmed", "revision", "revision_sep", "dotted_part", "space_sep_part", "add_no_prefix", "addendum_number", "addendum_year", "add_sep", "expert_commentary_full", "tracked_changes", "pdf", "pdf_format", "book_format", "tc_format", "translation_lang", "translation_upper", "adopted_string", "sep_and", "sep_ampersand", "sep_semicolon", "sep_comma", "bundle_type", "part1", "part2", "part", "subpart", "supplement", "iteration", "letter_edition", "sep_to", "index_suffix", "method_suffix", "section_suffix", "group_suffix", "part_suffix", "test_method_suffix", "detailed_spec_suffix", "committee_document", "parenthesized_amd", "standalone_amendment", "na_prefix", "na_supplements", "index_identifier", "supplementary_index_identifier", "explanatory_supplement_identifier", "method_identifier", "test_method_identifier", "section_identifier", "group_identifier", "part_identifier", "detailed_specification", "aerospace_identifier", "disc_identifier", "supplement_document", "word_supplement", "word_supplement_identifier", "addendum_document", "set", "bundled_parts", "bundled_list", "expert_commentary"];
+pub const RENDER_FACES: &[&str] = &["publisher", "type", "stage", "prefix", "flex_prefix", "flex_type", "number", "second_number", "part", "year", "base_year", "month", "edition", "issue_number", "colon_sep", "supplementary_index_suffix", "explanatory_supplement_suffix", "section_id", "group_id", "part_id", "spec_code", "method_code", "method_to", "method_and", "test_series", "test_id", "document_number", "dc_tail", "dc_prefix", "slash_subpart", "chapter_id", "corrigendum", "amendment_number", "amd_sep_plus", "amd_sep_slash", "amd_number", "amd_year", "amd_letter", "amd_verbose_type", "amd_date", "amd_month", "cor_number", "cor_year", "supp_sep", "supp_no_prefix", "supplement_number", "supplement_year", "supplement_code", "print_code", "print_code_sep", "supplement_word", "supplement_label", "reaffirmed", "revision", "revision_sep", "dotted_part", "space_sep_part", "add_no_prefix", "addendum_number", "addendum_year", "add_sep", "expert_commentary_full", "tracked_changes", "pdf", "pdf_format", "book_format", "tc_format", "translation_lang", "translation_upper", "adopted_string", "sep_and", "sep_ampersand", "sep_semicolon", "sep_comma", "bundle_type", "part1", "part2", "part", "subpart", "supplement", "iteration", "letter_edition", "sep_to", "index_suffix", "method_suffix", "section_suffix", "group_suffix", "part_suffix", "test_method_suffix", "detailed_spec_suffix", "committee_document", "parenthesized_amd", "standalone_amendment", "na_prefix", "na_supplements", "index_identifier", "supplementary_index_identifier", "explanatory_supplement_identifier", "method_identifier", "test_method_identifier", "section_identifier", "group_identifier", "part_identifier", "detailed_specification", "aerospace_identifier", "disc_identifier", "supplement_document", "word_supplement", "word_supplement_identifier", "addendum_document", "set", "bundled_parts", "bundled_list", "expert_commentary"];
 /// The declared render spec variants, executable through the engine.
 pub const RENDER_FACES_DECLARED: &[&str] = &[];
 /// M4 — the declared derive (URN) template, or None when the
@@ -292,18 +296,21 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule publisher_or_type: branches 1 and 12 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule publisher_or_type: branches 2 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule publisher_or_type: branches 2 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule publisher_or_type: branches 2 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule publisher_or_type: branches 2 and 19 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule publisher_or_type: branches 4 and 13 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule publisher_or_type: branches 4 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule publisher_or_type: branches 4 and 19 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule publisher_or_type: branches 7 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule publisher_or_type: branches 9 and 10 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule publisher_or_type: branches 9 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule publisher_or_type: branches 10 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
-    "rule publisher_or_type: branches 13 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule publisher_or_type: branches 13 and 19 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule publisher_or_type: branches 14 and 15 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule publisher_or_type: branches 16 and 17 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule part_with_subpart: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule part_with_letter_edition: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule number_with_letter_edition: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule space_separated_part: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule edition: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule amendment: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule corrigendum: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule supplement_document_forward: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
@@ -448,7 +455,12 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule vap_suffix: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule vap_suffix: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 1 and 20 are order-dependent (first set not statically known)",
+    "rule identifier: branches 2 and 8 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 2 and 11 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 2 and 14 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule identifier: branches 2 and 19 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 2 and 20 are order-dependent (first set not statically known)",
+    "rule identifier: branches 2 and 22 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 4 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 5 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule identifier: branches 3 and 6 are order-dependent (shared first bytes; ordered choice is decisive)",
