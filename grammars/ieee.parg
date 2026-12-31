@@ -160,7 +160,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
       [(publisher space)]
       [((("Draft Std" / "STD" / "Standard" / "Std No." / "Std" / "PTC"
          / (("N" / "n") "o.") / (("N" / "n") "o") / "No")) as type [space])]
-      (("S" dash 1*%x30-39)) as s_number
+      (("S" dash 1*%x30-39)) as s_number [trademark]
       [ipcea_copub]
       [parenthetical]
     )
@@ -264,7 +264,10 @@ grammar PubidIeee version "0.1.0" edition 2 {
             [(dash (2%x30-39) as edition_month)])))
   }
   part_subpart_year = {
-    (((part (1*2subpart) year)) / ((part subpart year)) / ((part year)) / ((part subpart)) / (year) / (part)) as part_subpart_year
+    (((part (1*2subpart) [trademark] year [trademark])) / ((part subpart [trademark] year [trademark]))
+      / ((part [trademark] year [trademark]))
+      / ((part subpart [trademark])) / ((part [trademark]))
+      / ((year [trademark])) / ((part subpart)) / (part)) as part_subpart_year
   }
   # The corrigendum ordinal may carry a placeholder year ("Cor 1-201x")
   # and may be followed by the corrigendum's own draft (", D4, July
@@ -299,6 +302,12 @@ grammar PubidIeee version "0.1.0" edition 2 {
             / ((([space] ("(R" (((("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)))) as reaffirmed_year ")")))))) as reaffirmed)
   }
   redline = ((((space [(dash space)] (("Redline" / "REDLINE" / "redline"))))) as redline)
+  # The IEEE trademark mark (™ / ®): round-trippable, printed right after
+  # the document number and its parts, before the year and every suffix
+  # ("IEEE Std 802.3®-2018", "IEEE Std 1619™-2007/Amd 1-2010"). The capture
+  # carries the symbol; which symbol a number prints is the fixed IEEE list
+  # (802, 8802 and 2030 are registered ®, every other series is ™).
+  trademark = (("™" / "®")) as trademark
   book_nickname = ((space "[" (1*non_rbracket) as nickname "]"))
   relationship_revision_of = "Revision of " / "Revison of "
   relationship_amendment_to = "Amendment to "
@@ -367,7 +376,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
   # :draft_month/:draft_year so the date belongs to the draft.
   joint_development_ieee_format = {
       (("ISO/IEC/IEEE" / "IEEE/ISO/IEC" / "ISO/IEEE" / "IEC/IEEE" / "IEEE/CSA") as joint_publishers) space
-      (("P") as project_marker) (1*%x30-39) as number [ ((part [1*subpart])) as part_subpart_year ]
+      (("P") as project_marker) (1*%x30-39) as number [trademark] [ ((part [1*subpart])) as part_subpart_year ] [trademark]
       [((stage_sep ("D" (1*%x30-39) [dot 1*%x30-39]) stage_sep
             ("FDIS" / ("FCD"   [%x30-39]) / ("CDV"   [%x30-39]) / ("DIS"   [%x30-39]) / ("CD"   [%x30-39])
               / "WD" / "PWI" / "NP") as iso_stage))
@@ -437,7 +446,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
               / (["Draft" space] &("P" %x30-39) [space]))))
         / ((("ISO/IEC" / "IEEE") as joint_publishers [space] ((slash [space]) iso_stage / iso_stage)
             [space "Std"] space))) as iso_published
-      [ ("P") as project_marker ] (1*%x30-39) as number [ ((part [1*subpart])) as part_subpart_year ]
+      [ ("P") as project_marker ] (1*%x30-39) as number [trademark] [ ((part [1*subpart])) as part_subpart_year ] [trademark]
       [((":" (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as year)
           / ((((([space] dash [space])) as printed_dash_year
                 (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as year [dash (month_numeric) as month])))
@@ -481,7 +490,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
   }
   joint_development_ieee_tail_format = {
       (("ISO/IEC/IEEE" / "IEEE/ISO/IEC" / "ISO/IEEE" / "IEC/IEEE" / "IEEE/CSA") as joint_publishers) space
-      (("P") as project_marker) (1*%x30-39) as number ((part [1*subpart])) as part_subpart_year
+      (("P") as project_marker) (1*%x30-39) as number [trademark] ((part [1*subpart])) as part_subpart_year [trademark]
       [((stage_sep ("D" (1*%x30-39) [dot 1*%x30-39]) stage_sep
             ("FDIS" / ("FCD"   [%x30-39]) / ("CDV"   [%x30-39]) / ("DIS"   [%x30-39]) / ("CD"   [%x30-39])
               / "WD" / "PWI" / "NP") as iso_stage))
@@ -549,9 +558,9 @@ grammar PubidIeee version "0.1.0" edition 2 {
   }
   joint_development_iso_iec_edition = {
       (((("ISO/IEC") as joint_publishers) space) as iso_published [ ("P") as project_marker ]
-        (1*%x30-39) as number
+        (1*%x30-39) as number [trademark]
         [((dot (1*%x30-39)) as part)
-          / ((dash as iec_label_dash !(("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) (1*%x30-39) as part))]
+          / ((dash as iec_label_dash !(("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) (1*%x30-39) as part))] [trademark]
         (":" [space] (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as year) [space] parenthetical)
   }
   joint_development_embedded_stage = {
@@ -568,7 +577,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
                             (((("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)))) as year))))))]))))
   }
   number_first_identifier = {
-      ((number [((((([space] dash [space]) (((("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)))) as year))))]
+      ((number [trademark] [((((([space] dash [space]) (((("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)))) as year))))]
           space (((((publisher)) ((*copublisher) as copublishers)) as publishers)) space
           [((("Draft Std" / "STD" / "Standard" / "Std No." / "Std" / "PTC" / (("N" / "n") "o.")
                   / (("N" / "n") "o") / "No")) as type
@@ -576,20 +585,20 @@ grammar PubidIeee version "0.1.0" edition 2 {
           (((0*non_nl)) as title)))
   }
   ieee_p_identifier = {
-      ([(("IEEE") as publisher space)] ((number)) [((part_subpart_year / edition))]
+      ([(("IEEE") as publisher space)] ((number)) [trademark] [((part_subpart_year / edition))]
         [(slash ((1*%x30-39) as draft_version_scalar)) as digit_draft] [fdraft] [trailing_month_year]
         [corrigendum] [rev_inline] [draft] [revision_suffix] [trailing_month_year] [corrigendum]
         [parenthetical])
   }
   ansi_p_identifier = {
-      (((((("ANSI"))) as publisher) space "P" [space] ((number)) [((part_subpart_year / edition))]
+      (((((("ANSI"))) as publisher) space "P" [space] ((number)) [trademark] [((part_subpart_year / edition))]
           [trailing_month_year] [corrigendum] [rev_inline] [draft] [revision_suffix] [trailing_month_year]
           [((("," [space]) / space) (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)) as trailing_year)]
           [corrigendum] [parenthetical]))
   }
   ieee_draft_p_identifier = {
       ((([((((("IEEE")) as publisher ((*copublisher) as copublishers)) as publishers) space)]
-            [((draft_status)) as draft_status] "Draft" space ((number)) [((part_subpart_year / edition))]
+            [((draft_status)) as draft_status] "Draft" space ((number)) [trademark] [((part_subpart_year / edition))]
             [((((space (month_name) as trailing_month space
                       (((("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)))) as trailing_year))
                   / ((space (month_numeric) as trailing_month ((space / dash))
@@ -604,7 +613,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
   }
   ieee_approved_draft_identifier = {
       (((((("IEEE"))) as publisher) space "Approved" space ((("Draft Std" / "Std"))) as type space [("P")]
-          ((number)) [((part_subpart_year / edition))] [rev_inline] [draft] [revision_suffix] [parenthetical]))
+          ((number)) [trademark] [((part_subpart_year / edition))] [rev_inline] [draft] [revision_suffix] [parenthetical]))
   }
   trailing_month_year = {
       ((("," [space]) / space) (month_name) as trailing_month space
@@ -635,12 +644,12 @@ grammar PubidIeee version "0.1.0" edition 2 {
   }
   ieee_astm_si_psi = {
       ((((("IEEE/ASTM" / "IEEE/ ASTM" / "IEEE"))) as publishers_scalar) space (("PSI" / "SI")) as si_type
-        ((space / ".")) ((1*%x30-39)) as number
+        ((space / ".")) ((1*%x30-39)) as number [trademark]
         [(((("." (((("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)))) as year))))]
         [(((psi_draft [psi_date])) / ((psi_date [psi_draft])))] [parenthetical])
   }
   no_prefix_ieee = {
-      ((((characteristic_ieee_number)) as number) [ (((dash (%x41-5A / %x61-7A))) as suffix ) ]
+      ((((characteristic_ieee_number)) as number) [trademark] [ (((dash (%x41-5A / %x61-7A))) as suffix ) ]
         [ (((( [space] dash [space] ) (("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)))) as year )]
         [rev_inline] [draft] [(("(E)") / ("(F)"))] [parenthetical])
   }
@@ -657,7 +666,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
   # rejected, so plain IEEE drafts keep their existing routes.
   ieee_iso_draft_designation = {
       ((publisher) space ["Draft" space] [((draft_status)) as draft_status] [("P") as project_marker]
-        (1*%x30-39) as number [ ((part [1*subpart])) as part_subpart_year ]
+        (1*%x30-39) as number [trademark] [ ((part [1*subpart])) as part_subpart_year ] [trademark]
         (slash "D" "="
           ((("FDIS" [%x30-39]) / ("FCD" [%x30-39]) / ("CDV" [%x30-39]) / ("DIS" [%x30-39])
               / ("CD" [%x30-39]) / ("WD" [%x30-39]) / ("PWI" [%x30-39]) / ("NP" [%x30-39])) as iso_stage))
@@ -668,7 +677,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
       ([((("Draft Std" / "STD" / "Standard" / "Std No." / "Std" / "PTC" / (("N" / "n") "o.")
                 / (("N" / "n") "o") / "No")) as type
             [space])]
-        ((number)) [((part_subpart_year / edition))] [corrigendum] [rev_inline] [draft] [revision_suffix]
+        ((number)) [trademark] [((part_subpart_year / edition))] [corrigendum] [rev_inline] [draft] [revision_suffix]
         [parenthetical])
   }
   corrigendum_identifier = {
@@ -676,7 +685,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
         [((("Draft Std" / "STD" / "Standard" / "Std No." / "Std" / "PTC" / (("N" / "n") "o.")
                 / (("N" / "n") "o") / "No")) as type
             [space])]
-        ((number)) [(part_subpart_year)]) as base
+        ((number)) [trademark] [(part_subpart_year)]) as base
       ((slash / dash / space)) "Cor" [(dash / dot / space)] [space] ((1*%x30-39)) as cor_number
       [((comma !yearish [space] draft as cor_draft)
           / (comma
@@ -691,7 +700,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
         [((("Draft Std" / "STD" / "Standard" / "Std No." / "Std" / "PTC" / (("N" / "n") "o.")
                 / (("N" / "n") "o") / "No")) as type
             [space])]
-        ((number)) [(part_subpart_year)]) as base
+        ((number)) [trademark] [(part_subpart_year)]) as base
       ((slash / dash / space)) "INT"
       [((dash / ":" / space) (((("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)))) as int_year)]
       [parenthetical]
@@ -701,7 +710,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
         [((("Draft Std" / "STD" / "Standard" / "Std No." / "Std" / "PTC" / (("N" / "n") "o.")
                 / (("N" / "n") "o") / "No")) as type
             [space])]
-        ((number)) [(part_subpart_year)]) as base
+        ((number)) [trademark] [(part_subpart_year)]) as base
       ((slash / dash / space)) "Conformance" ((1*%x30-39)) as conf_number ([space] dash [space])
       (((("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)))) as conf_year [parenthetical]
   }
@@ -710,7 +719,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
                     [((("Draft Std" / "STD" / "Standard" / "Std No." / "Std" / "PTC" / (("N" / "n") "o.")
                             / (("N" / "n") "o") / "No")) as type
                         [space])]
-                    ((number)) [((part_subpart_year / edition))]))) as primary_identifier)
+                    ((number)) [trademark] [((part_subpart_year / edition))]))) as primary_identifier)
             ((((slash "C" 1*%x30-39 dot 1*%x30-39 dot 1*%x30-39 ([space] dash [space])
                     (((("19" / "20") 2%x30-39 0*2%x61-7A !(1*%x30-39)))))) as secondary_crossref))))
         / ((((((comma space)
@@ -724,7 +733,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
                 [((("Draft Std" / "STD" / "Standard" / "Std No." / "Std" / "PTC" / (("N" / "n") "o.")
                         / (("N" / "n") "o") / "No")) as type
                     [space])]
-                ((number)) [((part_subpart_year / edition))])) as ieee_portion)
+                ((number)) [trademark] [((part_subpart_year / edition))])) as ieee_portion)
           slash "CSA" space
           ((((("C" 2%x30-39 dot %x30-39 space ("No" / "NO") dot space (1*%x30-39 *("." 1*%x30-39)) [((dash / ":")) 2%x30-39]))
                 / (("C" (1*(%x30-39 / ".")) dash 2%x30-39))
@@ -742,7 +751,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
   # colon from the input (the ISO-led colon-year rule).
   ieee_colon_year_identifier = {
       ((((("IEEE") as publisher) !(slash) ((*copublisher) as copublishers)) as publishers) space)
-        ((number)) ((([part] ":" date_year_only)) as part_subpart_year)
+        ((number)) [trademark] ((([part] [trademark] ":" date_year_only)) as part_subpart_year)
         [amendment] [parenthetical]
   }
   identifier = {
@@ -759,7 +768,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
       [((("Draft Std" / "STD" / "Standard" / "Std No." / "Std" / "PTC" / (("N" / "n") "o.")
               / (("N" / "n") "o") / "No")) as type
           [((space "No" space))] [space])]
-      ((number)) [((part_subpart_year / edition))] [corrigendum] [amendment] [interpretation] [conformance]
+      ((number)) [trademark] [((part_subpart_year / edition))] [corrigendum] [amendment] [interpretation] [conformance]
       [ashrae_copub] [ieee_crossref] [rev_inline] [draft] [revision_suffix] [trailing_month_year]
       [ashrae_copub] [book_nickname] [corrigendum] [edition] [parenthetical] [book_nickname] [redline]
       [title_portion] [approved_draft_suffix] / no_prefix_ieee / publisherless_ieee
@@ -829,6 +838,7 @@ grammar PubidIeee version "0.1.0" edition 2 {
     notebooks -> notebooks (string)
     standard_newspapers -> standard_newspapers (string)
     redline -> redline (string)
+    trademark -> trademark (string)
     fdraft_stage -> fdraft_stage (string)
     fdraft_month -> fdraft_month (string)
     fdraft_year -> fdraft_year (string)
@@ -1031,5 +1041,21 @@ accept "IEEE/NACE Draft P2638/D2.4, Jan, 2020"
     accept "IEEE Std 844.1/CSA C22.2 NO. 293.1"
     accept "IEEE Std 844/CSA C22.2 NO. 293.1"
     example "IEEE Std 844.1/CSA C22.2 NO. 293.1" { number: "844" part: ".1" csa_portion: "C22.2 NO. 293.1" }
+    # The trademark mark (™ / ®) prints right after the number and its parts,
+    # before the year and every suffix (pubid-grammar#223).
+    example "IEEE Std 802.3®-2018" { number: "802" part: ".3" year: "2018" trademark: "®" }
+    example "IEEE Std 1619™-2007/Amd 1-2010" { number: "1619" trademark: "™" }
+    example "ANSI/IEEE 1000™-1987" { number: "1000" trademark: "™" }
+    example "IEEE Std 949™" { number: "949" trademark: "™" }
+    example "IEEE P802.11z®/D7.0, Feb 2010" { number: "P802" part: ".11z" trademark: "®" }
+    example "IEEE Std 1003.1™/Cor. 1-2002" { number: "1003" trademark: "™" }
+    example "IEEE Std 802.16®-2004/Cor. 1-2005" { trademark: "®" }
+    example "IEEE Std C37.123™-2010 - Redline" { trademark: "™" }
+    example "IEC 61523-4™ Edition 1.0 2015-03 (IEEE Std 1801-2013)" { trademark: "™" }
+    example "IEEE Std 802a™-2003" { number: "802a" trademark: "™" }
+    accept "ISO/IEC/IEEE 8802-11®:2012"
+    accept "ISO/IEC/IEEE 8802-11®:2012 (E)/Amd 1-2014"
+    accept "ISO/IEC/IEEE P26511™/D8-2018"
+    accept "IEC/IEEE 60079-30-1™:2025"
   }
 }
