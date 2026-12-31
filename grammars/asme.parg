@@ -168,7 +168,7 @@ grammar PubidAsme version "0.1.0" edition 2 {
         "PVHO" / "PvHO" / "STP-PT" / "STP-NU" / "STP-SA" / "STP/PT"
         / "RAM" / "OMA-S/G" / "OMB-S/G" / "OM-S/G"
         / "PASE" / "PTC" / "PTB" / "PDS" / "PCC" / "V&V" / "V V"
-        / "VVUQ" / "TDP" / "RTP" / "RT" / "RA-S" / "RA" / "QME" / "QAI"
+        / "VVUQ" / "TDP" / "RTP" / "RT" / "RA-Sc" / "RA-S" / "RA" / "QME" / "QAI"
         / "QEI" / "NUM" / "NQA" / "NML" / "OM" / "HST" / "HRT" / "FFS"
         / "TES" / "TR" / "STS" / "CSD" / "CA" / "BTH" / "BPE" / "ANDE"
         / "AED" / "AG" / "NM" / "EA"
@@ -502,6 +502,9 @@ grammar PubidAsme version "0.1.0" edition 2 {
     accept "ASME B29.21M:1996 (R03)"
     accept "ASME B29.300-2015 (R2021)"
     accept "ASME Y14.38:2007"
+    # The BSI catalogue's addenda designation RA-Sc (relaton-data-bsi#2,
+    # pubid-grammar#226): the RA-S family's addenda code.
+    accept "ASME RA-Sc:2007(Addenda to RA-S:2002)"
     accept "ASME PTC 30-1991 (R2021)"
     accept "ASME B1.25-2019(R2024)"
     accept "ASME Y14.8 - 2022"

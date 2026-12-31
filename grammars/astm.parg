@@ -22,9 +22,11 @@ grammar PubidAstm version "0.1.0" edition 2 {
   ## The designation families ASTM prints with a multi-letter code instead of
   ## the single A-G material letter: "UOP" (the Universal Oil Products
   ## laboratory methods ASTM took over — 121 BSI rows) and "SI" (IEEE/ASTM SI
-  ## 10, the metric practice guide). They bind the same `letter` capture, so
-  ## the code carries them exactly as it carries "D".
-  letter_family = ("UOP" / "SI") as letter
+  ## 10, the metric practice guide). "BP" is the AIIM/ASTM best-practice
+  ## series the BSI catalogue prints as "ASTM AIIMASTM - BP-01-08"
+  ## (relaton-data-bsi#2, pubid-grammar#226). They bind the same `letter`
+  ## capture, so the code carries them exactly as it carries "D".
+  letter_family = ("UOP" / "SI" / "BP") as letter
   year_2digit = (2*digit) as year
   ## The storefront prints the designation dash with spaces around it and
   ## occasionally a typographic dash: "ASTM D4175 - 23a" (38,000+ BSI
@@ -101,7 +103,10 @@ grammar PubidAstm version "0.1.0" edition 2 {
   ## of some dual designations ("ASTM D7878 / D7878M - 13e1").
   dual_unit = ([space] (slash / "_") [space]) standard_letter digits "M" as dual_m
   metric_m = "M" as dual_m
-  standard_code_with_letter = (standard_letter / letter_family) 1*digit as number [dual_unit / metric_m]
+  ## The multi-letter family is tried first: "BP" starts with a material
+  ## letter (B), so a standard_letter-first choice would commit to "B" and
+  ## leave the P unconsumed.
+  standard_code_with_letter = (letter_family / standard_letter) 1*digit as number [dual_unit / metric_m]
   standard_code_digit_only = 1*digit as number
   ## The standards ASTM publishes jointly with another body carry that body's
   ## mark instead of a material letter: the ISO/ASTM 5xxxx radiation-testing
@@ -213,6 +218,10 @@ grammar PubidAstm version "0.1.0" edition 2 {
     accept "ASTM SI10 - 10"
     example "ASTM UOP1000 - 13" { letter: "UOP", number: "1000", year: "13" }
     example "ASTM SI10 - 10" { letter: "SI", number: "10", year: "10" }
+    # The AIIM/ASTM best-practice series (relaton-data-bsi#2,
+    # pubid-grammar#226): the catalogue's "ASTM AIIMASTM - BP-01-08".
+    accept "ASTM BP01-08"
+    example "ASTM BP01-08" { letter: "BP", number: "01", year: "08" }
     # The jointly published families (pubid#914): the ISO/ASTM 5xxxx
     # radiation series in its glued, spaced and dash-part faces, IEC/ASTM,
     # NACE/ASTM with its own letter, and the ANSI adoption chains.

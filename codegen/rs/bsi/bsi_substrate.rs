@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/bsi.json (checksum
-//! sha256:542bf55195914ce45709093a0341f22d062aa26cfecb453ca3c969df4e26806c, source_hash 4ec3456f849be90f51379d9b067cd58501aa77b805231b4ee828f9e22fc2529e,
+//! sha256:d4f6d475a502fdde7475d66872ac7b03aa857d675d381f1dc7ab71fd08cf6fad, source_hash d47f941a432660d551919e891b31fe83c3bd3264298b67914be17766e6afaed0,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: drop beside the flavor modules and declare
@@ -19,8 +19,8 @@ pub const GRAMMAR: &str = "PubidBsi";
 pub const ENTRY: &str = "identifier";
 pub const SHAPE: &str = "parsanol-tree/v2";
 pub const EDITION: u32 = 2;
-pub const ARTIFACT_CHECKSUM: &str = "sha256:542bf55195914ce45709093a0341f22d062aa26cfecb453ca3c969df4e26806c";
-pub const SOURCE_HASH: &str = "4ec3456f849be90f51379d9b067cd58501aa77b805231b4ee828f9e22fc2529e";
+pub const ARTIFACT_CHECKSUM: &str = "sha256:d4f6d475a502fdde7475d66872ac7b03aa857d675d381f1dc7ab71fd08cf6fad";
+pub const SOURCE_HASH: &str = "d47f941a432660d551919e891b31fe83c3bd3264298b67914be17766e6afaed0";
 pub const COMPILER_VERSION: &str = "1.5.1.0";
 
 /// The artifact's entries; ENTRY is the substrate's parse lane.
@@ -311,6 +311,8 @@ pub const ORDER_WARNINGS: &[&str] = &[
     "rule number_with_letter_edition: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule space_separated_part: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule edition: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule edition: branches 1 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
+    "rule edition: branches 2 and 3 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule amendment: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule corrigendum: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",
     "rule supplement_document_forward: branches 1 and 2 are order-dependent (shared first bytes; ordered choice is decisive)",

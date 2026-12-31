@@ -340,6 +340,7 @@ grammar PubidBsi version "0.1.0" edition 2 {
   edition = {
       (space) "ED" ((1*digit)) as edition
     / (space) "Version" (space) ((1*(digit / "."))) as edition
+    / (space) "Edition" (space) ((1*(digit / "."))) as edition
   }
   letter_edition = ((%x41-5A / %x61-7A)) as letter_edition
   amendment = {
@@ -1146,6 +1147,10 @@ grammar PubidBsi version "0.1.0" edition 2 {
     example "BS 142:Part 1:Section 1.4:1983" { publisher: "BS" number: "142" part_id: "1" section_id: "1.4" year: "1983" }
     accept "BS/AAMI ST79:2017"
     example "BS/AAMI ST79:2017" { publisher: "BS", adopted_string: "AAMI ST79:2017" }
+    # relaton-data-bsi#2 / pubid-grammar#226 — the PAS Edition print the
+    # owner approved ("PAS 2030:2012 Edition 2 is correct — accept").
+    accept "PAS 2030:2012 Edition 2"
+    example "PAS 2030:2012 Edition 2" { type: "PAS", number: "2030", year: "2012", edition: "2" }
     example "BS CEN/TS 1793-5:2003" { publisher: "BS" adopted_string: "CEN/TS 1793-5:2003" }
     # A letter series is a closed list, and the bracket holds one decimal
     # run - now widened to the slashed/dotted/plussed spans the withdrawn
