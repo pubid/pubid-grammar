@@ -21,6 +21,7 @@
 # a corrigendum and the register's "[HISTORICAL]" tag:
 #
 #   ANSI/AAMI/IEC 60601-1-8:2006 & A1:2013 & A2:2021
+#   ANSI/AAMI/IEC 62304:2006 and A1:2016
 #   ANSI/AAMI/ISO 80369-3:2016/A1:2019
 #   ANSI/AAMI/IEC 62366-1:2015/(R)2021+AMD1:2020 (Consolidated Text)
 #   ANSI/AAMI ST15883-2:2013/(R)2023 (ISO 15883-2:2006 MOD)
@@ -113,15 +114,16 @@ grammar PubidAami version "0.1.0" edition 2 {
     )
   }
 
-  ## The store's amendment tails, in the three spellings it prints: the
-  ## spaced ampersand chain ("…:2006 & A1:2013 & A2:2021"), the slash of a
-  ## consolidated designation ("…:2016/A1:2019") and the IEC-style
-  ## consolidated amendment ("…/(R)2021+AMD1:2020"). An amendment carries
-  ## its own number and date, and its own reaffirmation where the store
-  ## prints one ("… & A1:2013/(R)2017").
+  ## The store's amendment tails, in the four spellings it prints: the
+  ## spaced ampersand chain ("…:2006 & A1:2013 & A2:2021"), the "and" chain
+  ## of the AAMI deposit's title ("ANSI/AAMI/IEC 62304:2006 and A1:2016"),
+  ## the slash of a consolidated designation ("…:2016/A1:2019") and the
+  ## IEC-style consolidated amendment ("…/(R)2021+AMD1:2020"). An amendment
+  ## carries its own number and date, and its own reaffirmation where the
+  ## store prints one ("… & A1:2013/(R)2017").
   # The chain's joiner is also glued to what precedes it: the same ANSI
   # accreditation chain prints "&A1:2013" straight after the reaffirmation.
-  amendment_separator = ( (space amp space) / slash / plus / amp ) as amendment_separator
+  amendment_separator = ( (space amp space) / (space "and" space) / slash / plus / amp ) as amendment_separator
   amendment_kind = ("AMD" / "A") as amendment_kind
   amendment = {
     (
@@ -234,6 +236,7 @@ grammar PubidAami version "0.1.0" edition 2 {
     reject "ANSI/AAMI"
     # The store's amendment chain, in each spelling (pubid#921).
     accept "ANSI/AAMI/IEC 60601-1-8:2006 & A1:2013 & A2:2021"
+    accept "ANSI/AAMI/IEC 62304:2006 and A1:2016"
     accept "ANSI/AAMI/ISO 80369-3:2016/A1:2019"
     accept "ANSI/AAMI/IEC 62366-1:2015/(R)2021+AMD1:2020 (Consolidated Text)"
     accept "ANSI/AAMI/ISO 13408-1:2008/(R)2017 & A1:2013/(R)2017 [HISTORICAL]"
@@ -258,6 +261,7 @@ grammar PubidAami version "0.1.0" edition 2 {
     accept "ANSI/AAMI CI86:2017/(R)2025"
     accept "ANSI/AAMI BP22:1994/(R)2016"
     example "ANSI/AAMI/IEC 60601-1-8:2006 & A1:2013 & A2:2021" { accreditors: [{ accreditor: "ANSI" }], publisher: "AAMI", copublishers: [{ copublisher: "IEC" }], number: "60601-1-8", year: "2006", amendments: [{ amendment_separator: " & ", amendment_kind: "A", amendment_number: "1", amendment_year: "2013" }, { amendment_separator: " & ", amendment_kind: "A", amendment_number: "2", amendment_year: "2021" }] }
+    example "ANSI/AAMI/IEC 62304:2006 and A1:2016" { accreditors: [{ accreditor: "ANSI" }], publisher: "AAMI", copublishers: [{ copublisher: "IEC" }], number: "62304", year: "2006", amendments: [{ amendment_separator: " and ", amendment_kind: "A", amendment_number: "1", amendment_year: "2016" }] }
     example "ANSI/AAMI/ISO 80369-3:2016/A1:2019" { accreditors: [{ accreditor: "ANSI" }], copublishers: [{ copublisher: "ISO" }], number: "80369-3", year: "2016", amendments: [{ amendment_separator: "/", amendment_kind: "A", amendment_number: "1", amendment_year: "2019" }] }
     example "ANSI/AAMI/ISO 13408-1:2008/(R)2017 & A1:2013/(R)2017 [HISTORICAL]" { number: "13408-1", year: "2008", reaffirmation: "2017", amendments: [{ amendment_separator: " & ", amendment_kind: "A", amendment_number: "1", amendment_year: "2013", amendment_reaffirmation: "2017" }], historical: "HISTORICAL" }
     example "AAMI TIR30:2011/(R)2016 [HISTORICAL]" { series: "TIR", number: "30", year: "2011", reaffirmation: "2016", historical: "HISTORICAL" }

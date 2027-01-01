@@ -19,14 +19,16 @@ grammar PubidAstm version "0.1.0" edition 2 {
   ## the same separator.
   publisher = ["ASTM" as publisher [space / %xA0]]
   standard_letter = %x41-47 as letter
-  ## The designation families ASTM prints with a multi-letter code instead of
-  ## the single A-G material letter: "UOP" (the Universal Oil Products
-  ## laboratory methods ASTM took over — 121 BSI rows) and "SI" (IEEE/ASTM SI
-  ## 10, the metric practice guide). "BP" is the AIIM/ASTM best-practice
-  ## series the BSI catalogue prints as "ASTM AIIMASTM - BP-01-08"
-  ## (relaton-data-bsi#2, pubid-grammar#226). They bind the same `letter`
-  ## capture, so the code carries them exactly as it carries "D".
-  letter_family = ("UOP" / "SI" / "BP") as letter
+  ## The designation families ASTM prints with a code other than the single
+  ## A-G material letter: "UOP" (the Universal Oil Products laboratory methods
+  ## ASTM took over — 121 BSI rows), "SI" (IEEE/ASTM SI 10, the metric
+  ## practice guide) and "BP" (the AIIM/ASTM best-practice series the BSI
+  ## catalogue prints as "ASTM AIIMASTM - BP-01-08"; relaton-data-bsi#2,
+  ## pubid-grammar#226). "R" is ASTM's own R-series of PDF-only manuals and
+  ## informational publications ("ASTM R0028", the ASTM store's
+  ## store.astm.org/r0028.html; relaton-data-astm). They bind the same
+  ## `letter` capture, so the code carries them exactly as it carries "D".
+  letter_family = ("UOP" / "SI" / "BP" / "R") as letter
   year_2digit = (2*digit) as year
   ## The storefront prints the designation dash with spaces around it and
   ## occasionally a typographic dash: "ASTM D4175 - 23a" (38,000+ BSI
@@ -222,6 +224,13 @@ grammar PubidAstm version "0.1.0" edition 2 {
     # pubid-grammar#226): the catalogue's "ASTM AIIMASTM - BP-01-08".
     accept "ASTM BP01-08"
     example "ASTM BP01-08" { letter: "BP", number: "01", year: "08" }
+    # The R-series publications of the ASTM store (relaton-data-astm): a bare
+    # R with a four-digit number, the PDF-only manuals (R0028, R0030, R0069,
+    # R0070, R0143).
+    accept "ASTM R0028"
+    accept "ASTM R0143"
+    example "ASTM R0028" { letter: "R", number: "0028" }
+    example "ASTM R0143" { letter: "R", number: "0143" }
     # The jointly published families (pubid#914): the ISO/ASTM 5xxxx
     # radiation series in its glued, spaced and dash-part faces, IEC/ASTM,
     # NACE/ASTM with its own letter, and the ANSI adoption chains.
