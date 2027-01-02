@@ -1,7 +1,7 @@
 //! GENERATED FILE — do not edit. Emitted by pubid-grammar
 //! `scripts/codegen` (pubid/pubid-grammar#158) from
 //! artifacts/gb.json (checksum
-//! sha256:1a789d1e17419599b275811fefeb9be7fc479b440673805da47f5ee26e6b82b8, source_hash 4cc2eac8acc688ef9c4c2317e672ddd7058965095d766d0165c5d114f6506915,
+//! sha256:a5343fd5f0844dea2158de738d093af6b1a77df5b9fa057d17b8f4bb4fb99bf5, source_hash 1a24b1814cd2a90cd5226f45dc40e1d9741656a6b02ff20abadba03a98a41a72,
 //! compiler_version 1.5.1.0).
 //!
 //! Wire-up: declare `#[cfg(test)] mod gb_substrate_tests;` beside
