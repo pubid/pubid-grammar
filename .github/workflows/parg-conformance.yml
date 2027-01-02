@@ -19,6 +19,12 @@ env:
   # parse behavior byte-identical (probe: zero tree/bound/case deltas
   # across all 54 flavors).
   PARSANOL_VERSION: 1.5.1.0
+  # The Ruby pin (3.4.8, per job below) is the artifact SEAL toolchain, not
+  # a floor: the parsanol envelope records `unicode_tables: onigmo (Ruby
+  # <RUBY_VERSION>)` inside its checksum, so the contracts/codegen drift
+  # gates require the same Ruby the artifacts were baked under (3.4.8 +
+  # parsanol 1.5.1.0). Moving CI to Ruby 4.1 needs a full re-seal of
+  # artifacts/ (and every consumer pin), not a workflow bump.
   RS_REF: main
   TS_REF: main
 
