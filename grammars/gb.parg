@@ -8,11 +8,12 @@ grammar PubidGb version "0.1.0" edition 2 {
   ## The publisher codes the flavour recognizes (lib/pubid/gb.rb PREFIXES):
   ## the social-group form, the confidential GBn series, the national GB
   ## codes and the industry codes (DB, QB, ZB, HB, JB, NY, YY, HJ, CJ, JG,
-  ## MH, SL, DL, TB, TD), each with its T/Z variant. The earlier open
-  ## "1-3 uppercase letters" alternation claimed every bare three-letter
-  ## designation it met — "AMS 4365" is an SAE aerospace material
-  ## specification (pubid#938).
-  industry_code = "GB" / "DB" / "QB" / "ZB" / "HB" / "JB" / "NY" / "YY" / "HJ" / "CJ" / "JG" / "MH" / "SL" / "DL" / "TB" / "TD"
+  ## MH, SL, DL, TB, TD, GM), each with its T/Z variant. GM/T is the
+  ## cryptography industry standard series (GM/T 0062—2018). The earlier
+  ## open "1-3 uppercase letters" alternation claimed every bare
+  ## three-letter designation it met — "AMS 4365" is an SAE aerospace
+  ## material specification (pubid#938).
+  industry_code = "GB" / "DB" / "QB" / "ZB" / "HB" / "JB" / "NY" / "YY" / "HJ" / "CJ" / "JG" / "MH" / "SL" / "DL" / "TB" / "TD" / "GM"
   publisher_code = (("T/" 1*upper_digit) / ("GBn" ["/T" / "/Z"]) / (industry_code ["/T" / "/Z"])) as publisher_code
   identifier = publisher_code space (1*digit) as number [("." (1*digit) as part)] [(dash (4digit) as year)] [(" (" all_parts_text ")")]
   all_parts_text = "all parts"
@@ -38,6 +39,8 @@ grammar PubidGb version "0.1.0" edition 2 {
     accept "GB 4943"
     accept "HB/Z 12-2010"
     accept "JB/T 13368-2018"
+    accept "GM/T 0062-2018"
+    accept "GM/T 0062—2018"
     # A bare three-letter token is not a publisher code: AMS is SAE's series.
     reject "AMS 4365"
     reject "nonsense"
